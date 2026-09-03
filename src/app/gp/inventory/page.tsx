@@ -525,7 +525,7 @@ export default function GpInventoryPage() {
                   <th className={thNum}>실중량(g)</th>
                   <th className={thNum}>순중량(g)</th>
                   <th className={thNum}>매입공임</th>
-                  <th className={thNum}>원가</th>
+                  <th className={thNum}>원가(공임 제외)</th>
                   <th className={thNum}>소비자가(TAG)</th>
                   <th className={th}>매입구분</th>
                   <th className={th}>입고처</th>
@@ -581,13 +581,7 @@ export default function GpInventoryPage() {
                       <td className={tdNum}>{gram(r.weightG)}</td>
                       <td className={tdNum}>{gram(r.pureGram)}</td>
                       <td className={tdNum}>{krw(r.acquiredLaborFee)}</td>
-                      {/* IMPORT 만 시세로 재계산된다 — 나머지는 매입 시점 스냅샷이라 구분해 보여준다. */}
-                      <td className={tdNum}>
-                        {krw(r.spotCost)}
-                        {r.isSpotLinkedCost ? (
-                          <span className="ml-1 text-[10px] text-caption font-semibold">시세</span>
-                        ) : null}
-                      </td>
+                      <td className={tdNum}>{krw(r.acquiredUnitCost)}</td>
                       <td className={`${tdNum} font-semibold text-red-600`}>
                         {r.tagPriceSource === "SPOT"
                           ? krw(r.linkedTagPrice)
@@ -730,13 +724,17 @@ export default function GpInventoryPage() {
                       ["순도", detail.data.purityCode === "UNKNOWN" ? "미상" : detail.data.purityCode],
                       ["실중량", `${gram(detail.data.weightG)}g`],
                       ["순중량", `${gram(detail.data.pureGram)}g`],
-                      ["매입원가", krw(detail.data.acquiredUnitCost)],
+                      ["매입원가(공임 제외)", krw(detail.data.acquiredUnitCost)],
+                      ["매입공임", krw(detail.data.acquiredLaborFee)],
                       [
-                        detail.data.isSpotLinkedCost ? "원가(시세 반영)" : "원가",
-                        krw(detail.data.spotCost),
+                        "총 취득원가",
+                        krw(
+                          detail.data.acquiredUnitCost === null && detail.data.acquiredLaborFee === null
+                            ? null
+                            : (detail.data.acquiredUnitCost ?? 0) + (detail.data.acquiredLaborFee ?? 0),
+                        ),
                       ],
                       ["적용 해리", detail.data.effectiveHallmark.toFixed(3)],
-                      ["매입공임", krw(detail.data.acquiredLaborFee)],
                       ["입고 경로", GP_SOURCE_LABEL[detail.data.source]],
                       ["입고처", detail.data.supplierName ?? (detail.data.source === "WHOLESALE" ? "본사(도매)" : "—")],
                       ["입고일", kstDateTime(detail.data.receivedAt)],

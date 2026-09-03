@@ -166,10 +166,6 @@ export type GpItem = {
   tagPriceSource: GpTagPriceSource;
   /** 계산에 쓰인 해리 — 상품값 ?? 재질기준. */
   effectiveHallmark: number;
-  /** 원가 — IMPORT 는 시세로 재계산, 나머지는 매입 시점 스냅샷. */
-  spotCost: number | null;
-  /** spotCost 가 시세로 재계산된 값인지(화면 구분 표기용). */
-  isSpotLinkedCost: boolean;
   /** 매입구분(§9.3) — 사입/고금매입. NULL=구분 없음(도매 유래·과거). */
   acquireType: GpAcquireType | null;
   /** 모델 파생 스톤명(§9.1). */
@@ -236,6 +232,7 @@ export type GpImportRowPreview = {
   weightG: number | null;
   pureGram: number | null;
   acquiredUnitCost: number | null;
+  acquiredLaborFee: number | null;
   tagPrice: number | null;
   supplierName: string | null;
   externalBarcode: string | null;

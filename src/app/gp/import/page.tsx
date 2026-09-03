@@ -128,6 +128,10 @@ export default function GpImportPage() {
                   <b>한 줄이 물건 하나</b>입니다. 같은 반지가 5개면 5줄로 적어주세요.
                 </li>
                 <li>
+                  <b>매입원가(공임 제외)</b>에는 취득 당시 원가에서 별도 공임을 뺀 금액을,
+                  공임은 다음 열에 따로 적어주세요. 현재 시세는 취득 원가에 더하지 않습니다.
+                </li>
+                <li>
                   파일을 고르면 먼저 검사만 합니다. 재고에 실제로 들어가는 건 확인 후 버튼을
                   누를 때입니다.
                 </li>
@@ -190,7 +194,7 @@ export default function GpImportPage() {
               <Stat label="새 거래처" value={result.summary.newSuppliers.toLocaleString()} />
               <Stat label="순금" value={`${gram(result.summary.goldPureGram)}g`} />
               <Stat label="순은" value={`${gram(result.summary.silverPureGram)}g`} />
-              <Stat label="매입원가 합계" value={krw(result.summary.acquiredCostTotal)} />
+              <Stat label="총 취득원가" value={krw(result.summary.acquiredCostTotal)} />
               {result.summary.unconvertibleCount > 0 ? (
                 <Stat
                   label="순금 환산 불가"
@@ -244,7 +248,9 @@ export default function GpImportPage() {
                         <th className="px-3 py-1.5 font-semibold">재질·순도</th>
                         <th className="px-3 py-1.5 font-semibold text-right">중량</th>
                         <th className="px-3 py-1.5 font-semibold text-right">순금</th>
-                        <th className="px-3 py-1.5 font-semibold text-right">매입원가</th>
+                        <th className="px-3 py-1.5 font-semibold text-right">원가(공임 제외)</th>
+                        <th className="px-3 py-1.5 font-semibold text-right">공임</th>
+                        <th className="px-3 py-1.5 font-semibold text-right">총 취득원가</th>
                         <th className="px-3 py-1.5 font-semibold">거래처</th>
                         <th className="px-3 py-1.5 font-semibold">바코드</th>
                       </tr>
@@ -262,6 +268,12 @@ export default function GpImportPage() {
                           <td className="px-3 py-1 text-right tabular-nums">{gram(r.pureGram)}</td>
                           <td className="px-3 py-1 text-right tabular-nums">
                             {krw(r.acquiredUnitCost)}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums">
+                            {krw(r.acquiredLaborFee)}
+                          </td>
+                          <td className="px-3 py-1 text-right tabular-nums">
+                            {krw((r.acquiredUnitCost ?? 0) + (r.acquiredLaborFee ?? 0))}
                           </td>
                           <td className="px-3 py-1">{r.supplierName ?? "—"}</td>
                           <td className="px-3 py-1 tabular-nums">{r.externalBarcode ?? "—"}</td>

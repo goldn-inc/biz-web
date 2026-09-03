@@ -381,8 +381,11 @@ export default function GpStocktakePage() {
             </ul>
             <div className="mb-3">
               <div className="text-[12px] font-semibold text-body mb-1">
-                저울 실측 총량(선택) — 입력하면 원장 잔액을 실측에 맞춰 조정합니다
+                저울 실측 총량(선택) — 매장 안의 실물만 입력하세요
               </div>
+              <p className="mb-2 text-[11px] text-caption">
+                대여중 재고는 실측에서 제외해도 원장 자산에는 그대로 유지됩니다.
+              </p>
               <div className="flex gap-2">
                 <label className="flex-1">
                   <span className="text-[11px] text-caption">금 순중량(g)</span>
