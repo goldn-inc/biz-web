@@ -119,6 +119,8 @@ function GpBuybackNewInner() {
   const presetCustomerId = useSearchParams().get("customerId");
   const presetDone = useRef(false);
   const [confirming, setConfirming] = useState(false);
+  // 이체는 매입 자금 잔액까지만(서버도 막는다). 못 불러오면 null — 서버 판정에 맡긴다.
+  const [fund, setFund] = useState<number | null>(null);
   const [spot, setSpot] = useState<GpBuybackSpot | null>(null);
   const [staff, setStaff] = useState<GpStaffRow[]>([]);
   const [boughtOn, setBoughtOn] = useState(() => kstToday());
@@ -161,6 +163,13 @@ function GpBuybackNewInner() {
       })
       .catch(() => {
         // 시세가 없어도 사람이 넣고 저장할 수 있다.
+      });
+    void bizApiFetch<{ balance: number }>("/biz/gp/buybacks/fund", { token })
+      .then((r) => {
+        if (!cancelled) setFund(r.balance);
+      })
+      .catch(() => {
+        // 잔액 표시만 빠진다.
       });
     void bizApiFetch<{ staff: GpStaffRow[] }>("/biz/gp/staff", { token })
       .then((r) => {
@@ -251,6 +260,9 @@ function GpBuybackNewInner() {
       }
     }
     if (paid !== total) return setError(`지급 합계(${krw(paid)})가 매입 총액(${krw(total)})과 같아야 합니다.`);
+    if (fund !== null && (Number(transfer) || 0) > fund) {
+      return setError(`이체(${krw(Number(transfer) || 0)})가 매입 자금 잔액(${krw(fund)})보다 많습니다. 매입 자금을 먼저 넣거나 현금으로 나누세요.`);
+    }
     setConfirming(true);
   };
 
@@ -524,7 +536,12 @@ function GpBuybackNewInner() {
             </label>
             <label className="flex items-center gap-1">
               <span className={label}>이체</span>
-              <input inputMode="numeric" value={transfer} onChange={(e) => setTransfer(e.target.value)} placeholder="0" className={`${input} w-32 text-right tabular-nums`} />
+              <input inputMode="numeric" value={transfer} onChange={(e) => setTransfer(e.target.value)} placeholder="0" className={`${input} w-32 text-right tabular-nums ${fund !== null && (Number(transfer) || 0) > fund ? "border-red-500 bg-red-50" : ""}`} />
+              {fund !== null ? (
+                <a href="/gp/buybacks/fund" target="_blank" rel="noreferrer" className={`text-[11px] tabular-nums whitespace-nowrap hover:underline ${(Number(transfer) || 0) > fund ? "text-red-600 font-bold" : "text-caption"}`}>
+                  자금 {krw(fund)}
+                </a>
+              ) : null}
             </label>
             <label className="flex items-center gap-1" title={customer ? undefined : "고객을 고른 매입만 교환할 수 있습니다."}>
               <span className={label}>교환</span>

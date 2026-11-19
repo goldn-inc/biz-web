@@ -56,6 +56,7 @@ const GP_TREE: TreeGroup[] = [
       { href: "/gp/sales/balances", label: "고객잔금", only: "R" },
       { href: "/gp/buybacks", label: "고금 매입", only: "R" },
       { href: "/gp/buybacks/ledger", label: "매입 장부", only: "R" },
+      { href: "/gp/buybacks/fund", label: "매입 자금", only: "R" },
     ],
   },
   {

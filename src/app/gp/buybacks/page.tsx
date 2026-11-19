@@ -73,6 +73,9 @@ export default function GpBuybacksPage() {
                 }`}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
+            <Link href="/gp/buybacks/fund" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
+              매입 자금
+            </Link>
             <Link href="/gp/buybacks/ledger" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
               매입 장부
             </Link>
