@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import {
   GP_CATEGORY_LABEL,
@@ -62,6 +64,8 @@ export function DirectRegisterModal({
   const [cost, setCost] = useState("");
   // §9.3 — 매입 유형 + 매입대금 현금 지급(체크 시 현금 원장 MANUAL_OUT 자동 기입)
   const [acquireType, setAcquireType] = useState<"NEW" | "USED_BUY">("NEW");
+  const { account } = useBizSession();
+  const retailOpen = account.gpMode === "RETAIL" || account.gpMode === "BOTH";
   const [payCash, setPayCash] = useState(false);
   const [cashPaid, setCashPaid] = useState("");
   const [supplierSel, setSupplierSel] = useState("");
@@ -372,6 +376,15 @@ export function DirectRegisterModal({
               </label>
             </div>
           </div>
+          {acquireType === "USED_BUY" && retailOpen ? (
+            <div className="text-[12px] rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5">
+              손님에게서 사는 것은{" "}
+              <Link href="/gp/buybacks/new" className="text-primary font-bold hover:underline">
+                고금 매입 전표
+              </Link>
+              로 적으세요. 판 사람·신분 확인·매입 장부가 함께 남습니다.
+            </div>
+          ) : null}
           {payCash ? (
             <div>
               <div className={label}>현금 지급액(원) — 비우면 매입원가로 기입</div>

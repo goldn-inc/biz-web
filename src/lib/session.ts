@@ -8,6 +8,8 @@ export type BizAccount = {
   storeName: string;
   tier: BizTier;
   mustChangePassword: boolean;
+  /** GP 운영 방식 — 도매(골드펜형)·소매(쥬얼리츠형)·둘 다. 옛 세션 스냅샷엔 없을 수 있다(/me 갱신 전). */
+  gpMode?: "WHOLESALE" | "RETAIL" | "BOTH";
 };
 
 const TOKEN_KEY = "goldsilver_biz_access_token";

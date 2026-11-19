@@ -578,6 +578,10 @@ export const GP_CASH_TYPE_LABEL: Record<string, string> = {
   MANUAL_IN: "수동입금",
   MANUAL_OUT: "수동출금",
   ADJUSTMENT: "조정",
+  CUST_PAY: "고객수납",
+  CUST_PAY_CANCEL: "고객환불",
+  BUYBACK: "고금매입",
+  BUYBACK_CANCEL: "고금매입취소",
 };
 
 export const GP_METAL_TYPE_ENTRY_LABEL: Record<string, string> = {
@@ -623,4 +627,350 @@ export function kstDateTime(iso: string | null): string {
     minute: "2-digit",
     hour12: false,
   });
+}
+
+/** 매장 직원(소매 1차) — 로그인 없는 이름표. 고객 담당자·판매자 드롭다운의 원천. */
+export type GpStaffRow = {
+  id: string;
+  name: string;
+  position: string | null;
+  phone: string | null;
+  memo: string | null;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+/** 소매 고객 계약구분. */
+export type GpContractType = "CONTRACT" | "PRE_CONTRACT" | "RESERVED" | "CANCELED";
+
+export const GP_CONTRACT_TYPE_LABEL: Record<GpContractType, string> = {
+  CONTRACT: "계약",
+  PRE_CONTRACT: "가계약",
+  RESERVED: "예약",
+  CANCELED: "취소",
+};
+
+export type GpGender = "M" | "F";
+
+/** 소매 고객 행 — 연락처는 가린 값만. 원문은 reveal API(감사 기록). */
+export type GpCustomerRow = {
+  id: string;
+  registeredOn: string;
+  contractType: GpContractType;
+  consultPlace: string | null;
+  visitRoute: string | null;
+  grade: string | null;
+  managerStaffId: string | null;
+  managerName: string | null;
+  subManagerStaffId: string | null;
+  subManagerName: string | null;
+  referrerId: string | null;
+  referrerName: string | null;
+  name: string;
+  gender: GpGender | null;
+  phoneMasked: string | null;
+  birthday: string | null;
+  birthdayLunar: boolean;
+  hasEmail: boolean;
+  spouseName: string | null;
+  spouseGender: GpGender | null;
+  spousePhoneMasked: string | null;
+  spouseBirthday: string | null;
+  spouseBirthdayLunar: boolean;
+  spouseHasEmail: boolean;
+  weddingAnniversary: string | null;
+  hasAddress: boolean;
+  memo: string | null;
+  consentCollectAt: string;
+  marketingConsent: boolean;
+  deleteRequestedAt: string | null;
+};
+
+export type GpCustomerReveal = {
+  phone: string | null;
+  email: string | null;
+  spousePhone: string | null;
+  spouseEmail: string | null;
+  address: string | null;
+};
+
+/** 소개자 행 — 소개건수는 고객 수로 계산된 값. */
+export type GpReferrerRow = {
+  id: string;
+  code: string | null;
+  name: string;
+  gender: GpGender | null;
+  phoneMasked: string | null;
+  hasEmail: boolean;
+  company: string | null;
+  hasAddress: boolean;
+  memo: string | null;
+  isActive: boolean;
+  referralCount: number;
+};
+
+export type GpReferrerReveal = {
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+};
+
+export type GpConsultMethod = "VISIT" | "PHONE" | "MESSAGE" | "ETC";
+
+export const GP_CONSULT_METHOD_LABEL: Record<GpConsultMethod, string> = {
+  VISIT: "방문",
+  PHONE: "전화",
+  MESSAGE: "문자·메신저",
+  ETC: "기타",
+};
+
+export type GpConsultRow = {
+  id: string;
+  consultedAt: string;
+  method: GpConsultMethod;
+  place: string | null;
+  item: string | null;
+  customerId: string;
+  customerName: string | null;
+  staffId: string | null;
+  staffName: string | null;
+  content: string | null;
+};
+
+export type GpAppointmentStatus = "SCHEDULED" | "DONE" | "CANCELED" | "NO_SHOW";
+
+export const GP_APPOINTMENT_STATUS_LABEL: Record<GpAppointmentStatus, string> = {
+  SCHEDULED: "예약",
+  DONE: "방문 완료",
+  CANCELED: "취소",
+  NO_SHOW: "노쇼",
+};
+
+export type GpAppointmentRow = {
+  id: string;
+  scheduledAt: string;
+  status: GpAppointmentStatus;
+  customerId: string;
+  customerName: string | null;
+  staffId: string | null;
+  staffName: string | null;
+  content: string | null;
+};
+
+export type GpAnniversaryKind = "BIRTHDAY" | "SPOUSE_BIRTHDAY" | "WEDDING";
+
+export const GP_ANNIVERSARY_KIND_LABEL: Record<GpAnniversaryKind, string> = {
+  BIRTHDAY: "생일",
+  SPOUSE_BIRTHDAY: "배우자 생일",
+  WEDDING: "결혼기념일",
+};
+
+export type GpAnniversary = {
+  customerId: string;
+  customerName: string;
+  name: string;
+  kind: GpAnniversaryKind;
+  date: string;
+  originalDate: string;
+  lunar: boolean;
+};
+
+export type GpCalendar = {
+  month: string;
+  anniversaries: GpAnniversary[];
+  appointments: GpAppointmentRow[];
+};
+
+/**
+ * ISO 시각을 KST 「YYYY-MM-DD HH:mm」 으로.
+ * @param iso ISO 시각
+ * @returns KST 표시 글자
+ */
+export function kstYmdHm(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString();
+  return `${d.slice(0, 10)} ${d.slice(11, 16)}`;
+}
+
+/**
+ * datetime-local 입력값(KST 로 본다)을 +09:00 ISO 로.
+ * @param local YYYY-MM-DDTHH:mm
+ * @returns ISO 시각
+ */
+export function kstLocalToIso(local: string): string {
+  return `${local}:00+09:00`;
+}
+
+/**
+ * ISO 시각을 datetime-local 입력값(KST)으로.
+ * @param iso ISO 시각
+ * @returns YYYY-MM-DDTHH:mm
+ */
+export function isoToKstLocal(iso: string): string {
+  return new Date(new Date(iso).getTime() + 9 * 3600_000).toISOString().slice(0, 16);
+}
+
+export type GpRetailStage = "RECEIVED" | "ORDERED" | "ARRIVED" | "DELIVERED" | "CANCELED";
+
+/** 단계 이름은 11-18 추정(쥬얼리츠 캡처 글자 미확인) — 실제와 다르면 여기 글자만 고친다. */
+export const GP_RETAIL_STAGE_LABEL: Record<GpRetailStage, string> = {
+  RECEIVED: "접수",
+  ORDERED: "발주",
+  ARRIVED: "입고",
+  DELIVERED: "출고",
+  CANCELED: "취소",
+};
+
+export type GpRetailView = "all" | "due-order" | "due-in" | "due-visit" | "deleted";
+
+export type GpRetailOrderLine = {
+  lineId: string;
+  orderId: string;
+  orderNo: number;
+  lineNo: number;
+  stage: GpRetailStage;
+  receivedOn: string;
+  dueOrderOn: string | null;
+  customerId: string;
+  customerName: string | null;
+  staffName: string | null;
+  gpProductId: string | null;
+  modelName: string | null;
+  category: string | null;
+  material: string | null;
+  color: string | null;
+  qty: number;
+  stoneMain: string | null;
+  stoneSub: string | null;
+  size: string | null;
+  memo: string | null;
+  supplierId: string | null;
+  supplierName: string | null;
+  orderedOn: string | null;
+  dueInOn: string | null;
+  arrivedOn: string | null;
+  visitOn: string | null;
+  gpItemId: string | null;
+  itemSerial: string | null;
+  itemStatus: string | null;
+  deletedAt: string | null;
+  deleteReason: string | null;
+};
+
+/** 고금 매입 — 신분증 종류. 주민등록증은 번호를 받지 않고 발급일만. */
+export type GpIdDocType = "RESIDENT_CARD" | "DRIVER_LICENSE" | "PASSPORT" | "ALIEN_CARD" | "ETC";
+export const GP_ID_DOC_LABEL: Record<GpIdDocType, string> = {
+  RESIDENT_CARD: "주민등록증",
+  DRIVER_LICENSE: "운전면허증",
+  PASSPORT: "여권",
+  ALIEN_CARD: "외국인등록증",
+  ETC: "기타",
+};
+
+export type GpAssayMethod = "STAMP" | "TOUCHSTONE" | "XRF" | "DENSITY" | "ETC";
+export const GP_ASSAY_LABEL: Record<GpAssayMethod, string> = {
+  STAMP: "각인",
+  TOUCHSTONE: "시금석",
+  XRF: "XRF",
+  DENSITY: "비중",
+  ETC: "기타",
+};
+
+/** 매입에 쓰는 순도(순도 미상은 값을 매길 수 없어 뺀다). */
+export const GP_BUYBACK_PURITIES: Record<GpMetalType, string[]> = {
+  GOLD: ["24K", "22K", "18K", "14K", "10K"],
+  SILVER: ["999", "925", "900"],
+};
+
+export type GpBuybackLineRow = {
+  lineNo: number;
+  itemName: string;
+  category: GpCategory;
+  metal: GpMetalType;
+  purityCode: string;
+  weightG: number;
+  netWeightG: number;
+  assayMethod: GpAssayMethod;
+  spotKrwPerGram: number;
+  spotSource: "LIVE" | "MANUAL";
+  purityFactor: number;
+  deductPct: number;
+  calcPrice: number;
+  buyPrice: number;
+  gpItemId: string;
+  serial: string | null;
+  itemStatus: GpItemStatus | null;
+  memo: string | null;
+};
+
+/** 고금 매입 전표 한 장(가린 값). */
+export type GpBuybackRow = {
+  id: string;
+  buybackNo: number;
+  boughtOn: string;
+  boughtAt: string;
+  status: "COMPLETED" | "VOIDED";
+  customerId: string | null;
+  sellerName: string;
+  sellerBirthDate: string | null;
+  sellerPhoneMasked: string | null;
+  hasAddress: boolean;
+  idDocType: GpIdDocType;
+  hasIdDocTail: boolean;
+  idDocIssuedOn: string | null;
+  idCheckedStaffId: string;
+  idCheckedStaffName: string | null;
+  noticeAckAt: string;
+  minorFlag: boolean;
+  guardianNote: string | null;
+  suspiciousFlag: boolean;
+  suspiciousMemo: string | null;
+  totalAmount: number;
+  cashAmount: number;
+  transferAmount: number;
+  exchangeAmount: number;
+  taxMemo: string | null;
+  memo: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  piiMaskedAt: string | null;
+  lineCount: number;
+  itemsSummary: string;
+  lines?: GpBuybackLineRow[];
+};
+
+export type GpBuybackReveal = { phone: string | null; address: string | null; idDocTail: string | null };
+export type GpBuybackLedgerRow = GpBuybackRow & GpBuybackReveal;
+
+export type GpBuybackSpot = {
+  goldKrwPerGram: number | null;
+  silverKrwPerGram: number | null;
+  asOf: string | null;
+  factors: Record<string, number>;
+};
+
+/**
+ * 매입가 계산값 — 서버(gp-buyback.util buybackCalcPrice)와 같은 식을 정수로: 순중량 × 계수 × 시세 × (1 − 공제율/100), 10원 미만 버림.
+ * @returns 원, 재료가 모자라면 null
+ */
+export function buybackCalcPrice(netWeightG: number, factor: number | undefined, spot: number, deductPct: number): number | null {
+  if (!factor || !(netWeightG > 0) || !(spot > 0) || deductPct < 0 || deductPct >= 100) return null;
+  const mg = BigInt(Math.round(netWeightG * 1000));
+  const f = BigInt(Math.round(factor * 10000));
+  const keep = BigInt(10000 - Math.round(deductPct * 100));
+  const won = (mg * f * BigInt(Math.round(spot)) * keep) / BigInt(100_000_000_000);
+  return Number((won / BigInt(10)) * BigInt(10));
+}
+
+/** 기준일에 만 몇 살인지(서버 ageOn 과 같음). */
+export function ageOn(birthDate: string, onDate: string): number {
+  const [by, bm, bd] = birthDate.split("-").map(Number);
+  const [y, m, d] = onDate.split("-").map(Number);
+  let age = y - by;
+  if (m < bm || (m === bm && d < bd)) age -= 1;
+  return age;
+}
+
+/** 오늘(KST) YYYY-MM-DD. */
+export function kstToday(): string {
+  return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 }

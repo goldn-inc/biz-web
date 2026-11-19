@@ -98,11 +98,17 @@ export async function bizApiDownload(
   path: string,
   fileName: string,
   token: string | null,
+  post?: { body: unknown },
 ): Promise<void> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      method: post ? "POST" : "GET",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(post ? { "Content-Type": "application/json" } : {}),
+      },
+      body: post ? JSON.stringify(post.body) : undefined,
     });
   } catch {
     throw new BizApiError(0, "서버에 연결할 수 없습니다. 네트워크 상태를 확인해주세요.");

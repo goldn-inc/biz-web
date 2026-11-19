@@ -1,9 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { CustomerPicker } from "@/components/gp/CustomerPicker";
 import { bizApiFetch, BizApiError } from "@/lib/api";
-import { gram, krw, type GpItemDetail, type GpMetalType } from "@/lib/gp";
+import { gram, krw, type GpItemDetail, type GpMetalType, type GpStaffRow } from "@/lib/gp";
+import { useGpView } from "@/lib/gpView";
+
+const CARD_COMPANIES = ["BC", "KB", "신한", "삼성", "현대", "롯데", "하나", "NH", "기타"];
 
 type SaleLine =
   | {
@@ -14,6 +19,9 @@ type SaleLine =
       pureGram: number | null;
       acquiredLaborFee: number | null;
       salePrice: string;
+      /** 소매: 소비자가(TAG가)·할인% — 넣으면 판매가를 다시 계산한다(판매가는 직접 고칠 수 있음). */
+      tagPrice?: string;
+      discountPct?: string;
     }
   | {
       kind: "free";
@@ -21,9 +29,42 @@ type SaleLine =
       freeMetal: GpMetalType | "";
       freePureGram: string;
       salePrice: string;
+      /** 소매: 소비자가(TAG가)·할인% — 넣으면 판매가를 다시 계산한다(판매가는 직접 고칠 수 있음). */
+      tagPrice?: string;
+      discountPct?: string;
     };
 
 type SaleResult = { id: string; saleNo: number; totalAmount: number };
+
+/**
+ * 소비자가에 할인율을 적용한 받을금액(원 단위 반올림). 소비자가가 비면 계산하지 않는다.
+ * @param tag 소비자가 입력값
+ * @param pct 할인율 입력값(%)
+ * @returns 판매가 글자, 계산 못 하면 null
+ */
+function discounted(tag: string | undefined, pct: string | undefined): string | null {
+  const t = Number(tag);
+  if (!tag || !Number.isFinite(t) || t <= 0) return null;
+  const p = Math.min(100, Math.max(0, Number(pct) || 0));
+  return String(Math.round((t * (100 - p)) / 100));
+}
+
+/**
+ * 소매 줄 칸(소비자가·할인%)을 요청 본문으로 — 비었으면 보내지 않는다.
+ * @param l 판매 줄
+ * @returns 요청에 덧붙일 칸
+ */
+function retailLineFields(l: { tagPrice?: string; discountPct?: string }): {
+  tagPrice?: number;
+  discountPct?: number;
+} {
+  const t = Number(l.tagPrice);
+  const p = Number(l.discountPct);
+  return {
+    ...(l.tagPrice && Number.isFinite(t) && t > 0 ? { tagPrice: Math.round(t) } : {}),
+    ...(l.discountPct && Number.isFinite(p) && p > 0 ? { discountPct: Math.round(p * 100) / 100 } : {}),
+  };
+}
 
 /**
  * GP 판매 등록(§5.3) — 스캔/시리얼 입력 상주 → 개체 라인 적재, 비개체 라인 보조.
@@ -38,7 +79,72 @@ function tagPriceOf(item: GpItemDetail): string {
 }
 
 export default function GpSalesNewPage() {
-  const { token } = useBizSession();
+  return (
+    <Suspense fallback={null}>
+      <GpSalesNewInner />
+    </Suspense>
+  );
+}
+
+/**
+ * 판매 등록 본문 — 주소의 customerId(고금 매입 뒤 "이 손님 판매 등록")로 고객을 미리 고른다.
+ * @returns 판매 등록 화면
+ */
+function GpSalesNewInner() {
+  const { token, account } = useBizSession();
+  const presetCustomerId = useSearchParams().get("customerId");
+  const { view } = useGpView(account.gpMode);
+  // 소매: 고객을 고르면 받은 돈 ≤ 판매 합(차액 = 고객잔금), 고금·기타·포인트·카드사·판매 직원 칸이 열린다.
+  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
+  const [prevBalance, setPrevBalance] = useState<number | null>(null);
+  const [gold, setGold] = useState("");
+  const [etc, setEtc] = useState("");
+  const [point, setPoint] = useState("");
+  const [cardCompany, setCardCompany] = useState("");
+  const [sellerStaffId, setSellerStaffId] = useState("");
+  const [staff, setStaff] = useState<GpStaffRow[]>([]);
+  const retail = customer !== null;
+  const presetDone = useRef(false);
+
+  useEffect(() => {
+    if (!presetCustomerId || presetDone.current) return;
+    presetDone.current = true;
+    void bizApiFetch<{ id: string; name: string }>(`/biz/gp/customers/${encodeURIComponent(presetCustomerId)}`, { token })
+      .then((c) => setCustomer({ id: c.id, name: c.name }))
+      .catch(() => {
+        // 못 찾으면 직원이 직접 고른다.
+      });
+  }, [presetCustomerId, token]);
+
+  useEffect(() => {
+    if (view !== "R") return;
+    let cancelled = false;
+    void bizApiFetch<{ staff: GpStaffRow[] }>("/biz/gp/staff", { token })
+      .then((r) => {
+        if (!cancelled) setStaff(r.staff);
+      })
+      .catch(() => {
+        // 판매 직원 목록이 비어도 판매는 된다.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, view]);
+
+  useEffect(() => {
+    if (!customer) return;
+    let cancelled = false;
+    void bizApiFetch<{ balance: number }>(`/biz/gp/customer-balances/${customer.id}`, { token })
+      .then((r) => {
+        if (!cancelled) setPrevBalance(r.balance);
+      })
+      .catch(() => {
+        if (!cancelled) setPrevBalance(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, customer]);
 
   const [lines, setLines] = useState<SaleLine[]>([]);
   const [scanValue, setScanValue] = useState("");
@@ -58,8 +164,14 @@ export default function GpSalesNewPage() {
   }, []);
 
   const linesTotal = lines.reduce((sum, l) => sum + (Number(l.salePrice) || 0), 0);
-  const paidTotal = (Number(cash) || 0) + (Number(transfer) || 0) + (Number(card) || 0);
-  const balanced = linesTotal > 0 && linesTotal === paidTotal;
+  const paidTotal =
+    (Number(cash) || 0) +
+    (Number(transfer) || 0) +
+    (Number(card) || 0) +
+    (retail ? (Number(gold) || 0) + (Number(etc) || 0) + (Number(point) || 0) : 0);
+  // 고객 없는 판매: 결제 합 = 판매 합(기존 규칙). 고객 판매: 결제 합 ≤ 판매 합, 차액은 고객잔금.
+  const balanced = linesTotal > 0 && (retail ? paidTotal <= linesTotal : linesTotal === paidTotal);
+  const unpaid = retail ? linesTotal - paidTotal : 0;
 
   const addBySerial = useCallback(
     async (serialRaw: string) => {
@@ -92,6 +204,7 @@ export default function GpSalesNewPage() {
               // §8.4 — 소비자가(TAG가) 프리필(수정 가능). 시세연동가가 서면 그쪽이 우선이고,
               // 중량·공임이 없어 계산이 안 될 때만 고정가로 떨어진다.
               salePrice: tagPriceOf(item),
+              tagPrice: tagPriceOf(item),
             },
           ];
         });
@@ -125,19 +238,30 @@ export default function GpSalesNewPage() {
         body: {
           lines: lines.map((l) =>
             l.kind === "item"
-              ? { gpItemId: l.gpItemId, salePrice: Number(l.salePrice) || 0 }
+              ? { gpItemId: l.gpItemId, salePrice: Number(l.salePrice) || 0, ...retailLineFields(l) }
               : {
                   freeName: l.freeName,
                   ...(l.freeMetal && Number(l.freePureGram) > 0
                     ? { freeMetal: l.freeMetal, freePureGram: Number(l.freePureGram) }
                     : {}),
                   salePrice: Number(l.salePrice) || 0,
+                  ...retailLineFields(l),
                 },
           ),
           cashAmount: Number(cash) || 0,
           transferAmount: Number(transfer) || 0,
           cardAmount: Number(card) || 0,
           ...(buyerMemo.trim() ? { buyerMemo: buyerMemo.trim() } : {}),
+          ...(customer
+            ? {
+                customerId: customer.id,
+                goldAmount: Number(gold) || 0,
+                etcAmount: Number(etc) || 0,
+                pointAmount: Number(point) || 0,
+                ...(cardCompany ? { cardCompany } : {}),
+                ...(sellerStaffId ? { sellerStaffId } : {}),
+              }
+            : {}),
         },
       });
       setLastSale(sale);
@@ -148,13 +272,34 @@ export default function GpSalesNewPage() {
       setTransfer("");
       setCard("");
       setBuyerMemo("");
+      setGold("");
+      setEtc("");
+      setPoint("");
+      setCardCompany("");
+      setCustomer(null);
+      setPrevBalance(null);
       scanRef.current?.focus();
     } catch (error) {
       setSubmitError(error instanceof BizApiError ? error.message : "판매 등록에 실패했습니다.");
     } finally {
       setSubmitting(false);
     }
-  }, [balanced, submitting, lines, cash, transfer, card, buyerMemo, token]);
+  }, [
+    balanced,
+    submitting,
+    lines,
+    cash,
+    transfer,
+    card,
+    buyerMemo,
+    token,
+    customer,
+    gold,
+    etc,
+    point,
+    cardCompany,
+    sellerStaffId,
+  ]);
 
   /** Ctrl+Enter 저장(§5.3). */
   useEffect(() => {
@@ -216,6 +361,60 @@ export default function GpSalesNewPage() {
           {scanError ? <span className="text-red-600 text-[12px]">{scanError}</span> : null}
         </div>
 
+        {view === "R" ? (
+          <div className="mt-2 flex flex-wrap items-end gap-3 p-2 rounded-md border border-line bg-surface">
+            <div className="w-80">
+              <div className="text-[12px] font-bold text-caption">고객 (소매 — 고르면 잔금 판매)</div>
+              <CustomerPicker
+                token={token}
+                value={customer}
+                onChange={(c) => {
+                  setCustomer(c);
+                  setPrevBalance(null);
+                }}
+              />
+            </div>
+            <label className="block">
+              <div className="text-[12px] font-bold text-caption">판매 직원</div>
+              <select
+                value={sellerStaffId}
+                onChange={(e) => setSellerStaffId(e.target.value)}
+                className="h-8 px-2 rounded-md border border-line bg-white"
+                disabled={!retail}
+              >
+                <option value="">—</option>
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {retail ? (
+              <div className="text-[12px] tabular-nums">
+                <div>
+                  이전잔금 <b>{prevBalance === null ? "…" : krw(prevBalance)}</b>
+                </div>
+                {prevBalance !== null && prevBalance < 0 ? (
+                  <div className="text-blue-700 font-semibold max-w-[260px] whitespace-normal">
+                    미리 받은 돈 {krw(-prevBalance)}이 있습니다(고금 매입 교환 포함). 잔금에서 저절로 빠지니 고금 칸에 또 적지 마세요.
+                  </div>
+                ) : null}
+                <div>
+                  최종잔금{" "}
+                  <b className={unpaid + (prevBalance ?? 0) > 0 ? "text-red-600" : ""}>
+                    {prevBalance === null ? "…" : krw((prevBalance ?? 0) + unpaid)}
+                  </b>
+                </div>
+              </div>
+            ) : (
+              <span className="text-caption text-[12px]">
+                고객을 고르지 않으면 지금처럼 결제 합 = 판매 합으로 저장합니다.
+              </span>
+            )}
+          </div>
+        ) : null}
+
         {freeOpen ? <FreeLineForm onAdd={(l) => setLines((prev) => [...prev, l])} /> : null}
       </div>
 
@@ -232,7 +431,13 @@ export default function GpSalesNewPage() {
                 <th className={th}>시리얼/품명</th>
                 <th className={`${th} text-right`}>순중량(g)</th>
                 <th className={`${th} text-right`}>매입공임(참고)</th>
-                <th className={`${th} text-right`}>판매가(원)</th>
+                {retail ? (
+                  <>
+                    <th className={`${th} text-right`}>소비자가(TAG)</th>
+                    <th className={`${th} text-right`}>할인%</th>
+                  </>
+                ) : null}
+                <th className={`${th} text-right`}>{retail ? "받을금액(원)" : "판매가(원)"}</th>
                 <th className={th}></th>
               </tr>
             </thead>
@@ -262,6 +467,50 @@ export default function GpSalesNewPage() {
                   <td className={`${td} text-right tabular-nums text-caption`}>
                     {line.kind === "item" ? krw(line.acquiredLaborFee) : "—"}
                   </td>
+                  {retail ? (
+                    <>
+                      <td className={`${td} text-right`}>
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label={`${i + 1}번 소비자가`}
+                          value={line.tagPrice ?? ""}
+                          onChange={(e) =>
+                            setLines((prev) =>
+                              prev.map((l, j) =>
+                                j === i
+                                  ? { ...l, tagPrice: e.target.value, salePrice: discounted(e.target.value, l.discountPct) ?? l.salePrice }
+                                  : l,
+                              ),
+                            )
+                          }
+                          className={numInput}
+                          placeholder="0"
+                        />
+                      </td>
+                      <td className={`${td} text-right`}>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.1"
+                          aria-label={`${i + 1}번 할인율`}
+                          value={line.discountPct ?? ""}
+                          onChange={(e) =>
+                            setLines((prev) =>
+                              prev.map((l, j) =>
+                                j === i
+                                  ? { ...l, discountPct: e.target.value, salePrice: discounted(l.tagPrice, e.target.value) ?? l.salePrice }
+                                  : l,
+                              ),
+                            )
+                          }
+                          className="h-8 w-20 px-2 rounded-md border border-line bg-white text-right tabular-nums"
+                          placeholder="0"
+                        />
+                      </td>
+                    </>
+                  ) : null}
                   <td className={`${td} text-right`}>
                     <input
                       type="number"
@@ -310,6 +559,42 @@ export default function GpSalesNewPage() {
           <span className="text-[12px] font-semibold">카드</span>
           <input type="number" min="0" value={card} onChange={(e) => setCard(e.target.value)} className={numInput} placeholder="0" />
         </label>
+        {retail ? (
+          <>
+            <select
+              aria-label="카드사"
+              value={cardCompany}
+              onChange={(e) => setCardCompany(e.target.value)}
+              className="h-8 px-1 rounded-md border border-line bg-white"
+            >
+              <option value="">카드사</option>
+              {CARD_COMPANIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            {(
+              [
+                ["고금", gold, setGold],
+                ["기타", etc, setEtc],
+                ["포인트", point, setPoint],
+              ] as const
+            ).map(([label, value, set]) => (
+              <label key={label} className="flex items-center gap-1.5">
+                <span className="text-[12px] font-semibold">{label}</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={value}
+                  onChange={(e) => set(e.target.value)}
+                  className="h-8 w-24 px-2 rounded-md border border-line bg-white text-right tabular-nums"
+                  placeholder="0"
+                />
+              </label>
+            ))}
+          </>
+        ) : null}
         <label className="flex items-center gap-1.5 flex-1 min-w-0">
           <span className="text-[12px] font-semibold shrink-0">고객 메모</span>
           <input
@@ -328,9 +613,15 @@ export default function GpSalesNewPage() {
           >
             {linesTotal === 0
               ? "라인 없음"
-              : balanced
-                ? "결제 합 일치"
-                : `결제 합 ${krw(paidTotal)} — 불일치`}
+              : retail
+                ? balanced
+                  ? unpaid > 0
+                    ? `받은 ${krw(paidTotal)} · 잔금 ${krw(unpaid)}`
+                    : "전액 받음"
+                  : `받은 돈 ${krw(paidTotal)} — 판매 합 초과`
+                : balanced
+                  ? "결제 합 일치"
+                  : `결제 합 ${krw(paidTotal)} — 불일치`}
           </div>
         </div>
       </div>
