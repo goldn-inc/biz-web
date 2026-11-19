@@ -406,6 +406,26 @@ function GpSalesNewInner() {
                     {prevBalance === null ? "…" : krw((prevBalance ?? 0) + unpaid)}
                   </b>
                 </div>
+                {prevBalance !== null && prevBalance < 0 && linesTotal > 0 && prevBalance + unpaid < 0 ? (
+                  <div className="mt-1 p-1.5 rounded border border-amber-400 bg-amber-50 text-amber-900 font-semibold max-w-[300px] whitespace-normal">
+                    이대로 저장하면 미리 받은 돈 {krw(-(prevBalance + unpaid))}이 손님 몫으로 남습니다. 이번에 받을 돈은{" "}
+                    {krw(Math.max(0, linesTotal + prevBalance))}입니다.
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCash(String(Math.max(0, linesTotal + prevBalance)));
+                        setTransfer("");
+                        setCard("");
+                        setGold("");
+                        setEtc("");
+                        setPoint("");
+                      }}
+                      className="ml-1 h-6 px-2 rounded border border-amber-500 bg-white hover:bg-amber-100 text-[11px]"
+                    >
+                      받을 돈만 현금으로
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <span className="text-caption text-[12px]">

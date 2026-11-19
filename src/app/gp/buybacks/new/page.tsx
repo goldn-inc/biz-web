@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CustomerPicker } from "@/components/gp/CustomerPicker";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
@@ -45,6 +45,22 @@ const CATEGORIES: GpCategory[] = ["RING", "NECKLACE", "BRACELET", "EARRING", "PE
 const NOTICE =
   "매입 장부 작성과 도난품 확인을 위해 판 분의 이름·생년월일·연락처·주소·신분증 종류와 번호 일부를 받습니다. 장부 보관 기간이 지나면 가립니다.";
 
+/** 입력 시세가 공시와 이만큼(%) 넘게 다르면 경고하고 메모를 받는다(서버와 같은 값). */
+const SPOT_DEVIATION_PCT = 10;
+
+/** 1돈 = 3.75g. 중량 칸에 "2돈"처럼 쓰면 g 로 바꾼다. */
+const DON_G = 3.75;
+
+/**
+ * "2돈"·"1.5 돈" 같은 입력을 g 문자열로 바꾼다.
+ * @param v 중량 칸 값
+ * @returns 바꾼 값(돈 표기가 아니면 그대로)
+ */
+function donToGram(v: string): string {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*돈\s*$/.exec(v);
+  return m ? String(Math.round(Number(m[1]) * DON_G * 1000) / 1000) : v;
+}
+
 /**
  * 빈 품목 줄.
  * @param spot 지금 매입 시세
@@ -81,12 +97,28 @@ function priceOf(l: LineDraft, factors: Record<string, number>): { calc: number 
 }
 
 /**
- * 고금 매입 등록 — 판 사람·신분 확인·품목 줄·지급. 저장하면 줄마다 재고에 들어가고 현금분은 시재에서 나간다.
+ * 고금 매입 등록 화면(주소 쿼리를 읽으려고 Suspense 로 감싼다).
  * @returns 고금 매입 등록 화면
  */
 export default function GpBuybackNewPage() {
+  return (
+    <Suspense fallback={null}>
+      <GpBuybackNewInner />
+    </Suspense>
+  );
+}
+
+/**
+ * 고금 매입 등록 — 판 사람·신분 확인·품목 줄·지급. 저장하면 줄마다 재고에 들어가고 현금분은 시재에서 나간다.
+ * 주소의 customerId(고객 카드의 매입 등록)로 고객을 미리 고른다.
+ * @returns 고금 매입 등록 화면
+ */
+function GpBuybackNewInner() {
   const { token } = useBizSession();
   const router = useRouter();
+  const presetCustomerId = useSearchParams().get("customerId");
+  const presetDone = useRef(false);
+  const [confirming, setConfirming] = useState(false);
   const [spot, setSpot] = useState<GpBuybackSpot | null>(null);
   const [staff, setStaff] = useState<GpStaffRow[]>([]);
   const [boughtOn, setBoughtOn] = useState(() => kstToday());
@@ -143,6 +175,20 @@ export default function GpBuybackNewPage() {
     };
   }, [token]);
 
+  useEffect(() => {
+    if (!presetCustomerId || presetDone.current) return;
+    presetDone.current = true;
+    void bizApiFetch<GpCustomerRow>(`/biz/gp/customers/${encodeURIComponent(presetCustomerId)}`, { token })
+      .then((row) => {
+        setCustomer({ id: row.id, name: row.name });
+        setSellerName(row.name);
+        if (row.birthday && !row.birthdayLunar) setBirth(row.birthday);
+      })
+      .catch(() => {
+        // 못 찾으면 직원이 직접 고른다.
+      });
+  }, [presetCustomerId, token]);
+
   const pickCustomer = (c: { id: string; name: string } | null) => {
     setCustomer(c);
     setUseCustomerContact(false);
@@ -162,6 +208,16 @@ export default function GpBuybackNewPage() {
   const exchangeAmt = customer ? Number(exchange) || 0 : 0;
   const paid = (Number(cash) || 0) + (Number(transfer) || 0) + exchangeAmt;
   const minor = /^\d{4}-\d{2}-\d{2}$/.test(birth) && ageOn(birth, boughtOn) < 19;
+  // 공시와 크게 다른 시세(원/돈을 원/g 칸에 넣은 실수 등)는 % 로 표시한다.
+  const spotOff = lines.map((l) => {
+    const live = l.metal === "GOLD" ? spot?.goldKrwPerGram : spot?.silverKrwPerGram;
+    const v = Number(l.spot);
+    if (!live || !v) return null;
+    const pct = ((v - live) / live) * 100;
+    return Math.abs(pct) > SPOT_DEVIATION_PCT ? Math.round(pct) : null;
+  });
+  const goldNet = lines.reduce((acc, l) => acc + (l.metal === "GOLD" ? Number(l.netWeightG || l.weightG) || 0 : 0), 0);
+  const silverNet = lines.reduce((acc, l) => acc + (l.metal === "SILVER" ? Number(l.netWeightG || l.weightG) || 0 : 0), 0);
 
   const setLine = (key: string, patch: Partial<LineDraft>) =>
     setLines((ls) =>
@@ -177,7 +233,8 @@ export default function GpBuybackNewPage() {
       }),
     );
 
-  const save = () => {
+  /** 입력 검사 뒤 요약 확인 단계로 넘긴다. 저장은 확인 단계에서만. */
+  const review = () => {
     setError(null);
     if (!sellerName.trim()) return setError("판 사람 이름을 넣으세요.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return setError("판 사람 생년월일을 넣으세요(만 나이 확인).");
@@ -190,8 +247,16 @@ export default function GpBuybackNewPage() {
       if (p.calc === null) return setError(`${i + 1}번 줄 중량·시세를 넣으세요.`);
       if (p.buy === null || p.buy < 0) return setError(`${i + 1}번 줄 매입가가 올바르지 않습니다.`);
       if (p.buy !== p.calc && !l.memo.trim()) return setError(`${i + 1}번 줄 매입가가 계산값과 다르면 메모를 적으세요.`);
+      if (spotOff[i] !== null && !l.memo.trim()) {
+        return setError(`${i + 1}번 줄 시세가 공시와 ${spotOff[i]}% 다릅니다. 돈 단위 가격이 아닌지 보고, 맞으면 메모에 이유를 적으세요.`);
+      }
     }
     if (paid !== total) return setError(`지급 합계(${krw(paid)})가 매입 총액(${krw(total)})과 같아야 합니다.`);
+    setConfirming(true);
+  };
+
+  const save = () => {
+    setError(null);
 
     const body = {
       clientRequestId: requestId.current,
@@ -243,6 +308,7 @@ export default function GpBuybackNewPage() {
             : "저장하지 못했습니다. 다시 누르기 전에 고금 매입 목록에 이미 저장됐는지 먼저 보세요.",
         );
         setSaving(false);
+        setConfirming(false);
       });
   };
 
@@ -385,7 +451,7 @@ export default function GpBuybackNewPage() {
                   <th className={th}>분류</th>
                   <th className={th}>재질</th>
                   <th className={th}>순도</th>
-                  <th className={th}>총중량(g)</th>
+                  <th className={th} title="2돈처럼 쓰면 g로 바꿉니다(1돈 = 3.75g)">총중량(g)</th>
                   <th className={th}>알 뺀 중량</th>
                   <th className={th}>검사</th>
                   <th className={th}>시세(원/g)</th>
@@ -420,18 +486,18 @@ export default function GpBuybackNewPage() {
                           {GP_BUYBACK_PURITIES[l.metal].map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       </td>
-                      <td className="p-1"><input aria-label="총중량" inputMode="decimal" value={l.weightG} onChange={(e) => setLine(l.key, { weightG: e.target.value })} className={`${cell} w-20 text-right tabular-nums`} /></td>
-                      <td className="p-1"><input aria-label="알 뺀 중량" inputMode="decimal" value={l.netWeightG} onChange={(e) => setLine(l.key, { netWeightG: e.target.value })} placeholder={l.weightG || "같음"} className={`${cell} w-20 text-right tabular-nums`} /></td>
+                      <td className="p-1"><input aria-label="총중량" inputMode="decimal" value={l.weightG} onChange={(e) => setLine(l.key, { weightG: e.target.value })} onBlur={(e) => setLine(l.key, { weightG: donToGram(e.target.value) })} placeholder="g 또는 2돈" className={`${cell} w-20 text-right tabular-nums`} /></td>
+                      <td className="p-1"><input aria-label="알 뺀 중량" inputMode="decimal" value={l.netWeightG} onChange={(e) => setLine(l.key, { netWeightG: e.target.value })} onBlur={(e) => setLine(l.key, { netWeightG: donToGram(e.target.value) })} placeholder={l.weightG || "같음"} className={`${cell} w-20 text-right tabular-nums`} /></td>
                       <td className="p-1">
                         <select aria-label="검사 방법" value={l.assayMethod} onChange={(e) => setLine(l.key, { assayMethod: e.target.value as GpAssayMethod })} className={cell}>
                           {(Object.keys(GP_ASSAY_LABEL) as GpAssayMethod[]).map((k) => <option key={k} value={k}>{GP_ASSAY_LABEL[k]}</option>)}
                         </select>
                       </td>
-                      <td className="p-1"><input aria-label="시세" inputMode="numeric" value={l.spot} onChange={(e) => setLine(l.key, { spot: e.target.value })} className={`${cell} w-24 text-right tabular-nums`} /></td>
+                      <td className="p-1"><input aria-label="시세" inputMode="numeric" value={l.spot} onChange={(e) => setLine(l.key, { spot: e.target.value })} title={spotOff[i] !== null ? `공시와 ${spotOff[i]}% 다름` : undefined} className={`${cell} w-24 text-right tabular-nums ${spotOff[i] !== null ? "border-red-500 bg-red-50" : ""}`} /></td>
                       <td className="p-1"><input aria-label="공제율" inputMode="decimal" value={l.deductPct} onChange={(e) => setLine(l.key, { deductPct: e.target.value })} className={`${cell} w-14 text-right tabular-nums`} /></td>
                       <td className="p-1 text-right tabular-nums whitespace-nowrap">{krw(p.calc)}</td>
                       <td className="p-1"><input aria-label="매입가" inputMode="numeric" value={l.buyPrice} onChange={(e) => setLine(l.key, { buyPrice: e.target.value })} placeholder={p.calc !== null ? String(p.calc) : ""} className={`${cell} w-28 text-right tabular-nums ${differs ? "border-amber-500" : ""}`} /></td>
-                      <td className="p-1"><input aria-label="줄 메모" value={l.memo} onChange={(e) => setLine(l.key, { memo: e.target.value })} placeholder={differs ? "매입가가 다르면 필수" : ""} className={`${cell} w-32`} /></td>
+                      <td className="p-1"><input aria-label="줄 메모" value={l.memo} onChange={(e) => setLine(l.key, { memo: e.target.value })} placeholder={differs || spotOff[i] !== null ? "이유 필수" : ""} className={`${cell} w-32`} /></td>
                       <td className="p-1">
                         {lines.length > 1 ? (
                           <button type="button" aria-label="줄 빼기" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="h-7 px-2 rounded border border-line hover:bg-surface text-[11px] whitespace-nowrap">
@@ -445,6 +511,11 @@ export default function GpBuybackNewPage() {
               </tbody>
             </table>
           </div>
+          {spotOff.some((x) => x !== null) ? (
+            <p className="mt-1 text-red-700 text-[12px] font-semibold">
+              시세가 공시와 {SPOT_DEVIATION_PCT}% 넘게 다른 줄이 있습니다({spotOff.map((x, i) => (x !== null ? `${i + 1}번 ${x > 0 ? "+" : ""}${x}%` : null)).filter(Boolean).join(", ")}). 시세 칸은 원/g 입니다. 돈당 가격이면 3.75로 나누세요.
+            </p>
+          ) : null}
         </section>
 
         <section className={box}>
@@ -487,13 +558,41 @@ export default function GpBuybackNewPage() {
         </section>
 
         {error ? <div className="text-red-600 font-semibold">{error}</div> : null}
+        {confirming ? (
+          <section role="alertdialog" aria-label="저장 전 확인" className="rounded-md border-2 border-primary bg-white p-3">
+            <h2 className="font-extrabold text-[13px]">저장하면 바로 재고에 들어가고 현금이 시재에서 나갑니다. 손님과 함께 확인하세요.</h2>
+            <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 tabular-nums">
+              <div><dt className={label}>판 사람</dt><dd className="font-bold">{sellerName.trim()}</dd></div>
+              <div><dt className={label}>매입 총액</dt><dd className="font-extrabold text-[15px]">{krw(total)}</dd></div>
+              <div><dt className={label}>현금</dt><dd className="font-bold">{krw(Number(cash) || 0)}</dd></div>
+              <div><dt className={label}>이체</dt><dd className="font-bold">{krw(Number(transfer) || 0)}</dd></div>
+              <div><dt className={label}>교환</dt><dd className="font-bold">{krw(exchangeAmt)}</dd></div>
+              <div><dt className={label}>순중량</dt><dd className="font-bold">{goldNet ? `금 ${goldNet.toFixed(2)}g` : ""}{goldNet && silverNet ? " · " : ""}{silverNet ? `은 ${silverNet.toFixed(2)}g` : ""}</dd></div>
+              <div><dt className={label}>줄 수</dt><dd className="font-bold">{lines.length}줄</dd></div>
+              {boughtOn !== maxBoughtOn ? <div><dt className={label}>매입일</dt><dd className="font-bold text-red-700">{boughtOn}(지난 날짜, 시재도 그날로 들어감)</dd></div> : null}
+            </dl>
+          </section>
+        ) : null}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={() => router.push("/gp/buybacks")} className="h-9 px-4 rounded-md border border-line bg-white hover:bg-surface">
-            목록으로
-          </button>
-          <button type="button" disabled={saving} onClick={save} className="h-9 px-6 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50">
-            {saving ? "저장 중…" : "매입 저장"}
-          </button>
+          {confirming ? (
+            <>
+              <button type="button" disabled={saving} onClick={() => setConfirming(false)} className="h-9 px-4 rounded-md border border-line bg-white hover:bg-surface">
+                고치기
+              </button>
+              <button type="button" disabled={saving} onClick={save} className="h-9 px-6 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50">
+                {saving ? "저장 중…" : "확인하고 저장"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => router.push("/gp/buybacks")} className="h-9 px-4 rounded-md border border-line bg-white hover:bg-surface">
+                목록으로
+              </button>
+              <button type="button" onClick={review} className="h-9 px-6 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
+                매입 저장
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

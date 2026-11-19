@@ -40,6 +40,8 @@ export default function GpBuybackLedgerPage() {
   const [full, setFull] = useState<GpBuybackLedgerRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [printedAt, setPrintedAt] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,30 +61,47 @@ export default function GpBuybackLedgerPage() {
     };
   }, [token, from, to]);
 
+  /** 원문은 사유가 있어야 나간다(열람 기록에 같이 남음). */
+  const needReason = (): boolean => {
+    if (reason.trim()) return false;
+    setError("원문 장부를 보거나 내려받는 사유를 적으세요(열람 기록에 남습니다).");
+    return true;
+  };
+
   const loadFull = () => {
+    if (needReason()) return;
     setBusy(true);
     setError(null);
     void bizApiFetch<{ rows: GpBuybackLedgerRow[] }>("/biz/gp/buybacks/ledger/export", {
       method: "POST",
       token,
-      body: { from, to, format: "json" },
+      body: { from, to, format: "json", reason: reason.trim() },
     })
-      .then((r) => setFull(r.rows))
+      .then((r) => {
+        setFull(r.rows);
+        setPrintedAt(new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16).replace("T", " "));
+      })
       .catch((e) => setError(e instanceof BizApiError ? e.message : "원문 장부를 불러오지 못했습니다."))
       .finally(() => setBusy(false));
   };
 
   const downloadCsv = () => {
+    if (needReason()) return;
     setBusy(true);
     setError(null);
     void bizApiDownload("/biz/gp/buybacks/ledger/export", `고금매입장부-${from}-${to}.csv`, token, {
-      body: { from, to, format: "csv" },
+      body: { from, to, format: "csv", reason: reason.trim() },
     })
       .catch((e) => setError(e instanceof BizApiError ? e.message : "내려받지 못했습니다."))
       .finally(() => setBusy(false));
   };
 
   const rows: Array<GpBuybackRow | GpBuybackLedgerRow> = full ?? masked ?? [];
+  // 마감 때 손으로 더하지 않게 완료 전표 합계(취소 제외). 미리보기는 최대 100건 기준이라 원문 장부 합계가 정확하다.
+  const done = rows.filter((r) => r.status !== "VOIDED");
+  const sum = (f: (r: GpBuybackRow | GpBuybackLedgerRow) => number) => done.reduce((acc, r) => acc + f(r), 0);
+  const gramSum = (metal: "GOLD" | "SILVER") =>
+    done.reduce((acc, r) => acc + (r.lines ?? []).filter((l) => l.metal === metal).reduce((a, l) => a + l.netWeightG, 0), 0);
   const th = "border border-line px-1.5 py-1 text-left font-bold text-[11px] whitespace-nowrap";
   const td = "border border-line px-1.5 py-1 text-[12px] align-top";
 
@@ -101,6 +120,20 @@ export default function GpBuybackLedgerPage() {
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 px-2 rounded-md border border-line" />
           </label>
           <div className="ml-auto flex items-center gap-1.5">
+            <input
+              aria-label="원문 장부 사유"
+              list="ledger-reasons"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="사유(열람 기록에 남음)"
+              maxLength={200}
+              className="h-8 px-2 rounded-md border border-line w-48"
+            />
+            <datalist id="ledger-reasons">
+              <option value="월말 장부 보관" />
+              <option value="경찰·수사기관 제출" />
+              <option value="세무 대조" />
+            </datalist>
             {full === null ? (
               <button type="button" disabled={busy} onClick={loadFull} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50">
                 출력용 원문 불러오기
@@ -123,6 +156,9 @@ export default function GpBuybackLedgerPage() {
         <h2 className="hidden print:block text-[14pt] font-bold mb-1">
           고금 매입 장부 · {account.storeName} · {from} ~ {to}
         </h2>
+        <p className="hidden print:block text-[9pt] mb-2">
+          내부 보관용, 외부 배포 금지 · 출력 {printedAt ?? ""} KST · 출력 계정 {account.loginId}
+        </p>
         {rows.length === 0 ? (
           <div className="p-10 text-center text-caption">{masked === null ? "불러오는 중…" : "이 기간에 매입 전표가 없습니다."}</div>
         ) : (
@@ -180,6 +216,22 @@ export default function GpBuybackLedgerPage() {
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr className="font-bold bg-surface">
+                <td className={td} colSpan={6}>
+                  합계(취소 제외) {done.length}건{full === null && masked !== null && masked.length >= 100 ? " · 미리보기 100건 기준" : ""}
+                </td>
+                <td className={`${td} tabular-nums whitespace-nowrap`}>
+                  {gramSum("GOLD") ? `금 ${gram(gramSum("GOLD"))}g` : ""}
+                  {gramSum("SILVER") ? ` 은 ${gram(gramSum("SILVER"))}g` : ""}
+                </td>
+                <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{krw(sum((r) => r.totalAmount))}</td>
+                <td className={`${td} whitespace-nowrap tabular-nums`} colSpan={2}>
+                  현금 {sum((r) => r.cashAmount).toLocaleString()} · 이체 {sum((r) => r.transferAmount).toLocaleString()} · 교환{" "}
+                  {sum((r) => r.exchangeAmount).toLocaleString()}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         )}
       </div>

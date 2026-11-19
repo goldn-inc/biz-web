@@ -6,7 +6,14 @@ import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import { krw, kstToday, type GpBuybackRow } from "@/lib/gp";
 
-type ListResponse = { buybacks: GpBuybackRow[]; total: number; page: number; pageSize: number; sumTotal: number };
+type ListResponse = {
+  buybacks: GpBuybackRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sumTotal: number;
+  sums?: { count: number; cash: number; transfer: number; exchange: number; goldNetG: number; silverNetG: number };
+};
 
 /** 30일 전(KST) YYYY-MM-DD. */
 function daysAgo(days: number): string {
@@ -55,7 +62,15 @@ export default function GpBuybacksPage() {
         <div className="flex items-center gap-2 mb-2">
           <h1 className="text-[15px] font-extrabold">고금 매입</h1>
           <span className="text-caption text-[12px]">
-            {data === null ? "불러오는 중…" : `${data.total}건 · 매입 합계(취소 제외) ${krw(data.sumTotal)}`}
+            {data === null
+              ? "불러오는 중…"
+              : `${data.total}건 · 매입 합계(취소 제외) ${krw(data.sumTotal)}${
+                  data.sums
+                    ? ` · 현금 ${krw(data.sums.cash)} · 이체 ${krw(data.sums.transfer)} · 교환 ${krw(data.sums.exchange)}${
+                        data.sums.goldNetG ? ` · 금 ${data.sums.goldNetG}g` : ""
+                      }${data.sums.silverNetG ? ` · 은 ${data.sums.silverNetG}g` : ""}`
+                    : ""
+                }`}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <Link href="/gp/buybacks/ledger" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">

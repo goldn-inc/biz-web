@@ -389,7 +389,7 @@ export default function GpCustomerCardPage() {
             <div className={head}>
               <h2 className="font-extrabold text-[13px]">고금 매입</h2>
               <span className="text-caption text-[12px]">{data.buybacks.length}건</span>
-              <Link href="/gp/buybacks/new" className="ml-auto text-primary text-[12px] hover:underline">
+              <Link href={`/gp/buybacks/new?customerId=${encodeURIComponent(data.customer.id)}`} className="ml-auto text-primary text-[12px] hover:underline">
                 매입 등록 →
               </Link>
             </div>

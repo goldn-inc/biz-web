@@ -39,6 +39,8 @@ export default function GpBuybackDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [revealed, setRevealed] = useState<GpBuybackReveal | null>(null);
+  const [askReveal, setAskReveal] = useState(false);
+  const [revealReason, setRevealReason] = useState("");
   const [memo, setMemo] = useState("");
   const [taxMemo, setTaxMemo] = useState("");
   const [voidOpen, setVoidOpen] = useState(false);
@@ -65,9 +67,21 @@ export default function GpBuybackDetailPage() {
   }, [token, id, reload]);
 
   const reveal = () => {
+    if (!revealReason.trim()) {
+      setError("원문을 보는 사유를 적으세요(열람 기록에 남습니다).");
+      return;
+    }
     setBusy(true);
-    void bizApiFetch<GpBuybackReveal>(`/biz/gp/buybacks/${id}/reveal`, { method: "POST", token })
-      .then(setRevealed)
+    setError(null);
+    void bizApiFetch<GpBuybackReveal>(`/biz/gp/buybacks/${id}/reveal`, {
+      method: "POST",
+      token,
+      body: { reason: revealReason.trim() },
+    })
+      .then((r) => {
+        setRevealed(r);
+        setAskReveal(false);
+      })
       .catch((e) => setError(e instanceof BizApiError ? e.message : "원문을 불러오지 못했습니다."))
       .finally(() => setBusy(false));
   };
@@ -179,12 +193,37 @@ export default function GpBuybackDetailPage() {
           <section className={box}>
             <div className="flex items-center mb-2">
               <h2 className="font-extrabold text-[13px]">판 사람</h2>
-              {!row.piiMaskedAt && !revealed ? (
-                <button type="button" disabled={busy} onClick={reveal} className="ml-auto h-7 px-2 rounded border border-line hover:bg-surface text-[12px]">
+              {!row.piiMaskedAt && !revealed && !askReveal ? (
+                <button type="button" onClick={() => setAskReveal(true)} className="ml-auto h-7 px-2 rounded border border-line hover:bg-surface text-[12px]">
                   원문 보기(열람 기록)
                 </button>
               ) : null}
             </div>
+            {askReveal && !revealed ? (
+              <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                <input
+                  aria-label="원문 보기 사유"
+                  list="reveal-reasons"
+                  value={revealReason}
+                  onChange={(e) => setRevealReason(e.target.value)}
+                  placeholder="사유(열람 기록에 남음)"
+                  maxLength={200}
+                  className="h-7 px-2 rounded border border-line bg-white text-[12px] flex-1 min-w-[180px]"
+                />
+                <datalist id="reveal-reasons">
+                  <option value="손님 문의 응대" />
+                  <option value="경찰·수사기관 조회" />
+                  <option value="장부 대조" />
+                  <option value="도난품 확인" />
+                </datalist>
+                <button type="button" disabled={busy} onClick={reveal} className="h-7 px-2 rounded bg-primary text-white text-[12px] font-bold disabled:opacity-50">
+                  보기
+                </button>
+                <button type="button" onClick={() => setAskReveal(false)} className="h-7 px-2 rounded border border-line text-[12px]">
+                  닫기
+                </button>
+              </div>
+            ) : null}
             {row.piiMaskedAt ? <div className="text-caption text-[12px] mb-1">보관 기간이 지나 판 사람 정보를 가렸습니다.</div> : null}
             <dl className="grid grid-cols-[100px_1fr] gap-y-1">
               <dt className={dt}>이름</dt>
@@ -310,7 +349,7 @@ export default function GpBuybackDetailPage() {
           <tbody>
             <tr>
               <td className="border border-black px-2 py-1 w-[25%]">판 분</td>
-              <td className="border border-black px-2 py-1">{row.sellerName} ({row.sellerBirthDate ?? ""})</td>
+              <td className="border border-black px-2 py-1">{row.sellerName}{row.sellerBirthDate ? ` (${row.sellerBirthDate.slice(0, 4)}년생)` : ""}</td>
             </tr>
             <tr>
               <td className="border border-black px-2 py-1">신분 확인</td>
