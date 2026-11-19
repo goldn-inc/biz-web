@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { RevealReasonForm } from "@/components/gp/RevealReasonForm";
 import { CustomerFormModal } from "@/components/gp/CustomerFormModal";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import {
@@ -88,6 +89,8 @@ export default function GpCustomerCardPage() {
   const [referrers, setReferrers] = useState<GpReferrerRow[]>([]);
   const [revealed, setRevealed] = useState<GpCustomerReveal | null>(null);
   const [revealError, setRevealError] = useState<string | null>(null);
+  const [askReveal, setAskReveal] = useState(false);
+  const [revealBusy, setRevealBusy] = useState(false);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -147,12 +150,24 @@ export default function GpCustomerCardPage() {
       .finally(() => setEditing(true));
   }, [token]);
 
-  const reveal = useCallback(() => {
-    setRevealError(null);
-    void bizApiFetch<GpCustomerReveal>(`/biz/gp/customers/${encodeURIComponent(id)}/reveal`, { method: "POST", token })
-      .then(setRevealed)
-      .catch((e) => setRevealError(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."));
-  }, [id, token]);
+  const reveal = useCallback(
+    (reason: string) => {
+      setRevealError(null);
+      setRevealBusy(true);
+      void bizApiFetch<GpCustomerReveal>(`/biz/gp/customers/${encodeURIComponent(id)}/reveal`, {
+        method: "POST",
+        token,
+        body: { reason },
+      })
+        .then((r) => {
+          setRevealed(r);
+          setAskReveal(false);
+        })
+        .catch((e) => setRevealError(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."))
+        .finally(() => setRevealBusy(false));
+    },
+    [id, token],
+  );
 
   if (loadError) return <div className="p-6 text-center text-red-600">{loadError}</div>;
   if (!data) return <div className="p-6 text-center text-caption">불러오는 중…</div>;
@@ -224,11 +239,16 @@ export default function GpCustomerCardPage() {
           <section className={box}>
             <div className={head}>
               <h2 className="font-extrabold text-[13px]">손님 정보</h2>
-              <button type="button" onClick={reveal} className="ml-auto h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]" title="원문 보기 — 열람 기록이 남습니다">
-                연락처 보기
-              </button>
+              {!revealed && !askReveal ? (
+                <button type="button" onClick={() => setAskReveal(true)} className="ml-auto h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]" title="원문 보기 — 열람 기록이 남습니다">
+                  연락처 보기
+                </button>
+              ) : null}
             </div>
             <div className="p-3 space-y-3">
+              {askReveal && !revealed ? (
+                <RevealReasonForm busy={revealBusy} onSubmit={reveal} onCancel={() => setAskReveal(false)} />
+              ) : null}
               <dl className={dl}>
                 <dt className="text-caption">연락처</dt>
                 <dd className="tabular-nums">{revealed?.phone ?? c.phoneMasked ?? "—"}</dd>

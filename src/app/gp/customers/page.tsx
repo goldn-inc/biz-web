@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { RevealReasonForm } from "@/components/gp/RevealReasonForm";
 import { CustomerFormModal } from "@/components/gp/CustomerFormModal";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import {
@@ -67,6 +68,8 @@ export default function GpCustomersPage() {
 
   const [editing, setEditing] = useState<{ customer: GpCustomerRow | null } | null>(null);
   const [revealed, setRevealed] = useState<{ row: GpCustomerRow; data: GpCustomerReveal } | null>(null);
+  const [asking, setAsking] = useState<GpCustomerRow | null>(null);
+  const [revealBusy, setRevealBusy] = useState(false);
   const [deleting, setDeleting] = useState<GpCustomerRow | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
 
@@ -149,10 +152,15 @@ export default function GpCustomersPage() {
   }, [checked, bulkField, bulkValue, token]);
 
   const reveal = useCallback(
-    (row: GpCustomerRow) => {
-      void bizApiFetch<GpCustomerReveal>(`/biz/gp/customers/${row.id}/reveal`, { method: "POST", token })
-        .then((d) => setRevealed({ row, data: d }))
-        .catch((e) => setFlash(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."));
+    (row: GpCustomerRow, reason: string) => {
+      setRevealBusy(true);
+      void bizApiFetch<GpCustomerReveal>(`/biz/gp/customers/${row.id}/reveal`, { method: "POST", token, body: { reason } })
+        .then((d) => {
+          setRevealed({ row, data: d });
+          setAsking(null);
+        })
+        .catch((e) => setFlash(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."))
+        .finally(() => setRevealBusy(false));
     },
     [token],
   );
@@ -428,7 +436,7 @@ export default function GpCustomersPage() {
                   <td className={`${td} text-right`}>
                     <button
                       type="button"
-                      onClick={() => reveal(c)}
+                      onClick={() => setAsking(c)}
                       className="h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
                       title="연락처 원문 보기 — 열람 기록이 남습니다"
                     >
@@ -499,6 +507,25 @@ export default function GpCustomersPage() {
             setReload((n) => n + 1);
           }}
         />
+      ) : null}
+
+      {asking ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
+          onMouseDown={() => setAsking(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="연락처 원문 보기 사유"
+            className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-extrabold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
+            <p className="text-caption text-[12px] mb-2">손님 개인정보 원문을 엽니다. 사유와 계정이 열람 기록에 남습니다.</p>
+            <RevealReasonForm busy={revealBusy} onSubmit={(reason) => reveal(asking, reason)} onCancel={() => setAsking(null)} />
+          </div>
+        </div>
       ) : null}
 
       {revealed ? (

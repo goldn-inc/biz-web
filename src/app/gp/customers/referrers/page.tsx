@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { RevealReasonForm } from "@/components/gp/RevealReasonForm";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import type { GpGender, GpReferrerReveal, GpReferrerRow } from "@/lib/gp";
 
@@ -61,6 +62,8 @@ export default function GpReferrersPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<{ row: GpReferrerRow; data: GpReferrerReveal } | null>(null);
+  const [asking, setAsking] = useState<GpReferrerRow | null>(null);
+  const [revealBusy, setRevealBusy] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => {
@@ -117,10 +120,15 @@ export default function GpReferrersPage() {
   }, [editing, token]);
 
   const reveal = useCallback(
-    (row: GpReferrerRow) => {
-      void bizApiFetch<GpReferrerReveal>(`/biz/gp/referrers/${row.id}/reveal`, { method: "POST", token })
-        .then((d) => setRevealed({ row, data: d }))
-        .catch((e) => setFlash(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."));
+    (row: GpReferrerRow, reason: string) => {
+      setRevealBusy(true);
+      void bizApiFetch<GpReferrerReveal>(`/biz/gp/referrers/${row.id}/reveal`, { method: "POST", token, body: { reason } })
+        .then((d) => {
+          setRevealed({ row, data: d });
+          setAsking(null);
+        })
+        .catch((e) => setFlash(e instanceof BizApiError ? e.message : "연락처를 열지 못했습니다."))
+        .finally(() => setRevealBusy(false));
     },
     [token],
   );
@@ -229,7 +237,7 @@ export default function GpReferrersPage() {
                   <td className={`${td} text-right`}>
                     <button
                       type="button"
-                      onClick={() => reveal(r)}
+                      onClick={() => setAsking(r)}
                       className="h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
                       title="연락처 원문 보기 — 열람 기록이 남습니다"
                     >
@@ -343,6 +351,25 @@ export default function GpReferrersPage() {
                 {saving ? "저장 중…" : "저장"}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {asking ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
+          onMouseDown={() => setAsking(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="연락처 원문 보기 사유"
+            className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-extrabold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
+            <p className="text-caption text-[12px] mb-2">소개자 개인정보 원문을 엽니다. 사유와 계정이 열람 기록에 남습니다.</p>
+            <RevealReasonForm busy={revealBusy} onSubmit={(reason) => reveal(asking, reason)} onCancel={() => setAsking(null)} />
           </div>
         </div>
       ) : null}
