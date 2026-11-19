@@ -133,7 +133,6 @@ function GpBuybackNewInner() {
   const [idDocIssuedOn, setIdDocIssuedOn] = useState("");
   const [staffId, setStaffId] = useState("");
   const [noticeAck, setNoticeAck] = useState(false);
-  const [guardianNote, setGuardianNote] = useState("");
   const [suspicious, setSuspicious] = useState(false);
   const [suspiciousMemo, setSuspiciousMemo] = useState("");
   const [lines, setLines] = useState<LineDraft[]>(() => [blankLine(null)]);
@@ -240,7 +239,7 @@ function GpBuybackNewInner() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return setError("판 사람 생년월일을 넣으세요(만 나이 확인).");
     if (!staffId) return setError("신분을 확인한 직원을 고르세요.");
     if (!noticeAck) return setError("수집·이용 고지를 손님에게 알렸는지 체크하세요.");
-    if (minor && !guardianNote.trim()) return setError("만 19세 미만입니다. 보호자 확인 메모를 적으세요.");
+    if (minor) return setError("만 19세 미만 손님에게서는 매입할 수 없습니다.");
     for (const [i, l] of lines.entries()) {
       const p = priced[i];
       if (!l.itemName.trim()) return setError(`${i + 1}번 줄 품목 이름을 넣으세요.`);
@@ -272,7 +271,6 @@ function GpBuybackNewInner() {
       idDocIssuedOn: idDocIssuedOn || undefined,
       idCheckedStaffId: staffId,
       noticeAck: true,
-      guardianNote: guardianNote.trim() || undefined,
       suspiciousFlag: suspicious || undefined,
       suspiciousMemo: suspicious ? suspiciousMemo.trim() || undefined : undefined,
       lines: lines.map((l, i) => ({
@@ -372,12 +370,8 @@ function GpBuybackNewInner() {
             </div>
           ) : null}
           {minor ? (
-            <div className="mt-2 p-2 rounded-md border border-red-300 bg-red-50 text-red-700">
-              <div className="font-bold">만 19세 미만 손님입니다.</div>
-              <label className="mt-1 flex items-center gap-1.5">
-                <span className="text-[12px] font-semibold">보호자 확인 메모</span>
-                <input value={guardianNote} onChange={(e) => setGuardianNote(e.target.value)} placeholder="예: 모친 동행, 신분증 확인" className={`${input} flex-1`} />
-              </label>
+            <div role="alert" className="mt-2 p-2 rounded-md border border-red-300 bg-red-50 text-red-700">
+              <div className="font-bold">만 19세 미만 손님입니다. 보호자가 함께 와도 매입할 수 없습니다.</div>
             </div>
           ) : null}
         </section>
