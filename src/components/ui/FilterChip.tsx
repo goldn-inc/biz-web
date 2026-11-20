@@ -12,10 +12,11 @@ export function FilterChip({ active = false, className = "", ...props }: FilterC
   return (
     <motion.button
       whileTap={FEEDBACK.tap}
-      className={`h-9 px-3.5 rounded-full border text-xs transition-colors ${
+      aria-pressed={active}
+      className={`h-8 px-3 rounded-md border text-[12px] transition-colors ${
         active
-          ? "border-primary bg-primary text-white font-bold"
-          : "border-line bg-white text-body hover:border-primary-light"
+          ? "border-primary/40 bg-primary/10 text-primary font-semibold"
+          : "border-line bg-white text-body hover:bg-surface"
       } ${className}`}
       {...props}
     />

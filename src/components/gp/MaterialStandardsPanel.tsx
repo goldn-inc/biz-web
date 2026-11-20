@@ -82,7 +82,7 @@ export default function MaterialStandardsPanel() {
 
   return (
     <section className="mt-8">
-      <h2 className="text-[15px] font-extrabold mb-1">재질 기준 — 해리</h2>
+      <h2 className="text-[15px] font-bold mb-1">재질 기준 — 해리</h2>
       <p className="text-caption text-[12px] mb-4 leading-relaxed">
         시세연동 TAG가와 재고 시세원가, 매입 등록의 순금환산이 전부 이 표를 봅니다. 적용을 끄면
         해리 없이(×1) 계산합니다. 상품 하나만 다르게 하려면 <b>카다로그의 상품 해리</b>로
@@ -181,7 +181,7 @@ export default function MaterialStandardsPanel() {
               type="button"
               onClick={() => void submit()}
               disabled={busy}
-              className="h-9 px-5 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+              className="h-9 px-5 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
             >
               {busy ? "저장 중…" : "재질 기준 저장"}
             </button>

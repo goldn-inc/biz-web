@@ -148,7 +148,7 @@ export default function GpPurchaseDetailPage() {
   return (
     <div className="p-6">
       <div className="flex items-center gap-3">
-        <h1 className="text-[18px] font-extrabold">매입 전표 {detail.purchaseNo}</h1>
+        <h1 className="text-[18px] font-bold">매입 전표 {detail.purchaseNo}</h1>
         <Link href="/gp/purchases" className="text-[13px] text-primary underline">
           매입 등록으로
         </Link>
@@ -240,7 +240,7 @@ export default function GpPurchaseDetailPage() {
       {target ? (
         <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-6">
           <div className="w-[520px] max-w-full rounded-xl bg-white p-5 shadow-xl">
-            <h2 className="text-[15px] font-extrabold">
+            <h2 className="text-[15px] font-bold">
               재고 만들기 — {target.line.lineNo}번 라인
             </h2>
             <p className="mt-1 text-[12px] text-caption">

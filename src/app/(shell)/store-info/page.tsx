@@ -13,9 +13,9 @@ export default function StoreInfoPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-xl font-extrabold tracking-tight m-0">매장 정보</h1>
+      <h1 className="text-xl font-bold tracking-tight m-0">매장 정보</h1>
 
-      <div className="bg-white border border-line rounded-3xl shadow-sm overflow-hidden max-w-xl">
+      <div className="bg-white border border-line rounded-md overflow-hidden max-w-xl">
         <InfoRow label="매장명" value={account.storeName || "-"} />
         <InfoRow label="아이디" value={account.loginId || "-"} />
         <InfoRow label="등급" value={tierLabel(account.tier)} />
@@ -37,7 +37,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 md:px-5 py-3.5 border-t border-slate-100 first:border-t-0">
       <div className="text-sm font-semibold text-body">{label}</div>
-      <div className="text-sm font-extrabold text-right break-all">{value}</div>
+      <div className="text-sm font-bold text-right break-all">{value}</div>
     </div>
   );
 }

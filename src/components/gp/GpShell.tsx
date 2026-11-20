@@ -1,0 +1,326 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { bizApiFetch } from "@/lib/api";
+import { usePathname, useRouter } from "next/navigation";
+import { gpHome, useGpView, type GpView as View } from "@/lib/gpView";
+import { useBizSession } from "@/components/shell/BizSessionProvider";
+
+/*
+ * GP 매장 프로그램 셸(확정 4안 — 밀착형 다듬기). 11-19 부터 biz-web 의 유일한 셸이다.
+ * 골드펜의 정보 구조(좌측 상시 트리 2단 + 본문 격자)는 유지하고 질감만 현대화:
+ * 세로 격자선 없음, 흰 헤더, 13px, biz-web 디자인 토큰 위에서.
+ * 예전 (shell) 화면(본사 도매 주문·카탈로그·앱 예약·거래·쿠폰·매장 정보)도 트리 안 메뉴로 연다.
+ * 세션 가드는 쓰는 레이아웃이 BizSessionProvider 로 감싼다.
+ */
+
+type TreeLeaf = { href: string; label: string; planned?: boolean; external?: boolean; only?: View };
+type TreeGroup = { label: string; children: TreeLeaf[]; only?: View };
+
+const GP_TREE: TreeGroup[] = [
+  {
+    label: "고객관리",
+    only: "R",
+    children: [
+      { href: "/gp/customers", label: "고객 목록" },
+      { href: "/gp/customers/anniversaries", label: "기념일" },
+      { href: "/gp/customers/appointments", label: "예약관리" },
+      { href: "/gp/customers/consults", label: "상담관리" },
+      { href: "/gp/customers/referrers", label: "소개자" },
+    ],
+  },
+  {
+    label: "주문관리",
+    only: "R",
+    children: [
+      { href: "/gp/orders", label: "주문 목록" },
+      { href: "/gp/orders/due-order", label: "발주예정" },
+      { href: "/gp/orders/due-in", label: "입고예정" },
+      { href: "/gp/orders/due-visit", label: "고객방문예정" },
+      { href: "/gp/orders/deleted", label: "삭제주문" },
+    ],
+  },
+  {
+    label: "재고관리",
+    children: [
+      { href: "/gp/inventory", label: "재고 목록" },
+      { href: "/gp/stocktake", label: "재고조사" },
+      { href: "/gp/inventory/arrived-customers", label: "입고고객", only: "R" },
+    ],
+  },
+  {
+    label: "판매관리",
+    children: [
+      { href: "/gp/sales/new", label: "판매 등록" },
+      { href: "/gp/sales", label: "판매 내역" },
+      { href: "/gp/sales/returns", label: "반품하기", only: "R" },
+      { href: "/gp/sales/balances", label: "고객잔금", only: "R" },
+      { href: "/gp/buybacks", label: "고금 매입", only: "R" },
+      { href: "/gp/buybacks/ledger", label: "매입 장부", only: "R" },
+      { href: "/gp/buybacks/fund", label: "매입 자금", only: "R" },
+    ],
+  },
+  {
+    label: "금·현금 시재",
+    children: [{ href: "/gp/ledger", label: "시재 원장" }],
+  },
+  {
+    label: "발주관리",
+    only: "W",
+    children: [
+      { href: "/gp/receiving", label: "발주·입고" },
+    ],
+  },
+  {
+    label: "본사 도매",
+    children: [
+      { href: "/wholesale", label: "본사 주문" },
+      { href: "/catalog", label: "카탈로그 신청" },
+    ],
+  },
+  {
+    label: "금은마켓 앱",
+    children: [
+      { href: "/dashboard", label: "앱 현황" },
+      { href: "/reservations", label: "방문 예약" },
+      { href: "/transactions", label: "거래" },
+      { href: "/coupons", label: "쿠폰" },
+    ],
+  },
+  {
+    label: "카다로그",
+    children: [
+      { href: "/gp/catalog", label: "모델 관리" },
+      { href: "/gp/stones", label: "스톤 관리" },
+    ],
+  },
+  {
+    label: "거래처관리",
+    children: [
+      { href: "/gp/suppliers", label: "거래처" },
+      { href: "/gp/purchases", label: "매입 등록", only: "W" },
+    ],
+  },
+  {
+    label: "문자관리",
+    only: "R",
+    children: [{ href: "/gp/sms", label: "내 문자함" }],
+  },
+  {
+    label: "통계",
+    children: [{ href: "/gp/stats", label: "판매·재고 통계" }],
+  },
+  {
+    label: "기초관리",
+    children: [
+      { href: "/gp/settings", label: "개시 잔액·재질 기준" },
+      { href: "/gp/staff", label: "매장 직원" },
+      { href: "/gp/import", label: "초기 재고 이관" },
+      { href: "/gp/import/catalog", label: "카다로그 이관" },
+      { href: "/store-info", label: "매장 정보" },
+    ],
+  },
+];
+
+/**
+ * 매장 운영 방식에 맞는 메뉴 트리. 둘 다인 매장은 고른 화면(도매/소매)만.
+ * @param view 지금 화면
+ * @returns 걸러진 트리
+ */
+function treeFor(view: View): TreeGroup[] {
+  return GP_TREE.filter((g) => !g.only || g.only === view)
+    .map((g) => ({ ...g, children: g.children.filter((l) => !l.only || l.only === view) }))
+    .filter((g) => g.children.length > 0);
+}
+
+/**
+ * 한쪽 화면에만 있는 주소면 그 화면을 돌려준다(둘 다인 매장이 도매 탭에서 고객 카드를 열어도 소매 메뉴가 보이게).
+ * @param pathname 지금 주소
+ * @returns 주소가 정하는 화면, 공용 주소면 null
+ */
+function viewOfPath(pathname: string): View | null {
+  for (const g of GP_TREE) {
+    for (const l of g.children) {
+      const only = l.only ?? g.only;
+      if (only && !l.external && (pathname === l.href || pathname.startsWith(`${l.href}/`))) {
+        return only;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * biz-web 전체 공용 셸. 로그인 뒤 모든 화면(GP 화면과 본사 도매·앱 연동 화면)이 이 틀 안에서 열린다.
+ * @param children 본문
+ * @returns 상단 띠 + 좌측 트리 + 본문
+ */
+export function GpShell({ children }: { children: React.ReactNode }) {
+  const { account, logout, token } = useBizSession();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { view: pickedView, setView } = useGpView(account.gpMode);
+  // 둘 다인 매장만 주소가 화면을 이긴다. 한쪽 매장은 서버가 막으므로 메뉴를 바꾸지 않는다.
+  const view = (setView ? viewOfPath(pathname) : null) ?? pickedView;
+  const tree = treeFor(view);
+  const home = gpHome(view);
+
+  /** 가장 긴 prefix 가 이긴다 — /gp/sales/new 에서 「판매 등록」만 활성(「판매 내역」 오점등 방지). */
+  const activeHref = tree.flatMap((g) => g.children)
+    .filter((l) => !l.external && !l.planned)
+    .filter((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+  /** 머리줄 오늘 시세(금 24K·은 원/g). 못 불러오면 칸을 숨긴다(업무는 계속된다). */
+  const [spot, setSpot] = useState<{ goldKrwPerGram: number | null; silverKrwPerGram: number | null; asOf: string | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void bizApiFetch<{ goldKrwPerGram: number | null; silverKrwPerGram: number | null; asOf: string | null }>("/biz/gp/spot", { token })
+      .then((r) => {
+        if (alive) setSpot(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  /** 휴대폰·좁은 화면에서만 쓰는 메뉴 서랍. 넓은 화면은 메뉴가 늘 보인다. */
+  const [navOpen, setNavOpen] = useState(false);
+
+  const nav = (
+    <nav aria-label="매장 프로그램 메뉴" className="py-3">
+      {tree.map((group) => (
+        <div key={group.label} className="mb-2">
+          <div className="px-5 pt-2 pb-1 text-[11px] font-semibold text-caption select-none">
+            {group.label}
+          </div>
+          {group.children.map((leaf) => {
+            const active = !leaf.external && leaf.href === activeHref;
+            if (leaf.planned) {
+              return (
+                <div
+                  key={leaf.href}
+                  className="mx-2 px-3 h-8 flex items-center rounded-md text-caption cursor-default select-none"
+                  title="준비 중"
+                >
+                  {leaf.label}
+                  <span className="ml-1.5 text-[10px] border border-line rounded px-1">준비 중</span>
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={leaf.href}
+                href={leaf.href}
+                onClick={() => setNavOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={`mx-2 px-3 h-8 flex items-center rounded-md transition-colors ${
+                  active
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-body hover:bg-surface hover:text-ink"
+                }`}
+              >
+                {leaf.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="h-dvh flex flex-col bg-ground text-ink text-[13px]">
+      <header className="h-[52px] shrink-0 flex items-center gap-3 px-3 sm:px-4 border-b border-line bg-white">
+        <button
+          type="button"
+          onClick={() => setNavOpen((o) => !o)}
+          aria-label={navOpen ? "메뉴 닫기" : "메뉴 열기"}
+          aria-expanded={navOpen}
+          className="lg:hidden w-10 h-10 -ml-1 grid place-items-center rounded-md text-body hover:bg-surface"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            {navOpen ? <path d="M5 5l10 10M15 5L5 15" /> : <path d="M3 6h14M3 10h14M3 14h14" />}
+          </svg>
+        </button>
+        <Link href={home} className="flex items-baseline gap-2 min-w-0">
+          <span className="font-bold text-[15px] tracking-tight text-ink truncate">{account.storeName}</span>
+          <span className="hidden sm:inline text-[12px] text-caption">매장 프로그램</span>
+        </Link>
+        {setView ? (
+          <div className="ml-1 inline-flex rounded-md bg-white border border-line p-0.5" role="tablist" aria-label="화면 고르기">
+            {(["W", "R"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => {
+                  setView(v);
+                  router.push(gpHome(v));
+                }}
+                className={`h-7 px-3 rounded text-[12px] ${
+                  view === v ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-ink"
+                }`}
+              >
+                {v === "W" ? "도매" : "소매"}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="ml-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-surface border border-line text-caption">
+            {view === "R" ? "소매" : "도매"}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-4">
+          {spot && (spot.goldKrwPerGram || spot.silverKrwPerGram) ? (
+            <dl className="hidden md:flex items-center gap-4 m-0 text-[12px] text-caption" aria-label="오늘 국내 시세">
+              {spot.goldKrwPerGram ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt>금 24K</dt>
+                  <dd className="m-0 text-ink font-semibold tabular-nums">{spot.goldKrwPerGram.toLocaleString("ko-KR")}원/g</dd>
+                </div>
+              ) : null}
+              {spot.silverKrwPerGram ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt>은</dt>
+                  <dd className="m-0 text-ink font-semibold tabular-nums">{spot.silverKrwPerGram.toLocaleString("ko-KR")}원/g</dd>
+                </div>
+              ) : null}
+              {spot.asOf ? <div className="tabular-nums">{spot.asOf.slice(5, 10).replace("-", ".")} 기준</div> : null}
+            </dl>
+          ) : null}
+          <button
+            type="button"
+            onClick={logout}
+            className="h-8 px-3 inline-flex items-center rounded-md border border-line text-body hover:bg-surface"
+          >
+            로그아웃
+          </button>
+        </div>
+      </header>
+
+      <div className="flex-1 flex min-h-0 relative">
+        {/* 골드펜 정보 구조(묶음 순서·이름)는 그대로, 넓은 화면에서는 늘 보인다 */}
+        <aside className="hidden lg:block w-56 shrink-0 border-r border-line overflow-y-auto bg-white">{nav}</aside>
+        {navOpen ? (
+          <div className="lg:hidden absolute inset-0 z-40 flex">
+            <aside className="w-[min(18rem,85vw)] h-full overflow-y-auto bg-white border-r border-line shadow-[4px_0_16px_rgb(17_24_39/0.12)]">
+              {nav}
+            </aside>
+            <button
+              type="button"
+              aria-label="메뉴 닫기"
+              onClick={() => setNavOpen(false)}
+              className="flex-1 bg-ink/20"
+            />
+          </div>
+        ) : null}
+
+        <main className="gp-main flex-1 min-w-0 flex flex-col overflow-hidden">{children}</main>
+      </div>
+    </div>
+  );
+}

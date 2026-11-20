@@ -324,14 +324,14 @@ function GpBuybackNewInner() {
 
   const box = "rounded-md border border-line bg-white p-3";
   const label = "text-[12px] font-semibold text-caption";
-  const input = "h-8 px-2 rounded-md border border-line bg-white";
+  const input = "h-8 px-2 rounded border border-line bg-white";
   const th = "px-1.5 py-1 text-left font-bold text-[11px] text-caption whitespace-nowrap";
 
   return (
-    <div className="flex-1 overflow-auto bg-surface">
+    <div className="flex-1 overflow-auto bg-ground">
       <div className="max-w-[1180px] mx-auto p-4 flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <h1 className="text-[15px] font-extrabold">고금 매입 등록</h1>
+          <h1 className="text-xl font-bold tracking-tight m-0">고금 매입 등록</h1>
           <span className="text-caption text-[12px]">
             매입 시세(손님이 팔 때 값) 금 {krw(spot?.goldKrwPerGram ?? null)}/g · 은 {krw(spot?.silverKrwPerGram ?? null)}/g
             {spot?.asOf ? ` · ${spot.asOf.slice(0, 10)} 기준` : ""}
@@ -343,7 +343,7 @@ function GpBuybackNewInner() {
         </div>
 
         <section className={box}>
-          <h2 className="font-extrabold text-[13px] mb-2">판 사람</h2>
+          <h2 className="-mx-3 -mt-3 mb-3 px-3 h-10 flex items-center border-b border-line bg-surface rounded-t-md font-semibold text-[13px]">판 사람</h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2">
             <div className="flex flex-col gap-1">
               <span className={label}>고객 연결(선택, 없으면 1회성 손님)</span>
@@ -389,7 +389,7 @@ function GpBuybackNewInner() {
         </section>
 
         <section className={box}>
-          <h2 className="font-extrabold text-[13px] mb-2">신분 확인</h2>
+          <h2 className="-mx-3 -mt-3 mb-3 px-3 h-10 flex items-center border-b border-line bg-surface rounded-t-md font-semibold text-[13px]">신분 확인</h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2">
             <label className="flex flex-col gap-1">
               <span className={label}>신분증</span>
@@ -442,8 +442,8 @@ function GpBuybackNewInner() {
         </section>
 
         <section className={box}>
-          <div className="flex items-center gap-2 mb-2">
-            <h2 className="font-extrabold text-[13px]">품목</h2>
+          <div className="-mx-3 -mt-3 mb-3 px-3 min-h-10 py-1.5 flex flex-wrap items-center gap-2 border-b border-line bg-surface rounded-t-md">
+            <h2 className="font-semibold text-[13px]">품목</h2>
             <span className="text-caption text-[12px]">줄 하나가 재고 하나로 들어갑니다. 계산값 = 알 뺀 중량 × 순도 계수 × 시세 × (1 − 공제율)</span>
             <button type="button" onClick={() => setLines((ls) => [...ls, blankLine(spot)])} className="ml-auto h-7 px-3 rounded-md border border-line hover:bg-surface">
               줄 더하기
@@ -525,11 +525,13 @@ function GpBuybackNewInner() {
         </section>
 
         <section className={box}>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-extrabold text-[13px]">지급</h2>
+          <div className="-mx-3 -mt-3 px-3 min-h-10 py-1.5 flex flex-wrap items-center gap-3 border-b border-line bg-surface rounded-t-md">
+            <h2 className="font-semibold text-[13px]">지급</h2>
             <span className="tabular-nums">
               매입 총액 <b>{krw(total)}</b>
             </span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1">
               <span className={label}>현금</span>
               <input inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="0" className={`${input} w-32 text-right tabular-nums`} />
@@ -568,13 +570,13 @@ function GpBuybackNewInner() {
           <input aria-label="전표 메모" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="전표 메모(선택)" className={`${input} mt-2 w-full`} />
         </section>
 
-        {error ? <div className="text-red-600 font-semibold">{error}</div> : null}
+        {error ? <div role="alert" className="text-danger font-semibold">{error}</div> : null}
         {confirming ? (
           <section role="alertdialog" aria-label="저장 전 확인" className="rounded-md border-2 border-primary bg-white p-3">
-            <h2 className="font-extrabold text-[13px]">저장하면 바로 재고에 들어가고 현금이 시재에서 나갑니다. 손님과 함께 확인하세요.</h2>
+            <h2 className="font-semibold text-[13px]">저장하면 바로 재고에 들어가고 현금이 시재에서 나갑니다. 손님과 함께 확인하세요.</h2>
             <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2 tabular-nums">
               <div><dt className={label}>판 사람</dt><dd className="font-bold">{sellerName.trim()}</dd></div>
-              <div><dt className={label}>매입 총액</dt><dd className="font-extrabold text-[15px]">{krw(total)}</dd></div>
+              <div><dt className={label}>매입 총액</dt><dd className="font-bold text-[15px]">{krw(total)}</dd></div>
               <div><dt className={label}>현금</dt><dd className="font-bold">{krw(Number(cash) || 0)}</dd></div>
               <div><dt className={label}>이체</dt><dd className="font-bold">{krw(Number(transfer) || 0)}</dd></div>
               <div><dt className={label}>교환</dt><dd className="font-bold">{krw(exchangeAmt)}</dd></div>

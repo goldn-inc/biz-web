@@ -4,15 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ─── biz-web 디자인 토큰 (design_handoff_bizweb/README.md 확정값) ─── */
+/* ─── biz-web 디자인 토큰 (11-20 업계 표준 + 칸 격자, PRODUCT.md·.impeccable/surfaces 방향 계약) ───
+   강조색은 파랑 하나(선택·주 버튼·현재 메뉴). 상태 색은 뜻 고정: ok 정상, warn 주의, danger 위험. */
 @theme {
-  --color-primary: #ea580c;
-  --color-primary-light: #f97316;
-  --color-surface: #f8fafc;
-  --color-line: #e2e8f0;
-  --color-ink: #111111;
-  --color-body: #3d3d3d;
-  --color-caption: #767676;
+  --color-primary: #2257d6;
+  --color-primary-light: #3a6fe0;
+  --color-ground: #f4f6f9;
+  --color-surface: #f6f8fb;
+  --color-line: #e1e5eb;
+  --color-line-strong: #c9d0da;
+  --color-ink: #111827;
+  --color-body: #374151;
+  --color-caption: #5f6b7a;
+  --color-ok: #0f7b3c;
+  --color-warn: #9a5a00;
+  --color-danger: #c4302b;
 
   --font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
     "Noto Sans KR", "Malgun Gothic", sans-serif;
@@ -24,7 +30,7 @@
 
 html,
 body {
-  background-color: var(--color-surface);
+  background-color: var(--color-ground);
   color: var(--color-ink);
   font-family: var(--font-family-sans);
   -webkit-font-smoothing: antialiased;
@@ -123,9 +129,9 @@ select:focus-visible {
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* biz-web 브랜드 주황 — @theme inline 의 --color-primary 가 이 변수를 참조하므로
+  /* biz-web 강조 파랑 — @theme inline 의 --color-primary 가 이 변수를 참조하므로
      기존 bg-primary/text-primary 사용처와 shadcn 컴포넌트가 같은 색을 공유한다 */
-  --primary: #ea580c;
+  --primary: #2257d6;
   --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -142,7 +148,7 @@ select:focus-visible {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.375rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -200,3 +206,45 @@ select:focus-visible {
 }
 /* 메뉴(페이지) 진입 촤라락(`page-rise`·`.page-stagger`)은 제거했다 —
    페이지 이동에 전환 연출을 두지 않기로 했다(2026-08-12). 누르면 바로 바뀐다. */
+
+/* ─── 브라우저가 그리는 것도 같은 색으로: 선택 글자, 커서, 포커스 테, 스크롤바 ─── */
+::selection { background: rgb(34 87 214 / 0.18); color: inherit; }
+input, textarea { caret-color: var(--color-primary); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+}
+* { scrollbar-width: thin; scrollbar-color: #c3cad5 transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #c3cad5; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background-color: #9aa4b2; }
+
+/* ─── 칸 격자 표: 매장 프로그램 본문(.gp-main) 안의 모든 표 ───
+   칸 선이 보이고(1px), 숫자는 고정폭, 머리는 옅은 바탕. 화면마다 따로 칠하지 않고 여기 한 곳에서. */
+.gp-main table { border-collapse: collapse; }
+.gp-main table td, .gp-main table th { font-variant-numeric: tabular-nums; }
+.gp-main table thead th {
+  background: #f1f4f8;
+  color: #3f4a5a;
+  font-weight: 600;
+  border: 1px solid var(--color-line);
+}
+.gp-main table tbody td { border: 1px solid #e9edf2; }
+.gp-main table tbody tr:hover > td { background-color: #f3f7ff; }
+.gp-main table tfoot td { border: 1px solid var(--color-line); background: #f1f4f8; font-weight: 700; }
+
+
+/* 바닥 합계·결제 줄: 좁은 화면에서는 줄을 바꿔 넘기고, 칸 하나는 끊지 않는다(숫자가 잘리지 않게). */
+.gp-main .gp-sumbar > * { white-space: nowrap; }
+
+/* 넓은 표가 화면보다 길면 남은 쪽 가장자리에 옅은 그림자를 띄워 옆으로 더 있다는 것을 알린다(1366 구형 PC·휴대폰).
+   끝까지 밀면 그 쪽 그림자는 흰 덮개(local)에 가려 사라진다. */
+.gp-main :is(.overflow-auto, .overflow-x-auto):has(> table) {
+  background:
+    linear-gradient(to right, #fff 30%, rgb(255 255 255 / 0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, rgb(255 255 255 / 0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(17 24 39 / 0.16), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(17 24 39 / 0.16), transparent) right center / 12px 100% no-repeat scroll;
+  background-color: #fff;
+}

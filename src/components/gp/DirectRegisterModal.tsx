@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
@@ -12,7 +12,9 @@ import {
   type GpItem,
   type GpMetalType,
   type GpProductLite,
+  type GpProductVariant,
   type GpSupplier,
+  variantLabel,
 } from "@/lib/gp";
 
 const NEW_SUPPLIER = "__new__";
@@ -74,6 +76,29 @@ export function DirectRegisterModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** 고른 모델의 순도·색상 줄(14K 옐로우골드 …). 고르면 순도는 줄을 따른다. */
+  const [variants, setVariants] = useState<{ productId: string; rows: GpProductVariant[] } | null>(null);
+  const [variantId, setVariantId] = useState("");
+
+  useEffect(() => {
+    if (mode !== "existing" || !gpProductId) return;
+    let cancelled = false;
+    void bizApiFetch<{ variants: GpProductVariant[] }>(`/biz/gp/products/${gpProductId}/variants`, { token })
+      .then((r) => {
+        if (!cancelled) setVariants({ productId: gpProductId, rows: r.variants.filter((v) => v.isActive) });
+      })
+      .catch(() => {
+        // 줄 목록을 못 불러와도 등록은 순도로 할 수 있다(서버가 대표 줄에 붙인다).
+        if (!cancelled) setVariants({ productId: gpProductId, rows: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, gpProductId, token]);
+
+  const variantRows = mode === "existing" && variants?.productId === gpProductId ? variants.rows : [];
+  const chosenVariant = variantRows.find((v) => v.id === variantId) ?? null;
+
   const selectedProduct = useMemo(
     () => productList.find((p) => p.id === gpProductId) ?? null,
     [productList, gpProductId],
@@ -81,9 +106,11 @@ export function DirectRegisterModal({
   /** 기존 모델 선택 시 순도 후보는 그 모델의 재질을 따른다. */
   const effectiveMetal = mode === "existing" ? (selectedProduct?.metalType ?? "GOLD") : metal;
   const purityOptions = GP_PURITIES_BY_METAL[effectiveMetal];
-  const effectivePurity = purityOptions.includes(purity)
-    ? purity
-    : (mode === "existing" ? selectedProduct?.purityCode : null) ?? purityOptions[0];
+  const effectivePurity = chosenVariant
+    ? chosenVariant.purityCode
+    : purityOptions.includes(purity)
+      ? purity
+      : ((mode === "existing" ? selectedProduct?.purityCode : null) ?? purityOptions[0]);
 
   async function submit() {
     const weight = Number(weightG);
@@ -111,7 +138,7 @@ export function DirectRegisterModal({
         token,
         body: {
           ...(mode === "existing"
-            ? { gpProductId }
+            ? { gpProductId, ...(chosenVariant ? { gpVariantId: chosenVariant.id } : {}) }
             : {
                 newProduct: {
                   name: newName.trim(),
@@ -158,7 +185,7 @@ export function DirectRegisterModal({
     >
       <div className="w-[420px] max-h-[90vh] overflow-y-auto rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-extrabold text-[14px]">재고 직접등록</h2>
+          <h2 className="font-bold text-[14px]">재고 직접등록</h2>
           <button type="button" onClick={onClose} className="text-caption hover:text-ink px-1">
             ✕ <span className="text-[11px]">Esc</span>
           </button>
@@ -215,7 +242,10 @@ export function DirectRegisterModal({
               <div className={label}>모델</div>
               <select
                 value={gpProductId}
-                onChange={(e) => setGpProductId(e.target.value)}
+                onChange={(e) => {
+                  setGpProductId(e.target.value);
+                  setVariantId("");
+                }}
                 className={field}
               >
                 {productList.map((p) => (
@@ -224,6 +254,25 @@ export function DirectRegisterModal({
                   </option>
                 ))}
               </select>
+              {variantRows.length > 0 ? (
+                <div className="mt-2">
+                  <div className={label}>순도·색상 줄</div>
+                  <select
+                    value={variantId}
+                    onChange={(e) => setVariantId(e.target.value)}
+                    className={field}
+                    aria-label="순도·색상 줄"
+                  >
+                    <option value="">고르지 않음(순도로 정함)</option>
+                    {variantRows.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {variantLabel(v)}
+                        {v.weightGram != null ? ` · 기본 ${v.weightGram}g` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
           ) : (
             <>
@@ -279,7 +328,9 @@ export function DirectRegisterModal({
               <select
                 value={effectivePurity}
                 onChange={(e) => setPurity(e.target.value)}
-                className={field}
+                disabled={chosenVariant !== null}
+                title={chosenVariant ? "고른 줄의 순도를 따릅니다" : undefined}
+                className={`${field} disabled:bg-surface`}
               >
                 {purityOptions.map((p) => (
                   <option key={p} value={p}>
@@ -296,7 +347,7 @@ export function DirectRegisterModal({
                 min="0"
                 value={weightG}
                 onChange={(e) => setWeightG(e.target.value)}
-                placeholder="0.000"
+                placeholder={chosenVariant?.weightGram != null ? String(chosenVariant.weightGram) : "0.000"}
                 className={`${field} text-right tabular-nums`}
               />
             </div>
@@ -427,7 +478,7 @@ export function DirectRegisterModal({
               type="button"
               onClick={() => void submit()}
               disabled={submitting}
-              className="h-8 px-4 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+              className="h-8 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
             >
               {submitting ? "등록 중…" : "등록"}
             </button>

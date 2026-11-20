@@ -66,7 +66,7 @@ export default function CouponsPage() {
   return (
     <>
       <div>
-        <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">쿠폰 적용</h1>
+        <h1 className="text-xl font-bold tracking-tight m-0">쿠폰 적용</h1>
         <div className="text-sm text-caption mt-1.5">
           {kstDateLabel()} · KST · 고객 앱 발급 쿠폰 조회·검증
         </div>
@@ -77,15 +77,15 @@ export default function CouponsPage() {
           <CouponApplyWidget token={token} onApplied={() => setHistoryReload((n) => n + 1)} />
         </div>
 
-        <section className="flex-1 min-w-72 bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-1.5">
-          <h3 className="text-sm font-extrabold m-0 mb-2">최근 적용 이력</h3>
+        <section className="flex-1 min-w-72 bg-white border border-line rounded-md p-5 flex flex-col gap-1.5">
+          <h3 className="text-sm font-bold m-0 mb-2">최근 적용 이력</h3>
           {historyError ? (
             <p className="text-xs text-red-600 m-0 py-4">{historyError}</p>
           ) : history === null ? (
-            <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+            <div className="h-24 rounded-md bg-slate-100 animate-pulse" />
           ) : history.length === 0 ? (
             <div className="flex flex-col items-center gap-2.5 text-center py-6">
-              <div className="w-11 h-11 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+              <div className="w-11 h-11 rounded-md bg-slate-100 grid place-items-center text-slate-400">
                 <CouponTagIcon className="w-5 h-5" />
               </div>
               <div className="text-sm font-bold">아직 적용한 쿠폰이 없습니다</div>
@@ -99,7 +99,7 @@ export default function CouponsPage() {
                 key={h.couponId}
                 className="flex items-center gap-3 py-2.5 border-t border-slate-100 first:border-t-0"
               >
-                <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 grid place-items-center text-primary shrink-0">
+                <div className="w-9 h-9 rounded-md bg-primary/5 border border-primary/15 grid place-items-center text-primary shrink-0">
                   <CouponTagIcon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -109,7 +109,7 @@ export default function CouponsPage() {
                     {h.sellRequestId.slice(0, 8)}
                   </div>
                 </div>
-                <div className="text-sm font-extrabold text-primary shrink-0 tabular-nums">
+                <div className="text-sm font-bold text-primary shrink-0 tabular-nums">
                   +{krwLabel(h.benefitAmountKrw)}
                 </div>
               </div>

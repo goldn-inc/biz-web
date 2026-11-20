@@ -135,17 +135,17 @@ export function ReservationDetailPanel({
     <SidePanel
       onClose={onClose}
       label="예약 상세"
-      className="relative w-full lg:w-[460px] lg:h-full mt-auto lg:mt-0 bg-white lg:border-l border-line rounded-t-3xl lg:rounded-none shadow-2xl overflow-y-auto max-h-[88%] lg:max-h-full flex flex-col"
+      className="relative w-full lg:w-[460px] lg:h-full mt-auto lg:mt-0 bg-white lg:border-l border-line rounded-t-3xl lg:rounded-none shadow-[0_8px_24px_rgb(17_24_39/0.18)] overflow-y-auto max-h-[88%] lg:max-h-full flex flex-col"
     >
         <div className="flex items-center justify-between px-6 py-5 border-b border-line">
           <div>
             <div className="text-xs font-semibold text-caption">{reservation.code}</div>
-            <h2 className="text-lg font-extrabold m-0">예약 상세</h2>
+            <h2 className="text-lg font-bold m-0">예약 상세</h2>
           </div>
           <button
             aria-label="닫기"
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-line grid place-items-center text-body"
+            className="w-10 h-10 rounded-md bg-slate-100 hover:bg-line grid place-items-center text-body"
           >
             <XIcon className="w-[18px] h-[18px]" />
           </button>
@@ -159,7 +159,7 @@ export function ReservationDetailPanel({
             <div className="text-xs text-caption">소비자 앱 접수 · {reservation.createdLabel}</div>
           </div>
 
-          <div className="bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-3">
+          <div className="bg-surface border border-line rounded-md p-[18px] flex flex-col gap-3">
             <DetailRow label="예약일시" value={reservation.datetimeFull} />
             <DetailRow label="방문목적" value={reservation.purpose} />
             <DetailRow
@@ -169,9 +169,9 @@ export function ReservationDetailPanel({
           </div>
 
           <div className="flex flex-col gap-2.5">
-            <h3 className="text-sm font-extrabold text-body m-0">고객 정보</h3>
-            <div className="flex items-center gap-3.5 bg-white border border-line rounded-2xl px-[18px] py-4">
-              <div className="w-11 h-11 rounded-full bg-orange-50 border border-orange-100 grid place-items-center text-base font-extrabold text-primary shrink-0">
+            <h3 className="text-sm font-bold text-body m-0">고객 정보</h3>
+            <div className="flex items-center gap-3.5 bg-white border border-line rounded-md px-[18px] py-4">
+              <div className="w-11 h-11 rounded-full bg-primary/5 border border-primary/15 grid place-items-center text-base font-bold text-primary shrink-0">
                 {reservation.initial}
               </div>
               <div className="flex-1">
@@ -181,7 +181,7 @@ export function ReservationDetailPanel({
               {reservation.phone && (
                 <a
                   href={`tel:${reservation.phone}`}
-                  className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <PhoneIcon className="w-3.5 h-3.5" />
                   전화
@@ -200,26 +200,26 @@ export function ReservationDetailPanel({
                 href={`/transactions?reservationId=${reservation.id}${
                   reservation.phone ? `&phone=${encodeURIComponent(reservation.phone)}` : ""
                 }`}
-                className="h-[52px] rounded-2xl bg-ink hover:bg-body text-white text-sm font-bold grid place-items-center"
+                className="h-[52px] rounded-md bg-ink hover:bg-body text-white text-sm font-bold grid place-items-center"
               >
                 거래 시작 — 현장 매입 등록
               </Link>
             )}
 
           {isTerminal ? (
-            <div className="bg-surface border border-line rounded-2xl px-[18px] py-4 text-xs text-caption leading-relaxed">
+            <div className="bg-surface border border-line rounded-md px-[18px] py-4 text-xs text-caption leading-relaxed">
               이미 {meta.label} 처리된 예약입니다. 추가 상태 변경은 할 수 없습니다.
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
-              <h3 className="text-sm font-extrabold text-body m-0">상태 변경</h3>
+              <h3 className="text-sm font-bold text-body m-0">상태 변경</h3>
               {needsResponse && (
-                <Button className="h-[52px] rounded-2xl" onClick={onConfirm}>
+                <Button className="h-[52px] rounded-md" onClick={onConfirm}>
                   예약 확정
                 </Button>
               )}
               <Button
-                className={`h-[52px] rounded-2xl ${needsResponse ? "bg-white !text-body border border-line hover:bg-slate-50" : ""}`}
+                className={`h-[52px] rounded-md ${needsResponse ? "bg-white !text-body border border-line hover:bg-slate-50" : ""}`}
                 onClick={onComplete}
               >
                 방문완료 처리
@@ -227,13 +227,13 @@ export function ReservationDetailPanel({
               <div className="flex gap-2.5">
                 <button
                   onClick={onNoShow}
-                  className="flex-1 h-12 rounded-2xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-sm font-bold"
+                  className="flex-1 h-12 rounded-md bg-white border border-red-200 hover:bg-red-50 text-red-600 text-sm font-bold"
                 >
                   노쇼 처리
                 </button>
                 <button
                   onClick={onCancel}
-                  className="flex-1 h-12 rounded-2xl bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
+                  className="flex-1 h-12 rounded-md bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
                 >
                   예약 취소
                 </button>
@@ -274,10 +274,10 @@ export function ReservationConfirmDialog({
   return (
     <Dialog
       role="alertdialog"
-      className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 flex flex-col gap-4"
+      className="w-full max-w-sm bg-white rounded-md shadow-[0_8px_24px_rgb(17_24_39/0.18)] p-7 flex flex-col gap-4"
     >
         <div
-          className={`w-12 h-12 rounded-2xl grid place-items-center border ${
+          className={`w-12 h-12 rounded-md grid place-items-center border ${
             isNoShow ? "bg-red-50 border-red-200 text-red-600" : "bg-amber-50 border-amber-200 text-amber-700"
           }`}
         >
@@ -288,7 +288,7 @@ export function ReservationConfirmDialog({
           )}
         </div>
         <div>
-          <h3 className="text-lg font-extrabold m-0">
+          <h3 className="text-lg font-bold m-0">
             {isNoShow ? "노쇼 처리할까요?" : "예약을 취소할까요?"}
           </h3>
           <p className="text-sm leading-relaxed text-body mt-2 m-0">
@@ -299,13 +299,13 @@ export function ReservationConfirmDialog({
         <div className="flex gap-2.5">
           <button
             onClick={onClose}
-            className="flex-1 h-12 rounded-2xl bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
+            className="flex-1 h-12 rounded-md bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
           >
             돌아가기
           </button>
           <button
             onClick={onConfirm}
-            className={`flex-1 h-12 rounded-2xl text-white text-sm font-bold ${
+            className={`flex-1 h-12 rounded-md text-white text-sm font-bold ${
               isNoShow ? "bg-red-600 hover:bg-red-500" : "bg-amber-700 hover:bg-amber-600"
             }`}
           >

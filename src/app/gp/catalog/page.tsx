@@ -6,10 +6,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, bizApiUpload, BizApiError } from "@/lib/api";
+import { HqCatalogPanel } from "@/components/gp/catalog/HqCatalogPanel";
+import { VariantTable } from "@/components/gp/catalog/VariantTable";
 import {
   GP_CATEGORY_LABEL,
   GP_METAL_LABEL,
   GP_PURITIES_BY_METAL,
+  catalogPhotos,
   displayTagPrice,
   gram,
   krw,
@@ -126,6 +129,8 @@ export default function GpCatalogPage() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [q, setQ] = useState("");
   const [view, setView] = useState<"card" | "table">("card");
+  /** 내 카다로그(매장 모델) | 본사 모델(원장에서 받아 오기). */
+  const [source, setSource] = useState<"mine" | "hq">("mine");
   const [reload, setReload] = useState(0);
   /** 스톤 사전의 모델건수 클릭 점프(§9.1) — ?stone=<id> 로 진입하면 필터. */
   const [stoneFilter, setStoneFilter] = useState<string | null>(() =>
@@ -304,6 +309,7 @@ export default function GpCatalogPage() {
   }, [editing, token]);
 
   const purityOptions = editing ? GP_PURITIES_BY_METAL[editing.form.metalType] : [];
+  const viewPhotos = viewing ? catalogPhotos(viewing) : [];
 
   const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
   const td = "px-2 py-1.5 whitespace-nowrap";
@@ -312,9 +318,43 @@ export default function GpCatalogPage() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
+      <div className="px-4 pt-2 bg-white flex items-end gap-1 border-b border-line">
+        {(
+          [
+            ["mine", "내 카다로그"],
+            ["hq", "본사 모델"],
+          ] as const
+        ).map(([v, lbl]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={source === v}
+            onClick={() => setSource(v)}
+            className={`h-8 px-4 -mb-px rounded-t-md border text-[13px] ${
+              source === v
+                ? "bg-white border-line border-b-white font-bold text-primary"
+                : "bg-surface border-transparent text-body hover:text-ink"
+            }`}
+          >
+            {lbl}
+          </button>
+        ))}
+      </div>
+      {source === "hq" ? (
+        <HqCatalogPanel
+          token={token}
+          onOpenProduct={(id) => {
+            setSource("mine");
+            setReload((n) => n + 1);
+            openViewing(id);
+          }}
+        />
+      ) : (
+        <>
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">카다로그</h1>
+          <h1 className="text-xl font-bold tracking-tight">카다로그</h1>
           <span className="text-caption text-[12px]">
             {rows === null ? "불러오는 중…" : `${rows.length.toLocaleString()}건`}
           </span>
@@ -348,7 +388,7 @@ export default function GpCatalogPage() {
             <button
               type="button"
               onClick={() => setEditing({ id: null, form: emptyForm() })}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               모델 등록
             </button>
@@ -431,18 +471,25 @@ export default function GpCatalogPage() {
                   className="relative h-40 bg-surface flex items-center justify-center overflow-hidden"
                   title="클릭하여 상세 보기"
                 >
-                  {p.imageUrls[0] ? (
+                  {catalogPhotos(p)[0] ? (
                     <img
-                      src={p.imageUrls[0]}
+                      src={catalogPhotos(p)[0]}
                       alt={p.name}
-                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full ${p.imageUrls[0] ? "object-cover" : "object-contain bg-white"}`}
                     />
                   ) : (
                     <span className="text-caption text-[12px]">사진 없음</span>
                   )}
-                  {p.imageUrls.length > 1 ? (
+                  {catalogPhotos(p).length > 1 ? (
                     <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/60 text-white text-[11px] font-bold">
-                      1/{p.imageUrls.length}
+                      1/{catalogPhotos(p).length}
+                    </span>
+                  ) : null}
+                  {p.hqModelId ? (
+                    <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-bold">
+                      본사
                     </span>
                   ) : null}
                   {p.inStockCount > 0 ? (
@@ -457,10 +504,16 @@ export default function GpCatalogPage() {
                   ) : null}
                 </button>
                 <div className="p-2.5 flex flex-col gap-1">
+                  {p.code ? (
+                    <div className="text-[12px] font-bold text-primary tabular-nums truncate" title={p.code}>
+                      {p.code}
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => openViewing(p.id)}
-                    className="text-left font-bold text-primary hover:underline truncate"
+                    className="text-left font-bold text-ink hover:underline truncate"
+                    title={p.name}
                   >
                     {p.name}
                   </button>
@@ -479,7 +532,7 @@ export default function GpCatalogPage() {
                     {(() => {
                       const t = displayTagPrice(p);
                       return (
-                        <span className="ml-auto font-bold text-red-600 tabular-nums">
+                        <span className="ml-auto font-semibold text-ink tabular-nums">
                           {t.value != null ? krw(t.value) : <span className="text-caption font-normal">—</span>}
                           {t.badge ? (
                             <span className="ml-1 text-[10px] text-caption font-semibold">{t.badge}</span>
@@ -563,7 +616,7 @@ export default function GpCatalogPage() {
                     ) : null}
                   </td>
                   {/* 시세연동가가 서면 그것이 진짜 TAG가다 — 고정가는 회색으로 같이 보여준다. */}
-                  <td className={`${td} text-right tabular-nums font-bold text-red-600`}>
+                  <td className={`${td} text-right tabular-nums font-semibold text-ink`}>
                     {p.tagPriceSource === "SPOT" ? (
                       <>
                         {krw(p.linkedTagPrice)}
@@ -597,6 +650,8 @@ export default function GpCatalogPage() {
           </table>
         )}
       </div>
+        </>
+      )}
 
       {editing ? (
         <div
@@ -608,7 +663,7 @@ export default function GpCatalogPage() {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-extrabold text-[14px]">
+              <h2 className="font-bold text-[14px]">
                 {editing.id ? "모델 수정" : "모델 등록"}
               </h2>
               <button
@@ -980,11 +1035,11 @@ export default function GpCatalogPage() {
           onMouseDown={() => setViewingId(null)}
         >
           <div
-            className="w-[720px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl"
+            className="w-[860px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-2.5 bg-blue-600 text-white rounded-t-lg">
-              <h2 className="font-extrabold text-[14px] truncate">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-primary text-white rounded-t-lg">
+              <h2 className="font-bold text-[14px] truncate">
                 {viewing ? `${viewing.name}${viewing.code ? `[${viewing.code}]` : ""}` : "상세 보기"}
               </h2>
               <button
@@ -1005,9 +1060,9 @@ export default function GpCatalogPage() {
                 {/* 사진 — 여러 장이면 좌우 화살표로 넘긴다 */}
                 <div className="w-64 shrink-0">
                   <div className="relative w-64 h-64 rounded-lg border border-line bg-surface overflow-hidden">
-                    {viewing.imageUrls.length > 0 ? (
+                    {viewPhotos.length > 0 ? (
                       <img
-                        src={viewing.imageUrls[photoIndex]}
+                        src={viewPhotos[photoIndex]}
                         alt={viewing.name}
                         className="w-full h-full object-cover"
                       />
@@ -1016,14 +1071,14 @@ export default function GpCatalogPage() {
                         사진 없음
                       </div>
                     )}
-                    {viewing.imageUrls.length > 1 ? (
+                    {viewPhotos.length > 1 ? (
                       <>
                         <button
                           type="button"
                           aria-label="이전 사진"
                           onClick={() =>
                             setPhotoIndex(
-                              (i) => (i - 1 + viewing.imageUrls.length) % viewing.imageUrls.length,
+                              (i) => (i - 1 + viewPhotos.length) % viewPhotos.length,
                             )
                           }
                           className="absolute left-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 border border-line grid place-items-center hover:bg-white"
@@ -1033,20 +1088,20 @@ export default function GpCatalogPage() {
                         <button
                           type="button"
                           aria-label="다음 사진"
-                          onClick={() => setPhotoIndex((i) => (i + 1) % viewing.imageUrls.length)}
+                          onClick={() => setPhotoIndex((i) => (i + 1) % viewPhotos.length)}
                           className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 border border-line grid place-items-center hover:bg-white"
                         >
                           →
                         </button>
                         <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[11px] font-bold">
-                          {photoIndex + 1}/{viewing.imageUrls.length}
+                          {photoIndex + 1}/{viewPhotos.length}
                         </span>
                       </>
                     ) : null}
                   </div>
-                  {viewing.imageUrls.length > 1 ? (
+                  {viewPhotos.length > 1 ? (
                     <div className="mt-1.5 flex gap-1.5 flex-wrap">
-                      {viewing.imageUrls.map((url, i) => (
+                      {viewPhotos.map((url, i) => (
                         <button
                           key={url}
                           type="button"
@@ -1109,7 +1164,7 @@ export default function GpCatalogPage() {
                         {viewing.subStoneFee != null ? krw(viewing.subStoneFee) : "—"}
                       </div>
                       <div className="px-2 py-1.5 text-caption font-bold">합계</div>
-                      <div className="px-2 py-1.5 tabular-nums font-bold text-red-600">
+                      <div className="px-2 py-1.5 tabular-nums font-semibold text-ink">
                         {krw(
                           (viewing.defaultLaborFeeKrw ?? 0) +
                             (viewing.mainStoneFee ?? 0) +
@@ -1129,18 +1184,23 @@ export default function GpCatalogPage() {
                     ).map(([lbl, v]) => (
                       <div key={lbl} className="rounded-md border border-line py-1.5">
                         <div className="text-[11px] text-caption">{lbl}</div>
-                        <div className="font-extrabold tabular-nums">{v}</div>
+                        <div className="font-bold tabular-nums">{v}</div>
                       </div>
                     ))}
                   </div>
                   {viewing.memo ? (
-                    <div className="rounded-md border border-line bg-surface p-2 text-[12px] whitespace-pre-wrap leading-relaxed">
+                    <div className="rounded-md border border-line bg-surface p-2 text-[12px] whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto">
                       {viewing.memo}
                     </div>
                   ) : null}
                 </div>
               </div>
             )}
+            {viewing ? (
+              <div className="px-4 pb-3">
+                <VariantTable key={viewing.id} productId={viewing.id} metalType={viewing.metalType} token={token} />
+              </div>
+            ) : null}
 
             <div className="px-4 pb-4 flex justify-end gap-1.5">
               <button

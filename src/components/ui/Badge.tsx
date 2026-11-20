@@ -3,13 +3,13 @@ import { ReactNode } from "react";
 export type BadgeTone = "amber" | "green" | "red" | "violet" | "blue" | "slate" | "primary";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
-  amber: "text-amber-700 bg-amber-50 border-amber-200",
-  green: "text-green-700 bg-green-50 border-green-200",
-  red: "text-red-700 bg-red-50 border-red-200",
-  violet: "text-violet-700 bg-violet-50 border-violet-200",
-  blue: "text-blue-700 bg-blue-50 border-blue-200",
-  slate: "text-slate-600 bg-slate-50 border-slate-200",
-  primary: "text-primary bg-orange-50 border-orange-200",
+  amber: "text-warn bg-warn/10 border-warn/25",
+  green: "text-ok bg-ok/10 border-ok/25",
+  red: "text-danger bg-danger/10 border-danger/25",
+  violet: "text-body bg-surface border-line-strong",
+  blue: "text-primary bg-primary/5 border-primary/25",
+  slate: "text-caption bg-surface border-line",
+  primary: "text-primary bg-primary/5 border-primary/25",
 };
 
 type BadgeProps = {
@@ -25,7 +25,7 @@ type BadgeProps = {
 export function Badge({ tone, children, className = "" }: BadgeProps) {
   return (
     <span
-      className={`text-xs font-bold rounded-full px-3 py-1 border ${TONE_CLASS[tone]} ${className}`}
+      className={`inline-block text-[11px] font-semibold rounded px-2 py-0.5 border whitespace-nowrap ${TONE_CLASS[tone]} ${className}`}
     >
       {children}
     </span>

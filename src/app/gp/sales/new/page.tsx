@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { VoucherField, VoucherHead } from "@/components/gp/frame/VoucherHead";
 import { useSearchParams } from "next/navigation";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { CustomerPicker } from "@/components/gp/CustomerPicker";
@@ -319,9 +320,9 @@ function GpSalesNewInner() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">판매 등록</h1>
+      <div className="px-4 pt-3 pb-3 border-b border-line bg-white flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold tracking-tight m-0">판매 등록</h1>
           {lastSale ? (
             <span className="text-emerald-700 text-[12px] font-semibold">
               판매 #{lastSale.saleNo} 저장됨 · {krw(lastSale.totalAmount)}
@@ -339,7 +340,7 @@ function GpSalesNewInner() {
               type="button"
               onClick={() => void submit()}
               disabled={!balanced || submitting}
-              className="h-8 px-4 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+              className="h-8 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
               title="Ctrl+Enter"
             >
               {submitting ? "저장 중…" : "저장 (Ctrl+Enter)"}
@@ -347,93 +348,121 @@ function GpSalesNewInner() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            ref={scanRef}
-            value={scanValue}
-            onChange={(e) => setScanValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void addBySerial(scanValue);
-            }}
-            placeholder="판매할 개체 라벨 스캔 또는 시리얼 입력 후 Enter"
-            className="h-10 w-96 px-3 rounded-md border-2 border-primary/60 focus:border-primary bg-white font-mono text-[14px]"
-          />
-          {scanError ? <span className="text-red-600 text-[12px]">{scanError}</span> : null}
-        </div>
-
-        {view === "R" ? (
-          <div className="mt-2 flex flex-wrap items-end gap-3 p-2 rounded-md border border-line bg-surface">
-            <div className="w-80">
-              <div className="text-[12px] font-bold text-caption">고객 (소매 — 고르면 잔금 판매)</div>
-              <CustomerPicker
-                token={token}
-                value={customer}
-                onChange={(c) => {
-                  setCustomer(c);
-                  setPrevBalance(null);
-                }}
-              />
-            </div>
-            <label className="block">
-              <div className="text-[12px] font-bold text-caption">판매 직원</div>
-              <select
-                value={sellerStaffId}
-                onChange={(e) => setSellerStaffId(e.target.value)}
-                className="h-8 px-2 rounded-md border border-line bg-white"
-                disabled={!retail}
-              >
-                <option value="">—</option>
-                {staff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {retail ? (
-              <div className="text-[12px] tabular-nums">
-                <div>
-                  이전잔금 <b>{prevBalance === null ? "…" : krw(prevBalance)}</b>
-                </div>
-                {prevBalance !== null && prevBalance < 0 ? (
-                  <div className="text-blue-700 font-semibold max-w-[260px] whitespace-normal">
-                    미리 받은 돈 {krw(-prevBalance)}이 있습니다(고금 매입 교환 포함). 잔금에서 저절로 빠지니 고금 칸에 또 적지 마세요.
-                  </div>
-                ) : null}
-                <div>
-                  최종잔금{" "}
-                  <b className={unpaid + (prevBalance ?? 0) > 0 ? "text-red-600" : ""}>
-                    {prevBalance === null ? "…" : krw((prevBalance ?? 0) + unpaid)}
-                  </b>
-                </div>
-                {prevBalance !== null && prevBalance < 0 && linesTotal > 0 && prevBalance + unpaid < 0 ? (
-                  <div className="mt-1 p-1.5 rounded border border-amber-400 bg-amber-50 text-amber-900 font-semibold max-w-[300px] whitespace-normal">
-                    이대로 저장하면 미리 받은 돈 {krw(-(prevBalance + unpaid))}이 손님 몫으로 남습니다. 이번에 받을 돈은{" "}
-                    {krw(Math.max(0, linesTotal + prevBalance))}입니다.
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCash(String(Math.max(0, linesTotal + prevBalance)));
-                        setTransfer("");
-                        setCard("");
-                        setGold("");
-                        setEtc("");
-                        setPoint("");
-                      }}
-                      className="ml-1 h-6 px-2 rounded border border-amber-500 bg-white hover:bg-amber-100 text-[11px]"
-                    >
-                      받을 돈만 현금으로
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <span className="text-caption text-[12px]">
-                고객을 고르지 않으면 지금처럼 결제 합 = 판매 합으로 저장합니다.
+        <VoucherHead>
+          <VoucherField label="개체 스캔" htmlFor="sale-scan" span="wide">
+            <input
+              id="sale-scan"
+              ref={scanRef}
+              value={scanValue}
+              onChange={(e) => setScanValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void addBySerial(scanValue);
+              }}
+              placeholder="라벨 스캔 또는 시리얼 입력 후 Enter"
+              className="h-9 w-full max-w-[420px] px-3 rounded border border-primary/50 focus:border-primary bg-white font-mono text-[14px]"
+            />
+            {scanError ? (
+              <span role="alert" className="text-danger text-[12px]">
+                {scanError}
               </span>
-            )}
-          </div>
-        ) : null}
+            ) : null}
+          </VoucherField>
+          <VoucherField label="판매일">
+            <span className="text-[13px] tabular-nums">
+              {new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" })}
+              <span className="ml-1.5 text-caption text-[12px]">저장 시각으로 기록</span>
+            </span>
+          </VoucherField>
+          <VoucherField label="판매 라인">
+            <span className="text-[13px] tabular-nums">
+              {lines.length}줄 · <b>{krw(linesTotal)}</b>
+            </span>
+          </VoucherField>
+          <VoucherField label="고객 메모" htmlFor="sale-memo" span="wide">
+            <input
+              id="sale-memo"
+              value={buyerMemo}
+              onChange={(e) => setBuyerMemo(e.target.value)}
+              className="h-8 w-full px-2 rounded border border-line bg-white"
+              placeholder="선택"
+            />
+          </VoucherField>
+          {view === "R" ? (
+            <>
+              <VoucherField label="고객" span="wide">
+                <div className="w-full max-w-80">
+                  <CustomerPicker
+                    token={token}
+                    value={customer}
+                    onChange={(c) => {
+                      setCustomer(c);
+                      setPrevBalance(null);
+                    }}
+                  />
+                </div>
+              </VoucherField>
+              <VoucherField label="판매 직원">
+                <select
+                  value={sellerStaffId}
+                  onChange={(e) => setSellerStaffId(e.target.value)}
+                  className="h-8 px-2 rounded-md border border-line bg-white"
+                  disabled={!retail}
+                >
+                  <option value="">—</option>
+                  {staff.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </VoucherField>
+              <VoucherField label="잔금" span="full">
+                {retail ? (
+                  <div className="text-[12px] tabular-nums">
+                    <div>
+                      이전잔금 <b>{prevBalance === null ? "…" : krw(prevBalance)}</b>
+                    </div>
+                    {prevBalance !== null && prevBalance < 0 ? (
+                      <div className="text-primary font-semibold max-w-[260px] whitespace-normal">
+                        미리 받은 돈 {krw(-prevBalance)}이 있습니다(고금 매입 교환 포함). 잔금에서 저절로 빠지니 고금 칸에 또 적지 마세요.
+                      </div>
+                    ) : null}
+                    <div>
+                      최종잔금{" "}
+                      <b className={unpaid + (prevBalance ?? 0) > 0 ? "text-red-600" : ""}>
+                        {prevBalance === null ? "…" : krw((prevBalance ?? 0) + unpaid)}
+                      </b>
+                    </div>
+                    {prevBalance !== null && prevBalance < 0 && linesTotal > 0 && prevBalance + unpaid < 0 ? (
+                      <div className="mt-1 p-1.5 rounded border border-amber-400 bg-amber-50 text-amber-900 font-semibold max-w-[300px] whitespace-normal">
+                        이대로 저장하면 미리 받은 돈 {krw(-(prevBalance + unpaid))}이 손님 몫으로 남습니다. 이번에 받을 돈은{" "}
+                        {krw(Math.max(0, linesTotal + prevBalance))}입니다.
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCash(String(Math.max(0, linesTotal + prevBalance)));
+                            setTransfer("");
+                            setCard("");
+                            setGold("");
+                            setEtc("");
+                            setPoint("");
+                          }}
+                          className="ml-1 h-6 px-2 rounded border border-amber-500 bg-white hover:bg-amber-100 text-[11px]"
+                        >
+                          받을 돈만 현금으로
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <span className="text-caption text-[12px]">
+                    고객을 고르지 않으면 지금처럼 결제 합 = 판매 합으로 저장합니다.
+                  </span>
+                )}
+              </VoucherField>
+            </>
+          ) : null}
+        </VoucherHead>
 
         {freeOpen ? <FreeLineForm onAdd={(l) => setLines((prev) => [...prev, l])} /> : null}
       </div>
@@ -566,7 +595,7 @@ function GpSalesNewInner() {
       </div>
 
       {/* 하단 고정 — 결제 분할 + 합계 검증 */}
-      <div className="shrink-0 px-4 py-2.5 flex items-center gap-4 border-t border-line bg-surface">
+      <div className="gp-sumbar shrink-0 px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface">
         <label className="flex items-center gap-1.5">
           <span className="text-[12px] font-semibold">현금</span>
           <input type="number" min="0" value={cash} onChange={(e) => setCash(e.target.value)} className={numInput} placeholder="0" />
@@ -615,17 +644,8 @@ function GpSalesNewInner() {
             ))}
           </>
         ) : null}
-        <label className="flex items-center gap-1.5 flex-1 min-w-0">
-          <span className="text-[12px] font-semibold shrink-0">고객 메모</span>
-          <input
-            value={buyerMemo}
-            onChange={(e) => setBuyerMemo(e.target.value)}
-            className="h-8 px-2 rounded-md border border-line bg-white flex-1 min-w-0"
-            placeholder="선택"
-          />
-        </label>
         <div className="ml-auto text-right shrink-0">
-          <div className="tabular-nums font-extrabold text-[14px]">{krw(linesTotal)}</div>
+          <div className="tabular-nums font-bold text-[14px]">{krw(linesTotal)}</div>
           <div
             className={`text-[11px] font-semibold ${
               linesTotal === 0 ? "text-caption" : balanced ? "text-emerald-700" : "text-red-600"
@@ -697,7 +717,7 @@ function FreeLineForm({ onAdd }: { onAdd: (line: SaleLine) => void }) {
           setMetal("");
           setPureGram("");
         }}
-        className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50"
+        className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
       >
         라인 추가
       </button>

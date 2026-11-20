@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StageBar } from "@/components/gp/frame/StageBar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { CustomerPicker } from "@/components/gp/CustomerPicker";
@@ -31,7 +32,7 @@ const VIEW_DATE: Record<GpRetailView, { key: keyof GpRetailOrderLine; label: str
 
 const STAGE_CLASS: Record<GpRetailStage, string> = {
   RECEIVED: "bg-slate-100 text-slate-700",
-  ORDERED: "bg-blue-50 text-blue-700",
+  ORDERED: "bg-primary/5 text-primary",
   ARRIVED: "bg-emerald-50 text-emerald-700",
   DELIVERED: "bg-violet-50 text-violet-700",
   CANCELED: "bg-red-50 text-red-600",
@@ -222,7 +223,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">{title}</h1>
+          <h1 className="text-xl font-bold tracking-tight">{title}</h1>
           <span className="text-caption text-[12px]">
             {data === null ? "불러오는 중…" : `${data.total.toLocaleString()}줄`}
           </span>
@@ -245,7 +246,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
               새로고침
             </button>
             {view === "all" ? (
-              <button type="button" onClick={() => setCreating(true)} className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold">
+              <button type="button" onClick={() => setCreating(true)} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
                 주문 등록
               </button>
             ) : null}
@@ -263,14 +264,16 @@ export function RetailOrdersBoard({ view, title }: Props) {
             <span className="text-caption">~</span>
             <input type="date" aria-label="종료일" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} className={dd} />
             {view === "all" || view === "deleted" ? (
-              <select aria-label="단계" value={stage} onChange={(e) => { setPage(1); setStage(e.target.value as "" | GpRetailStage); }} className={dd}>
-                <option value="">단계 전체</option>
-                {(Object.keys(GP_RETAIL_STAGE_LABEL) as GpRetailStage[]).map((s) => (
-                  <option key={s} value={s}>
-                    {GP_RETAIL_STAGE_LABEL[s]}
-                  </option>
-                ))}
-              </select>
+              <StageBar<GpRetailStage>
+                label="주문 단계"
+                steps={(["RECEIVED", "ORDERED", "ARRIVED", "DELIVERED"] as const).map((v) => [v, GP_RETAIL_STAGE_LABEL[v]])}
+                extra={[["CANCELED", GP_RETAIL_STAGE_LABEL.CANCELED]]}
+                value={stage}
+                onChange={(v) => {
+                  setPage(1);
+                  setStage(v);
+                }}
+              />
             ) : null}
           </div>
         )}
@@ -522,7 +525,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
       {deleting ? (
         <div className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center" onMouseDown={() => setDeleting(null)}>
           <div role="dialog" aria-modal="true" aria-label="주문 삭제" className="w-[400px] bg-white rounded-lg border border-line shadow-xl p-4" onMouseDown={(e) => e.stopPropagation()}>
-            <h2 className="font-extrabold text-[14px] mb-1">주문 {deleting.orderNo} 삭제</h2>
+            <h2 className="font-bold text-[14px] mb-1">주문 {deleting.orderNo} 삭제</h2>
             <p className="text-caption text-[12px] mb-2">주문의 모든 줄이 삭제주문으로 옮겨집니다. 되살릴 수 있습니다.</p>
             <input autoFocus aria-label="삭제 사유" value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} placeholder="사유 (예: 고객 취소)" className="h-8 px-2 rounded-md border border-line w-full" />
             <div className="mt-3 flex justify-end gap-1.5">
@@ -639,7 +642,7 @@ function OrderCreateModal({
   return (
     <div className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="주문 등록" className="w-[1280px] max-w-[96vw] max-h-[94vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="font-extrabold text-[14px] mb-3">주문 등록</h2>
+        <h2 className="font-bold text-[14px] mb-3">주문 등록</h2>
         <div className="grid grid-cols-[2fr_1fr_1fr_2fr] gap-3 mb-3">
           <div>
             <div className="text-[12px] font-bold text-caption">고객 *</div>
@@ -798,7 +801,7 @@ function RegisterStockModal({
   return (
     <div className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="재고등록" className="w-[480px] bg-white rounded-lg border border-line shadow-xl p-4" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="font-extrabold text-[14px] mb-1">재고등록</h2>
+        <h2 className="font-bold text-[14px] mb-1">재고등록</h2>
         <p className="text-caption text-[12px] mb-3">
           주문 {line.orderNo}-{line.lineNo} · {line.customerName ?? ""} · {line.modelName ?? ""}. 등록하면 재고 번호가 붙고 단계가 입고로 바뀝니다.
         </p>

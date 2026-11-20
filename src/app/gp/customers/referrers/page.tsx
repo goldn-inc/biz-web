@@ -142,7 +142,7 @@ export default function GpReferrersPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">소개자</h1>
+          <h1 className="text-xl font-bold tracking-tight">소개자</h1>
           <span className="text-caption text-[12px]">
             {rows === null ? "불러오는 중…" : `${rows.length.toLocaleString()}명`}
           </span>
@@ -160,7 +160,7 @@ export default function GpReferrersPage() {
                 setSaveError(null);
                 setEditing({ row: null, form: EMPTY });
               }}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               소개자 등록
             </button>
@@ -263,7 +263,7 @@ export default function GpReferrersPage() {
             className="w-[520px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-3">{editing.row ? "소개자 수정" : "소개자 등록"}</h2>
+            <h2 className="font-bold text-[14px] mb-3">{editing.row ? "소개자 수정" : "소개자 등록"}</h2>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               {(
                 [
@@ -367,7 +367,7 @@ export default function GpReferrersPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
+            <h2 className="font-bold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
             <p className="text-caption text-[12px] mb-2">소개자 개인정보 원문을 엽니다. 사유와 계정이 열람 기록에 남습니다.</p>
             <RevealReasonForm busy={revealBusy} onSubmit={(reason) => reveal(asking, reason)} onCancel={() => setAsking(null)} />
           </div>
@@ -386,7 +386,7 @@ export default function GpReferrersPage() {
             className="w-[400px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-2">{revealed.row.name} 연락처</h2>
+            <h2 className="font-bold text-[14px] mb-2">{revealed.row.name} 연락처</h2>
             <dl className="grid grid-cols-[72px_1fr] gap-y-1.5">
               <dt className="text-caption">연락처</dt>
               <dd className="tabular-nums">{revealed.data.phone ?? "—"}</dd>

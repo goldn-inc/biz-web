@@ -266,7 +266,7 @@ export default function GpSalesHistoryPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">판매 내역</h1>
+          <h1 className="text-xl font-bold tracking-tight">판매 내역</h1>
           <span className="text-caption text-[12px]">
             {loaded === null ? "불러오는 중…" : `${loaded.total.toLocaleString()}건`}
           </span>
@@ -385,7 +385,7 @@ export default function GpSalesHistoryPage() {
       </div>
 
       {/* 하단 기간 합계 — 골드펜 「거래구분별 금액 합계」 대응 */}
-      <div className="shrink-0 h-9 px-4 flex items-center gap-4 border-t border-line bg-surface text-[12px]">
+      <div className="gp-sumbar shrink-0 min-h-9 px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface text-[12px]">
         {summary ? (
           <>
             <span>
@@ -446,7 +446,7 @@ export default function GpSalesHistoryPage() {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-1">
-              <h2 className="font-extrabold text-[14px]">반품 — 판매 #{returnDraft.sale.saleNo}</h2>
+              <h2 className="font-bold text-[14px]">반품 — 판매 #{returnDraft.sale.saleNo}</h2>
               <button
                 type="button"
                 onClick={() => setReturnDraft(null)}
@@ -563,7 +563,7 @@ export default function GpSalesHistoryPage() {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-2 border-b border-line print:hidden">
-              <h2 className="font-extrabold text-[14px]">거래명세서</h2>
+              <h2 className="font-bold text-[14px]">거래명세서</h2>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -583,7 +583,7 @@ export default function GpSalesHistoryPage() {
             </div>
 
             <div id="gp-statement-print" className="p-6 bg-white text-[13px]">
-              <h3 className="text-center text-[18px] font-extrabold mb-4">거 래 명 세 서</h3>
+              <h3 className="text-center text-[18px] font-bold mb-4">거 래 명 세 서</h3>
               <div className="flex justify-between mb-3 text-[12px]">
                 <div>
                   <div>

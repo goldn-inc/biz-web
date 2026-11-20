@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VoucherField, VoucherHead } from "@/components/gp/frame/VoucherHead";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
@@ -284,31 +285,31 @@ export default function GpPurchasesPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
-      <div className="px-6 py-5">
-        <h1 className="text-[15px] font-extrabold mb-1">매입 등록</h1>
+    <div className="flex-1 overflow-auto bg-ground">
+      <div className="px-4 md:px-6 py-5">
+        <h1 className="text-xl font-bold tracking-tight mb-1">매입 등록</h1>
         <p className="text-caption text-[12px] mb-4 leading-relaxed">
           거래처 원장입니다 — 여기서 <b>재고는 만들어지지 않습니다</b>(재고 등록은 직접등록·이관
           화면). 미수는 매입 라인에서 결제·반품 라인을 뺀 값으로 계산합니다.
         </p>
 
-        {/* 헤더 */}
-        <div className="flex flex-wrap items-end gap-3 pb-4 border-b border-line">
-          <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-caption">매입일</span>
+        {/* 머리 칸 상자 */}
+        <VoucherHead>
+          <VoucherField label="매입일" htmlFor="pur-date">
             <input
+              id="pur-date"
               type="date"
               value={purchaseDate}
               onChange={(e) => setPurchaseDate(e.target.value)}
-              className="h-8 px-2 rounded-md border border-line bg-white text-[13px]"
+              className="h-8 px-2 rounded border border-line bg-white text-[13px]"
             />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-caption">매입처</span>
+          </VoucherField>
+          <VoucherField label="매입처" htmlFor="pur-supplier">
             <select
+              id="pur-supplier"
               value={supplierId}
               onChange={(e) => selectSupplier(e.target.value)}
-              className="h-8 w-48 px-2 rounded-md border border-line bg-white text-[13px]"
+              className="h-8 w-full max-w-64 px-2 rounded border border-line bg-white text-[13px]"
             >
               <option value="">선택</option>
               {suppliers.map((s) => (
@@ -317,13 +318,13 @@ export default function GpPurchasesPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-caption">재질그룹</span>
+          </VoucherField>
+          <VoucherField label="재질그룹" htmlFor="pur-group">
             <select
+              id="pur-group"
               value={materialGroup}
               onChange={(e) => setMaterialGroup(e.target.value)}
-              className="h-8 w-28 px-2 rounded-md border border-line bg-white text-[13px]"
+              className="h-8 w-28 px-2 rounded border border-line bg-white text-[13px]"
             >
               <option value="">전체</option>
               {GP_PURITY_CODES.filter((c) => c !== "UNKNOWN").map((code) => (
@@ -332,36 +333,36 @@ export default function GpPurchasesPage() {
                 </option>
               ))}
             </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-caption">기본해리</span>
+          </VoucherField>
+          <VoucherField label="기본해리" htmlFor="pur-hallmark">
             <input
+              id="pur-hallmark"
               value={defaultHallmark}
               onChange={(e) => setDefaultHallmark(e.target.value)}
               inputMode="decimal"
               placeholder="예 1.100"
-              className="h-8 w-24 px-2 rounded-md border border-line bg-white text-[13px] text-right tabular-nums"
+              className="h-8 w-24 px-2 rounded border border-line bg-white text-[13px] text-right tabular-nums"
             />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-caption">기본세율(%)</span>
+          </VoucherField>
+          <VoucherField label="기본세율(%)" htmlFor="pur-tax">
             <input
+              id="pur-tax"
               value={defaultTaxRate}
               onChange={(e) => setDefaultTaxRate(e.target.value)}
               inputMode="decimal"
               placeholder="예 10"
-              className="h-8 w-24 px-2 rounded-md border border-line bg-white text-[13px] text-right tabular-nums"
+              className="h-8 w-24 px-2 rounded border border-line bg-white text-[13px] text-right tabular-nums"
             />
-          </label>
-          <label className="flex flex-col gap-1 flex-1 min-w-[200px]">
-            <span className="text-[12px] font-semibold text-caption">메모</span>
+          </VoucherField>
+          <VoucherField label="메모" htmlFor="pur-memo">
             <input
+              id="pur-memo"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              className="h-8 px-2 rounded-md border border-line bg-white text-[13px]"
+              className="h-8 w-full px-2 rounded border border-line bg-white text-[13px]"
             />
-          </label>
-        </div>
+          </VoucherField>
+        </VoucherHead>
 
         <div className="flex gap-5 mt-4">
           {/* 그리드 */}
@@ -469,7 +470,7 @@ export default function GpPurchasesPage() {
           {/* 우측 요약 */}
           <aside className="w-72 shrink-0">
             <div className="rounded-lg border border-line p-3">
-              <div className="text-[13px] font-extrabold mb-2">
+              <div className="text-[13px] font-bold mb-2">
                 {/* 미수 조회가 실패해도 고른 매입처 이름은 유지한다 — 「매입처를 선택하세요」로
                     되돌리면 고른 적이 없는 것처럼 읽힌다. */}
                 {outstanding?.supplierName ??
@@ -542,7 +543,7 @@ export default function GpPurchasesPage() {
                 type="button"
                 onClick={() => void submit()}
                 disabled={busy}
-                className="mt-3 h-9 w-full rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+                className="mt-3 h-9 w-full rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
               >
                 {busy ? "저장 중…" : "매입 등록"}
               </button>
@@ -550,7 +551,7 @@ export default function GpPurchasesPage() {
 
             {detail ? (
               <div className="mt-3 rounded-lg border border-line p-3 text-[12px]">
-                <div className="font-extrabold mb-1">방금 저장 — {detail.purchaseNo}</div>
+                <div className="font-bold mb-1">방금 저장 — {detail.purchaseNo}</div>
                 <div className="text-caption">
                   매입 {krw(detail.summary.purchase.amount)} · 결제·반품{" "}
                   {krw(detail.summary.settled.amount)}
@@ -566,7 +567,7 @@ export default function GpPurchasesPage() {
 
         {/* 최근 전표 */}
         <section className="mt-8">
-          <h2 className="text-[14px] font-extrabold mb-2">최근 매입 전표</h2>
+          <h2 className="text-[14px] font-bold mb-2">최근 매입 전표</h2>
           {!rows ? (
             <div className="text-caption text-[13px]">불러오는 중…</div>
           ) : rows.length === 0 ? (

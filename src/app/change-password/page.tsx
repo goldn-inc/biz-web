@@ -121,10 +121,10 @@ export default function ChangePasswordPage() {
     <section className="min-h-screen grid place-items-center px-5 py-12">
       <div className="w-full max-w-md flex flex-col gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-primary grid place-items-center text-white text-xl font-extrabold shadow-lg shadow-primary/25">
+          <div className="w-12 h-12 rounded-md bg-primary grid place-items-center text-white text-xl font-bold">
             金
           </div>
-          <div className="text-2xl font-extrabold tracking-tight">비밀번호 변경</div>
+          <div className="text-2xl font-bold tracking-tight">비밀번호 변경</div>
           <p className="text-sm text-caption m-0">
             {firstTime
               ? "안전한 사용을 위해 발급받은 임시 비밀번호를 새 비밀번호로 변경해주세요."
@@ -134,10 +134,10 @@ export default function ChangePasswordPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-line rounded-3xl shadow-sm p-6 md:p-8 flex flex-col gap-5"
+          className="bg-white border border-line rounded-md p-6 md:p-8 flex flex-col gap-5"
         >
           {error && (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
               <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">{error}</p>
             </div>
           )}
@@ -147,7 +147,7 @@ export default function ChangePasswordPage() {
               <label className="text-sm font-bold text-body" htmlFor={field.id}>
                 {field.label}
               </label>
-              <div className="flex items-center gap-3 h-12 px-4 rounded-xl bg-white border border-line focus-within:border-primary">
+              <div className="flex items-center gap-3 h-11 px-3 rounded-md bg-white border border-line focus-within:border-primary">
                 <input
                   id={field.id}
                   type="password"
@@ -165,7 +165,7 @@ export default function ChangePasswordPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-[52px] rounded-2xl bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+            className="h-11 rounded-md bg-primary hover:bg-primary-light text-white text-[15px] font-semibold transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
           >
             {submitting ? "변경 중..." : "비밀번호 변경"}
           </button>

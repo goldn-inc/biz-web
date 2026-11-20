@@ -200,7 +200,7 @@ export default function GpCustomersPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">고객 목록</h1>
+          <h1 className="text-xl font-bold tracking-tight">고객 목록</h1>
           <span className="text-caption text-[12px]">
             {data === null ? "불러오는 중…" : `총 ${data.total.toLocaleString()}명`}
           </span>
@@ -215,7 +215,7 @@ export default function GpCustomersPage() {
             <button
               type="button"
               onClick={() => setEditing({ customer: null })}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               고객 등록
             </button>
@@ -521,7 +521,7 @@ export default function GpCustomersPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
+            <h2 className="font-bold text-[14px] mb-1">{asking.name} 연락처 보기</h2>
             <p className="text-caption text-[12px] mb-2">손님 개인정보 원문을 엽니다. 사유와 계정이 열람 기록에 남습니다.</p>
             <RevealReasonForm busy={revealBusy} onSubmit={(reason) => reveal(asking, reason)} onCancel={() => setAsking(null)} />
           </div>
@@ -540,7 +540,7 @@ export default function GpCustomersPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-2">{revealed.row.name} 연락처</h2>
+            <h2 className="font-bold text-[14px] mb-2">{revealed.row.name} 연락처</h2>
             <dl className="grid grid-cols-[96px_1fr] gap-y-1.5 text-[13px]">
               <dt className="text-caption">연락처</dt>
               <dd className="tabular-nums">{revealed.data.phone ?? "—"}</dd>
@@ -580,7 +580,7 @@ export default function GpCustomersPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-1">{deleting.name} 삭제 요청</h2>
+            <h2 className="font-bold text-[14px] mb-1">{deleting.name} 삭제 요청</h2>
             <p className="text-caption text-[12px] mb-2">
               본사가 확인한 뒤 이름·연락처·주소를 지웁니다. 판매 금액 기록은 세법 보관 때문에 남습니다.
             </p>

@@ -131,7 +131,7 @@ export default function GpStatsPage() {
     <div className="flex-1 flex flex-col min-h-0 overflow-y-auto bg-white">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white sticky top-0 z-10">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">통계</h1>
+          <h1 className="text-xl font-bold tracking-tight">통계</h1>
           <span className="text-caption text-[12px]">판매 집계는 반품 제외 · 완료 판매 기준</span>
           <div className="ml-auto">
             <button
@@ -215,7 +215,7 @@ export default function GpStatsPage() {
           ).map(([lbl, value, tone]) => (
             <div key={lbl} className="rounded-lg border border-line p-3">
               <div className="text-[12px] text-caption font-bold">{lbl}</div>
-              <div className={`mt-1 text-[18px] font-extrabold tabular-nums ${tone}`}>{value}</div>
+              <div className={`mt-1 text-[18px] font-bold tabular-nums ${tone}`}>{value}</div>
             </div>
           ))}
         </div>
@@ -223,7 +223,7 @@ export default function GpStatsPage() {
         {/* 표1 — 기간×차원 판매 집계 */}
         <section className="rounded-lg border border-line overflow-hidden">
           <div className="px-3 py-2 flex items-center border-b border-line bg-surface">
-            <h2 className="text-[13px] font-extrabold">
+            <h2 className="text-[13px] font-bold">
               판매 집계 — {DIMS.find(([v]) => v === dim)?.[1]}
             </h2>
             <button
@@ -285,7 +285,7 @@ export default function GpStatsPage() {
         {/* 표2 — 묵은 재고 */}
         <section className="rounded-lg border border-line overflow-hidden">
           <div className="px-3 py-2 flex items-center gap-2 border-b border-line bg-surface">
-            <h2 className="text-[13px] font-extrabold">묵은 재고</h2>
+            <h2 className="text-[13px] font-bold">묵은 재고</h2>
             <select
               value={staleDays}
               onChange={(e) => setStaleDays(Number(e.target.value))}

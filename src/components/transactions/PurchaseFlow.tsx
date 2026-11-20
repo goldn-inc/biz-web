@@ -218,17 +218,17 @@ export function DetailPanel({
     <SidePanel
       onClose={onClose}
       label="거래 상세"
-      className="relative w-full lg:w-[520px] lg:h-full mt-auto lg:mt-0 bg-white lg:border-l border-line rounded-t-3xl lg:rounded-none shadow-2xl overflow-y-auto max-h-[88%] lg:max-h-full flex flex-col"
+      className="relative w-full lg:w-[520px] lg:h-full mt-auto lg:mt-0 bg-white lg:border-l border-line rounded-t-3xl lg:rounded-none shadow-[0_8px_24px_rgb(17_24_39/0.18)] overflow-y-auto max-h-[88%] lg:max-h-full flex flex-col"
     >
         <div className="flex items-center justify-between px-6 py-5 border-b border-line">
           <div>
             <div className="text-xs font-semibold text-caption uppercase">{id.slice(0, 8)}</div>
-            <h2 className="text-lg font-extrabold m-0">거래 상세</h2>
+            <h2 className="text-lg font-bold m-0">거래 상세</h2>
           </div>
           <button
             aria-label="닫기"
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-line grid place-items-center text-body"
+            className="w-10 h-10 rounded-md bg-slate-100 hover:bg-line grid place-items-center text-body"
           >
             <XIcon className="w-[18px] h-[18px]" />
           </button>
@@ -236,9 +236,9 @@ export function DetailPanel({
 
         <div className="p-6 flex flex-col gap-5">
           {loading ? (
-            <div className="h-40 rounded-2xl bg-slate-100 animate-pulse" />
+            <div className="h-40 rounded-md bg-slate-100 animate-pulse" />
           ) : loadError || !detail ? (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
               <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">
                 {loadError ?? "거래 정보를 불러오지 못했습니다."}
@@ -253,8 +253,8 @@ export function DetailPanel({
                 <div className="text-xs text-caption">접수 {timeLabelOf(detail.createdAt)} KST</div>
               </div>
 
-              <div className="flex items-center gap-3.5 bg-white border border-line rounded-2xl px-[18px] py-4">
-                <div className="w-11 h-11 rounded-full bg-orange-50 border border-orange-100 grid place-items-center text-base font-extrabold text-primary shrink-0">
+              <div className="flex items-center gap-3.5 bg-white border border-line rounded-md px-[18px] py-4">
+                <div className="w-11 h-11 rounded-full bg-primary/5 border border-primary/15 grid place-items-center text-base font-bold text-primary shrink-0">
                   {detail.customerName.charAt(0) || "고"}
                 </div>
                 <div className="flex-1">
@@ -267,7 +267,7 @@ export function DetailPanel({
                 {detail.customerPhone && (
                   <a
                     href={`tel:${detail.customerPhone}`}
-                    className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <PhoneIcon className="w-3.5 h-3.5" />
                     전화
@@ -275,7 +275,7 @@ export function DetailPanel({
                 )}
               </div>
 
-              <div className="bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-3">
+              <div className="bg-surface border border-line rounded-md p-[18px] flex flex-col gap-3">
                 <DetailRow label="접수 메모" value={detail.memo ?? "-"} />
                 {detail.settlementMemo && (
                   <DetailRow label="정산 메모" value={detail.settlementMemo} />
@@ -290,7 +290,7 @@ export function DetailPanel({
               </div>
 
               {detail.appliedCoupon && (
-                <div className="bg-white border-2 border-orange-100 rounded-2xl px-[18px] py-4 flex items-center gap-3">
+                <div className="bg-white border-2 border-primary/15 rounded-md px-[18px] py-4 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-bold truncate">{detail.appliedCoupon.name}</div>
                     <div className="text-xs text-caption">
@@ -303,7 +303,7 @@ export function DetailPanel({
                     <button
                       disabled={submitting}
                       onClick={() => void handleReleaseCoupon()}
-                      className="h-9 px-3.5 rounded-xl bg-white border border-line hover:border-red-200 hover:text-red-600 text-caption text-xs font-semibold shrink-0 disabled:opacity-60"
+                      className="h-9 px-3.5 rounded-md bg-white border border-line hover:border-red-200 hover:text-red-600 text-caption text-xs font-semibold shrink-0 disabled:opacity-60"
                     >
                       쿠폰 해제
                     </button>
@@ -313,14 +313,14 @@ export function DetailPanel({
 
               {detail.appraisalLines.length > 0 && (
                 <div className="flex flex-col gap-2.5">
-                  <h3 className="text-sm font-extrabold text-body m-0">감정 내역</h3>
-                  <div className="bg-white border border-line rounded-2xl overflow-hidden">
+                  <h3 className="text-sm font-bold text-body m-0">감정 내역</h3>
+                  <div className="bg-white border border-line rounded-md overflow-hidden">
                     {detail.appraisalLines.map((l) => (
                       <div
                         key={l.lineNo}
                         className="flex items-center gap-3 px-[18px] py-3 border-t border-line first:border-t-0"
                       >
-                        <span className="w-6 h-6 rounded-full bg-slate-100 text-[11px] font-extrabold grid place-items-center text-caption shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-slate-100 text-[11px] font-bold grid place-items-center text-caption shrink-0">
                           {l.lineNo}
                         </span>
                         <div className="flex-1 text-sm font-bold">
@@ -340,7 +340,7 @@ export function DetailPanel({
               )}
 
               {actionError && (
-                <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
                   <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">{actionError}</p>
                 </div>
@@ -366,16 +366,16 @@ export function DetailPanel({
                   />
                 ) : (
                   <div className="flex flex-col gap-2.5">
-                    <h3 className="text-sm font-extrabold text-body m-0">거래 처리</h3>
+                    <h3 className="text-sm font-bold text-body m-0">거래 처리</h3>
                     <button
                       onClick={() => setShowComplete(true)}
-                      className="h-[52px] rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/20 transition"
+                      className="h-[52px] rounded-md bg-primary hover:bg-primary-light text-white text-sm font-bold transition"
                     >
                       감정 입력 · 거래 완료
                     </button>
                     <button
                       onClick={() => setConfirmCancel(true)}
-                      className="h-12 rounded-2xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-sm font-bold"
+                      className="h-12 rounded-md bg-white border border-red-200 hover:bg-red-50 text-red-600 text-sm font-bold"
                     >
                       거래 취소
                     </button>
@@ -386,7 +386,7 @@ export function DetailPanel({
                 ))}
 
               {detail.status === "COMPLETED" && (
-                <div className="bg-surface border border-line rounded-2xl px-[18px] py-4 text-xs text-caption leading-relaxed">
+                <div className="bg-surface border border-line rounded-md px-[18px] py-4 text-xs text-caption leading-relaxed">
                   완료된 거래입니다. 내역 정정이 필요하면 본사(관리자)에 요청해주세요.
                 </div>
               )}
@@ -402,13 +402,13 @@ export function DetailPanel({
         <Dialog
           key="cancel-confirm"
           role="alertdialog"
-          className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 flex flex-col gap-4"
+          className="w-full max-w-sm bg-white rounded-md shadow-[0_8px_24px_rgb(17_24_39/0.18)] p-7 flex flex-col gap-4"
         >
-            <div className="w-12 h-12 rounded-2xl grid place-items-center border bg-red-50 border-red-200 text-red-600">
+            <div className="w-12 h-12 rounded-md grid place-items-center border bg-red-50 border-red-200 text-red-600">
               <AlertTriangleIcon className="w-[22px] h-[22px]" />
             </div>
             <div>
-              <h3 className="text-lg font-extrabold m-0">거래를 취소할까요?</h3>
+              <h3 className="text-lg font-bold m-0">거래를 취소할까요?</h3>
               <p className="text-sm leading-relaxed text-body mt-2 m-0">
                 {detail.customerName} 고객의 진행중 거래를 취소합니다. 처리 후에는 되돌릴 수
                 없습니다.
@@ -417,14 +417,14 @@ export function DetailPanel({
             <div className="flex gap-2.5">
               <button
                 onClick={() => setConfirmCancel(false)}
-                className="flex-1 h-12 rounded-2xl bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
+                className="flex-1 h-12 rounded-md bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
               >
                 돌아가기
               </button>
               <button
                 disabled={submitting}
                 onClick={() => void handleCancelTransaction()}
-                className="flex-1 h-12 rounded-2xl text-white text-sm font-bold bg-red-600 hover:bg-red-500 disabled:opacity-60"
+                className="flex-1 h-12 rounded-md text-white text-sm font-bold bg-red-600 hover:bg-red-500 disabled:opacity-60"
               >
                 거래 취소
               </button>
@@ -526,9 +526,9 @@ function AppraisalForm({
   }
 
   return (
-    <div className="flex flex-col gap-3.5 border-2 border-orange-100 rounded-2xl p-4 bg-orange-50/40">
+    <div className="flex flex-col gap-3.5 border-2 border-primary/15 rounded-md p-4 bg-primary/5/40">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold text-body m-0 inline-flex items-center gap-2">
+        <h3 className="text-sm font-bold text-body m-0 inline-flex items-center gap-2">
           <ScaleIcon className="w-4 h-4 text-primary" />
           감정 입력
         </h3>
@@ -538,9 +538,9 @@ function AppraisalForm({
       </div>
 
       {lines.map((l, i) => (
-        <div key={i} className="bg-white border border-line rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div key={i} className="bg-white border border-line rounded-md p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold text-caption">품목 {i + 1}</span>
+            <span className="text-xs font-bold text-caption">품목 {i + 1}</span>
             {lines.length > 1 && (
               <button
                 aria-label="행 삭제"
@@ -556,9 +556,9 @@ function AppraisalForm({
               <button
                 key={m}
                 onClick={() => applyPreset(i, m, PURITY_PRESETS[m][0].label)}
-                className={`h-9 px-3.5 rounded-xl text-xs transition ${
+                className={`h-9 px-3.5 rounded-md text-xs transition ${
                   l.metal === m
-                    ? "border-2 border-primary bg-orange-50 text-primary font-bold"
+                    ? "border-2 border-primary bg-primary/5 text-primary font-bold"
                     : "border border-line bg-white text-body font-semibold"
                 }`}
               >
@@ -570,9 +570,9 @@ function AppraisalForm({
               <button
                 key={p.label}
                 onClick={() => applyPreset(i, l.metal, p.label)}
-                className={`h-9 px-3 rounded-xl text-xs transition ${
+                className={`h-9 px-3 rounded-md text-xs transition ${
                   l.purity === p.label
-                    ? "border-2 border-primary bg-orange-50 text-primary font-bold"
+                    ? "border-2 border-primary bg-primary/5 text-primary font-bold"
                     : "border border-line bg-white text-body font-semibold"
                 }`}
               >
@@ -628,7 +628,7 @@ function AppraisalForm({
 
       <button
         onClick={() => setLines((prev) => [...prev, emptyLine()])}
-        className="h-11 rounded-xl border border-dashed border-slate-300 bg-white hover:border-primary-light hover:text-primary text-caption text-xs font-bold inline-flex items-center justify-center gap-1.5"
+        className="h-11 rounded-md border border-dashed border-slate-300 bg-white hover:border-primary-light hover:text-primary text-caption text-xs font-bold inline-flex items-center justify-center gap-1.5"
       >
         <PlusIcon className="w-3.5 h-3.5" />
         품목 추가
@@ -651,8 +651,8 @@ function AppraisalForm({
       </Field>
 
       {appliedCoupon && (
-        <div className="bg-white border border-orange-100 rounded-2xl px-4 py-3.5 flex flex-col gap-1.5">
-          <div className="text-xs font-extrabold text-primary">
+        <div className="bg-white border border-primary/15 rounded-md px-4 py-3.5 flex flex-col gap-1.5">
+          <div className="text-xs font-bold text-primary">
             쿠폰 적용 미리보기 — {appliedCoupon.name}
           </div>
           {(() => {
@@ -678,7 +678,7 @@ function AppraisalForm({
                 {krw(base)} <span className="text-caption">+</span>{" "}
                 <span className="text-primary font-bold">{krw(benefit)}</span>{" "}
                 <span className="text-caption">=</span>{" "}
-                <span className="font-extrabold">최종 지급 {krw(base + benefit)}</span>
+                <span className="font-bold">최종 지급 {krw(base + benefit)}</span>
               </div>
             );
           })()}
@@ -693,7 +693,7 @@ function AppraisalForm({
       <button
         disabled={submitting}
         onClick={() => void handleSubmit()}
-        className="h-[52px] rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/20 transition disabled:opacity-60"
+        className="h-[52px] rounded-md bg-primary hover:bg-primary-light text-white text-sm font-bold transition disabled:opacity-60"
       >
         {submitting ? "처리 중..." : "거래 완료 확정"}
       </button>
@@ -821,7 +821,7 @@ export function RegistrationForm({
     <>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">현장 매입 등록</h1>
+          <h1 className="text-xl font-bold tracking-tight m-0">현장 매입 등록</h1>
           <div className="text-sm text-caption mt-1.5">
             고객 신원 확인 후 접수합니다 · KST
             {reservationId ? " · 예약에서 연결됨" : ""}
@@ -829,7 +829,7 @@ export function RegistrationForm({
         </div>
         <button
           onClick={onCancel}
-          className="h-12 px-5 rounded-2xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold transition"
+          className="h-9 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold transition"
         >
           {cancelLabel}
         </button>
@@ -840,8 +840,8 @@ export function RegistrationForm({
           <Card className="flex flex-col gap-4">
             <div className="flex items-center gap-2.5 flex-wrap">
               <StepBadge n={1} active />
-              <h2 className="text-base font-extrabold m-0">고객 확인</h2>
-              <span className="text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-full px-2.5 py-1">
+              <h2 className="text-base font-bold m-0">고객 확인</h2>
+              <span className="text-[11px] font-bold text-primary bg-primary/5 border border-primary/25 rounded-full px-2.5 py-1">
                 전화번호 조회
               </span>
             </div>
@@ -853,11 +853,11 @@ export function RegistrationForm({
                 placeholder="010-0000-0000"
                 value={lookupPhone}
                 onChange={(e) => setLookupPhone(e.target.value)}
-                className="flex-1 min-w-0 h-[52px] px-4 rounded-2xl border border-line bg-white text-sm outline-none focus:border-primary tabular-nums"
+                className="flex-1 min-w-0 h-[52px] px-4 rounded-md border border-line bg-white text-sm outline-none focus:border-primary tabular-nums"
               />
               <button
                 onClick={() => void handleLookup()}
-                className="shrink-0 h-[52px] px-6 rounded-2xl bg-ink hover:bg-body text-white text-sm font-bold transition"
+                className="shrink-0 h-[52px] px-6 rounded-md bg-ink hover:bg-body text-white text-sm font-bold transition"
               >
                 조회
               </button>
@@ -875,8 +875,8 @@ export function RegistrationForm({
           <Card className="flex flex-col gap-4">
             <div className="flex items-center gap-2.5 flex-wrap">
               <StepBadge n={2} active />
-              <h2 className="text-base font-extrabold m-0">신원정보</h2>
-              <span className="text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-full px-2.5 py-1">
+              <h2 className="text-base font-bold m-0">신원정보</h2>
+              <span className="text-[11px] font-bold text-primary bg-primary/5 border border-primary/25 rounded-full px-2.5 py-1">
                 특금법 실명확인
               </span>
             </div>
@@ -925,9 +925,9 @@ export function RegistrationForm({
                   <button
                     key={t}
                     onClick={() => setIdType(idType === t ? null : t)}
-                    className={`h-11 px-[18px] rounded-xl text-sm transition ${
+                    className={`h-11 px-[18px] rounded-md text-sm transition ${
                       idType === t
-                        ? "border-2 border-primary bg-orange-50 text-primary font-bold"
+                        ? "border-2 border-primary bg-primary/5 text-primary font-bold"
                         : "border border-line bg-white hover:border-primary-light text-body font-semibold"
                     }`}
                   >
@@ -938,7 +938,7 @@ export function RegistrationForm({
             </div>
 
             <label
-              className={`flex items-start gap-2.5 bg-surface border rounded-2xl px-4 py-3.5 cursor-pointer ${
+              className={`flex items-start gap-2.5 bg-surface border rounded-md px-4 py-3.5 cursor-pointer ${
                 idVerifyError ? "border-red-300 bg-red-50/40" : "border-line"
               }`}
             >
@@ -970,17 +970,17 @@ export function RegistrationForm({
           <Card className="flex flex-col gap-4">
             <div className="flex items-center gap-2.5">
               <StepBadge n={3} active />
-              <h2 className="text-base font-extrabold m-0">메모 · 접수 확인</h2>
+              <h2 className="text-base font-bold m-0">메모 · 접수 확인</h2>
             </div>
             <textarea
               rows={3}
               placeholder="접수 메모 (예: 14K 추정 목걸이 1점, 골드바 지참)"
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
-              className="px-4 py-3.5 rounded-xl border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
+              className="px-4 py-3.5 rounded-md border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
             />
             {submitError && (
-              <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
                 <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">{submitError}</p>
               </div>
@@ -988,7 +988,7 @@ export function RegistrationForm({
             <button
               disabled={submitting}
               onClick={() => void handleSubmit()}
-              className="h-14 rounded-2xl bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition disabled:opacity-60"
+              className="h-14 rounded-md bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition disabled:opacity-60"
             >
               {submitting ? "접수 중..." : "접수하기"}
             </button>
@@ -996,19 +996,19 @@ export function RegistrationForm({
         </div>
 
         <div className="flex-1 min-w-72 flex flex-col gap-4">
-          <section className="bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-3.5">
-            <h3 className="text-sm font-extrabold m-0">다음 단계 안내</h3>
+          <section className="bg-white border border-line rounded-md p-5 flex flex-col gap-3.5">
+            <h3 className="text-sm font-bold m-0">다음 단계 안내</h3>
             <StageStep n={1} active title="접수" desc="신원확인 후 접수 — 지금 단계" showLine />
             <StageStep n={2} title="실물 감정" desc="품목·순도·중량 입력 후 금액 확정" showLine />
             <StageStep n={3} title="정산" desc="고객 동의 후 매입 대금 지급" />
           </section>
 
-          <section className="bg-blue-50 border border-blue-200 rounded-3xl p-5 flex flex-col gap-2">
+          <section className="bg-primary/5 border border-primary/25 rounded-md p-5 flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <ShieldIcon className="w-4 h-4 text-blue-600" />
-              <h3 className="text-sm font-extrabold text-blue-700 m-0">특금법 안내</h3>
+              <ShieldIcon className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-bold text-primary m-0">특금법 안내</h3>
             </div>
-            <p className="text-xs leading-relaxed text-blue-800 m-0">
+            <p className="text-xs leading-relaxed text-primary m-0">
               특정금융거래법에 따라 귀금속 매입 시 고객 실명확인이 필요합니다. 실명·전화번호만
               필수이며,{" "}
               <strong>주민등록번호 전체와 신분증 사본 이미지는 수집·저장하지 않습니다.</strong>
@@ -1023,7 +1023,7 @@ export function RegistrationForm({
 function LookupBanner({ lookup }: { lookup: ApiLookup | null }) {
   if (!lookup || lookup.matchType === "NONE" || !lookup.customer) {
     return (
-      <div className="flex items-center gap-3 bg-surface border border-dashed border-slate-300 rounded-2xl px-4 py-3.5">
+      <div className="flex items-center gap-3 bg-surface border border-dashed border-slate-300 rounded-md px-4 py-3.5">
         <Badge tone="slate" className="shrink-0">
           신규 고객
         </Badge>
@@ -1038,13 +1038,13 @@ function LookupBanner({ lookup }: { lookup: ApiLookup | null }) {
 
   if (lookup.matchType === "USER") {
     return (
-      <div className="flex items-center gap-3.5 bg-orange-50 border-2 border-orange-100 rounded-2xl px-4 py-3.5 flex-wrap">
-        <div className="w-10 h-10 rounded-full bg-white border border-orange-100 grid place-items-center text-sm font-extrabold text-primary shrink-0">
+      <div className="flex items-center gap-3.5 bg-primary/5 border-2 border-primary/15 rounded-md px-4 py-3.5 flex-wrap">
+        <div className="w-10 h-10 rounded-full bg-white border border-primary/15 grid place-items-center text-sm font-bold text-primary shrink-0">
           {name.charAt(0)}
         </div>
         <div className="flex-1 min-w-36">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-extrabold">{name}</span>
+            <span className="text-sm font-bold">{name}</span>
             <span className="text-[11px] font-bold text-white bg-primary rounded-full px-2.5 py-0.5">
               회원 연결
             </span>
@@ -1059,13 +1059,13 @@ function LookupBanner({ lookup }: { lookup: ApiLookup | null }) {
   }
 
   return (
-    <div className="flex items-center gap-3.5 bg-violet-50 border-2 border-violet-200 rounded-2xl px-4 py-3.5 flex-wrap">
-      <div className="w-10 h-10 rounded-full bg-white border border-violet-200 grid place-items-center text-sm font-extrabold text-violet-600 shrink-0">
+    <div className="flex items-center gap-3.5 bg-violet-50 border-2 border-violet-200 rounded-md px-4 py-3.5 flex-wrap">
+      <div className="w-10 h-10 rounded-full bg-white border border-violet-200 grid place-items-center text-sm font-bold text-violet-600 shrink-0">
         {name.charAt(0)}
       </div>
       <div className="flex-1 min-w-36">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-extrabold">{name}</span>
+          <span className="text-sm font-bold">{name}</span>
           <span className="text-[11px] font-bold text-white bg-violet-600 rounded-full px-2.5 py-0.5">
             재방문
           </span>
@@ -1089,18 +1089,18 @@ function SuccessCard({
 }) {
   return (
     <div className="grid place-items-center py-4">
-      <div className="w-full max-w-lg bg-white border border-line rounded-3xl shadow-lg p-8 md:p-11 flex flex-col items-center gap-[18px] text-center">
+      <div className="w-full max-w-lg bg-white border border-line rounded-md shadow-lg p-8 md:p-11 flex flex-col items-center gap-[18px] text-center">
         <div className="w-[72px] h-[72px] rounded-full bg-green-50 border-2 border-green-200 grid place-items-center">
           <CheckIcon className="w-8 h-8 text-green-600" />
         </div>
         <div>
-          <h2 className="text-2xl font-extrabold m-0">접수가 완료되었습니다</h2>
+          <h2 className="text-2xl font-bold m-0">접수가 완료되었습니다</h2>
           <div className="text-sm text-caption mt-2">거래가 진행중 상태로 등록되었습니다</div>
         </div>
-        <div className="w-full bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-2.5 text-left">
+        <div className="w-full bg-surface border border-line rounded-md p-[18px] flex flex-col gap-2.5 text-left">
           <div className="flex justify-between">
             <span className="text-xs text-caption">접수번호</span>
-            <span className="text-sm font-extrabold text-primary tabular-nums uppercase">
+            <span className="text-sm font-bold text-primary tabular-nums uppercase">
               {receipt.id.slice(0, 8)}
             </span>
           </div>
@@ -1118,13 +1118,13 @@ function SuccessCard({
         <div className="w-full flex flex-col gap-2.5">
           <button
             onClick={() => onOpenDetail(receipt.id)}
-            className="h-14 rounded-2xl bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition"
+            className="h-14 rounded-md bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition"
           >
             감정 입력으로 이동
           </button>
           <button
             onClick={onBackToList}
-            className="h-12 rounded-2xl bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold transition"
+            className="h-12 rounded-md bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold transition"
           >
             목록으로 돌아가기
           </button>
@@ -1140,7 +1140,7 @@ function SuccessCard({
 function StepBadge({ n, active }: { n: number; active?: boolean }) {
   return (
     <span
-      className={`w-6 h-6 rounded-full text-xs font-extrabold grid place-items-center shrink-0 ${
+      className={`w-6 h-6 rounded-full text-xs font-bold grid place-items-center shrink-0 ${
         active ? "bg-primary text-white" : "bg-slate-100 border border-line text-caption"
       }`}
     >
@@ -1198,7 +1198,7 @@ function StageStep({
     <div className={`flex gap-3 ${n > 1 ? "-mt-3.5" : ""}`}>
       <div className="flex flex-col items-center shrink-0">
         <span
-          className={`w-6 h-6 rounded-full text-[11px] font-extrabold grid place-items-center ${
+          className={`w-6 h-6 rounded-full text-[11px] font-bold grid place-items-center ${
             active ? "bg-primary text-white" : "bg-slate-100 border border-line text-caption"
           }`}
         >
@@ -1218,7 +1218,7 @@ function DetailRow({ label, value, strong }: { label: string; value: string; str
   return (
     <div className="flex justify-between gap-3">
       <span className="text-xs text-caption">{label}</span>
-      <span className={`text-sm text-right ${strong ? "font-extrabold text-primary" : "font-bold"}`}>
+      <span className={`text-sm text-right ${strong ? "font-bold text-primary" : "font-bold"}`}>
         {value}
       </span>
     </div>

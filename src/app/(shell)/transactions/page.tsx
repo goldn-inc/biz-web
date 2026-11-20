@@ -137,7 +137,7 @@ function TransactionsPageInner() {
     <>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">거래</h1>
+          <h1 className="text-xl font-bold tracking-tight m-0">거래</h1>
           <div className="text-sm text-caption mt-1.5">
             {/* 0 은 조회가 성공해 실제로 0건일 때만 — 로딩·실패 중에는 숫자를 단정하지 않는다. */}
             {todayLabel} · KST · {DATE_FILTERS.find((f) => f.key === dateRange)?.label}{" "}
@@ -146,7 +146,7 @@ function TransactionsPageInner() {
         </div>
         <button
           onClick={() => setView("form")}
-          className="h-12 px-5 rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/20 inline-flex items-center gap-2 transition"
+          className="h-9 px-4 rounded-md bg-primary hover:bg-primary-light text-white text-sm font-bold inline-flex items-center gap-2 transition"
         >
           <PlusIcon className="w-4 h-4" />
           현장 매입 등록
@@ -154,15 +154,16 @@ function TransactionsPageInner() {
       </div>
 
       <div className="flex gap-2 flex-wrap items-center">
-        <div className="flex bg-white border border-line rounded-xl p-0.5 gap-0.5">
+        <div className="flex bg-white border border-line rounded-md p-0.5 gap-0.5">
           {DATE_FILTERS.map((f) => (
             <button
               key={f.key}
               onClick={() => setDateRange(f.key)}
-              className={`h-8 px-3.5 rounded-lg text-xs transition ${
+              aria-pressed={dateRange === f.key}
+              className={`h-7 px-3 rounded text-[12px] transition ${
                 dateRange === f.key
-                  ? "bg-primary text-white font-bold"
-                  : "text-caption font-semibold hover:text-body"
+                  ? "bg-primary/10 text-primary font-semibold"
+                  : "text-caption hover:text-body"
               }`}
             >
               {f.label}
@@ -183,11 +184,11 @@ function TransactionsPageInner() {
       ) : visible.length === 0 ? (
         <EmptyState onRegister={() => setView("form")} />
       ) : (
-        <div className="bg-white border border-line rounded-3xl shadow-sm overflow-hidden">
+        <div className="bg-white border border-line rounded-md overflow-hidden">
           {visible.map((t, i) => (
             <ListRow key={t.id} index={i} className="first:border-t-0">
               <div className="w-20 shrink-0">
-                <div className="text-sm font-extrabold">{timeLabelOf(t.createdAt)}</div>
+                <div className="text-sm font-bold">{timeLabelOf(t.createdAt)}</div>
                 <div className="text-xs text-caption uppercase">{t.id.slice(0, 8)}</div>
               </div>
               <div className="flex-1 min-w-32">
@@ -204,7 +205,7 @@ function TransactionsPageInner() {
               </Badge>
               <button
                 onClick={() => setSelectedId(t.id)}
-                className="shrink-0 h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold transition"
+                className="shrink-0 h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold transition"
               >
                 상세보기
               </button>
@@ -230,25 +231,25 @@ function TransactionsPageInner() {
 
 function ListSkeleton() {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-3">
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
+    <div className="bg-white border border-line rounded-md p-5 flex flex-col gap-3">
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
     </div>
   );
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-8 flex flex-col items-center gap-3 text-center">
-      <div className="w-12 h-12 rounded-2xl bg-red-50 grid place-items-center text-red-500">
+    <div className="bg-white border border-line rounded-md p-8 flex flex-col items-center gap-3 text-center">
+      <div className="w-12 h-12 rounded-md bg-red-50 grid place-items-center text-red-500">
         <AlertCircleIcon className="w-6 h-6" />
       </div>
       <div className="text-sm font-bold">거래 목록을 불러오지 못했습니다</div>
       <p className="text-xs text-caption leading-relaxed m-0">{message}</p>
       <button
         onClick={onRetry}
-        className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
+        className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
       >
         다시 시도
       </button>
@@ -258,17 +259,17 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 function EmptyState({ onRegister }: { onRegister: () => void }) {
   return (
-    <div className="w-full bg-white border border-line rounded-3xl shadow-sm p-12 min-h-[55vh] flex flex-col items-center justify-center gap-4 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+    <div className="w-full bg-white border border-line rounded-md p-12 min-h-[55vh] flex flex-col items-center justify-center gap-4 text-center">
+      <div className="w-16 h-16 rounded-md bg-slate-100 grid place-items-center text-slate-400">
         <ScaleIcon className="w-8 h-8" />
       </div>
-      <div className="text-lg font-extrabold">조건에 맞는 거래가 없습니다</div>
+      <div className="text-lg font-bold">조건에 맞는 거래가 없습니다</div>
       <p className="text-sm text-caption leading-relaxed m-0">
         현장 방문 고객의 매입·감정을 등록해보세요.
       </p>
       <button
         onClick={onRegister}
-        className="mt-2 h-12 px-6 rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/20 inline-flex items-center gap-2 transition"
+        className="mt-2 h-12 px-6 rounded-md bg-primary hover:bg-primary-light text-white text-sm font-bold inline-flex items-center gap-2 transition"
       >
         <PlusIcon className="w-4 h-4" />
         현장 매입 등록

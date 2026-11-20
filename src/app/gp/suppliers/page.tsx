@@ -179,7 +179,7 @@ export default function GpSuppliersPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">거래처</h1>
+          <h1 className="text-xl font-bold tracking-tight">거래처</h1>
           <span className="text-caption text-[12px]">
             {rows === null ? "불러오는 중…" : `${filtered.length.toLocaleString()}건`}
           </span>
@@ -194,7 +194,7 @@ export default function GpSuppliersPage() {
             <button
               type="button"
               onClick={() => setEditing({ id: null, form: EMPTY_FORM })}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               거래처 등록
             </button>
@@ -301,7 +301,7 @@ export default function GpSuppliersPage() {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-extrabold text-[14px]">
+              <h2 className="font-bold text-[14px]">
                 {editing.id ? "거래처 수정" : "거래처 등록"}
               </h2>
               <button

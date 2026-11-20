@@ -11,9 +11,8 @@ type CardProps = HTMLMotionProps<"div"> & {
 export function Card({ className = "", interactive = false, ...props }: CardProps) {
   return (
     <motion.div
-      whileHover={interactive ? FEEDBACK.hover : undefined}
       whileTap={interactive ? FEEDBACK.tap : undefined}
-      className={`bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 ${className}`}
+      className={`bg-white border border-line rounded-md p-4 md:p-5 ${className}`}
       {...props}
     />
   );

@@ -189,7 +189,7 @@ export default function GpCustomerCardPage() {
         <Link href="/gp/customers" className="text-caption hover:text-ink text-[12px]">
           ← 고객 목록
         </Link>
-        <h1 className="text-[16px] font-extrabold">{c.name}</h1>
+        <h1 className="text-[16px] font-bold">{c.name}</h1>
         <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-surface">{GP_CONTRACT_TYPE_LABEL[c.contractType]}</span>
         {c.grade ? <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800">{c.grade}</span> : null}
         {c.deleteRequestedAt ? (
@@ -205,7 +205,7 @@ export default function GpCustomerCardPage() {
           <Link href="/gp/sales/new" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
             판매 등록
           </Link>
-          <button type="button" onClick={openEdit} className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold">
+          <button type="button" onClick={openEdit} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
             고객 수정
           </button>
         </div>
@@ -216,15 +216,15 @@ export default function GpCustomerCardPage() {
         <div className="space-y-4">
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">잔금</h2>
+              <h2 className="font-bold text-[13px]">잔금</h2>
               <Link href="/gp/sales/balances" className="ml-auto text-primary text-[12px] hover:underline">
                 고객잔금 →
               </Link>
             </div>
             <div className="p-3">
               <div
-                className={`text-[22px] font-extrabold tabular-nums ${
-                  (data.balance?.balance ?? 0) > 0 ? "text-red-600" : (data.balance?.balance ?? 0) < 0 ? "text-blue-700" : ""
+                className={`text-[22px] font-bold tabular-nums ${
+                  (data.balance?.balance ?? 0) > 0 ? "text-red-600" : (data.balance?.balance ?? 0) < 0 ? "text-primary" : ""
                 }`}
               >
                 {data.balance ? krw(data.balance.balance) : "—"}
@@ -238,7 +238,7 @@ export default function GpCustomerCardPage() {
 
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">손님 정보</h2>
+              <h2 className="font-bold text-[13px]">손님 정보</h2>
               {!revealed && !askReveal ? (
                 <button type="button" onClick={() => setAskReveal(true)} className="ml-auto h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]" title="원문 보기 — 열람 기록이 남습니다">
                   연락처 보기
@@ -294,7 +294,7 @@ export default function GpCustomerCardPage() {
 
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">다음 예약</h2>
+              <h2 className="font-bold text-[13px]">다음 예약</h2>
               <Link href="/gp/customers/appointments" className="ml-auto text-primary text-[12px] hover:underline">
                 예약관리 →
               </Link>
@@ -318,7 +318,7 @@ export default function GpCustomerCardPage() {
         <div className="space-y-4 min-w-0">
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">주문</h2>
+              <h2 className="font-bold text-[13px]">주문</h2>
               <span className="text-caption text-[12px]">
                 진행 중 {openOrders.length} · 전체 {data.orders.length}줄
               </span>
@@ -365,7 +365,7 @@ export default function GpCustomerCardPage() {
 
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">판매</h2>
+              <h2 className="font-bold text-[13px]">판매</h2>
               <span className="text-caption text-[12px]">{data.sales.length}건</span>
               <Link href="/gp/sales/returns" className="ml-auto text-primary text-[12px] hover:underline">
                 반품하기 →
@@ -407,7 +407,7 @@ export default function GpCustomerCardPage() {
 
           <section className={box}>
             <div className={head}>
-              <h2 className="font-extrabold text-[13px]">고금 매입</h2>
+              <h2 className="font-bold text-[13px]">고금 매입</h2>
               <span className="text-caption text-[12px]">{data.buybacks.length}건</span>
               <Link href={`/gp/buybacks/new?customerId=${encodeURIComponent(data.customer.id)}`} className="ml-auto text-primary text-[12px] hover:underline">
                 매입 등록 →
@@ -448,7 +448,7 @@ export default function GpCustomerCardPage() {
           <div className="grid grid-cols-2 gap-4">
             <section className={box}>
               <div className={head}>
-                <h2 className="font-extrabold text-[13px]">결제 줄</h2>
+                <h2 className="font-bold text-[13px]">결제 줄</h2>
                 <span className="text-caption text-[12px]">판매 뒤 받은·돌려준 돈</span>
               </div>
               {data.payments.length === 0 ? (
@@ -471,7 +471,7 @@ export default function GpCustomerCardPage() {
 
             <section className={box}>
               <div className={head}>
-                <h2 className="font-extrabold text-[13px]">상담·예약</h2>
+                <h2 className="font-bold text-[13px]">상담·예약</h2>
                 <Link href="/gp/customers/consults" className="ml-auto text-primary text-[12px] hover:underline">
                   상담관리 →
                 </Link>

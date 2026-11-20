@@ -101,7 +101,7 @@ export default function GpBalancesPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">고객잔금</h1>
+          <h1 className="text-xl font-bold tracking-tight">고객잔금</h1>
           <span className="text-caption text-[12px]">
             {rows === null ? "불러오는 중…" : `${rows.length}명 · 받을 돈 ${krw(sum.owed)} · 돌려줄 돈 ${krw(sum.back)}`}
           </span>
@@ -151,7 +151,7 @@ export default function GpBalancesPage() {
                   <td className={td}>{r.managerName ?? "—"}</td>
                   <td className={`${td} text-right tabular-nums`}>{krw(r.receivable)}</td>
                   <td className={`${td} text-right tabular-nums`}>{krw(r.received)}</td>
-                  <td className={`${td} text-right tabular-nums font-bold ${r.balance > 0 ? "text-red-600" : r.balance < 0 ? "text-blue-700" : ""}`}>
+                  <td className={`${td} text-right tabular-nums font-bold ${r.balance > 0 ? "text-red-600" : r.balance < 0 ? "text-primary" : ""}`}>
                     {krw(r.balance)}
                   </td>
                   <td className={`${td} tabular-nums`}>
@@ -308,8 +308,8 @@ function PaymentsPanel({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 mb-2">
-          <h2 className="font-extrabold text-[14px]">{customer.name} 결제</h2>
-          <span className={`tabular-nums font-bold ${balance > 0 ? "text-red-600" : balance < 0 ? "text-blue-700" : ""}`}>
+          <h2 className="font-bold text-[14px]">{customer.name} 결제</h2>
+          <span className={`tabular-nums font-bold ${balance > 0 ? "text-red-600" : balance < 0 ? "text-primary" : ""}`}>
             잔금 {krw(balance)}
           </span>
           <button type="button" aria-label="닫기" onClick={onClose} className="ml-auto text-caption hover:text-ink px-1">

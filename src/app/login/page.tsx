@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useAnimationControls } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/reduced-motion";
 import { bizApiFetch, BizApiError } from "@/lib/api";
-import { isWholesaleTier, saveBizSession, type BizAccount } from "@/lib/session";
-import { FloatingBackdrop } from "@/components/FloatingBackdrop";
+import { saveBizSession, type BizAccount } from "@/lib/session";
 
 type ErrorType = null | "mismatch" | "disabled";
 
@@ -79,12 +78,8 @@ function LoginInner() {
         body: { loginId, password },
       });
       saveBizSession(result.accessToken, result.account);
-      // 가려던 곳(next)이 있으면 그리로. 없으면 도매 등급 계정의 첫 화면은 카탈로그 —
-      // 들어가자마자 상품 사진과 가격이 보여야 한다는 요구(2026-08-10).
-      // 등급 없는 계정은 카탈로그가 비므로 기존 대시보드 유지.
-      const target = result.account.mustChangePassword
-        ? "/change-password"
-        : (nextPath ?? (isWholesaleTier(result.account.tier) ? "/wholesale" : "/dashboard"));
+      // 가려던 곳(next)이 있으면 그리로. 없으면 매장 프로그램 첫 화면(도매 = 재고 목록, 소매 = 주문 목록, 11-19).
+      const target = result.account.mustChangePassword ? "/change-password" : (nextPath ?? "/gp");
       navigateOnce(target);
     } catch (error) {
       if (!reduced) {
@@ -119,11 +114,10 @@ function LoginInner() {
 
   return (
     <section className="relative isolate min-h-screen grid place-items-center overflow-hidden px-5 py-12">
-      <FloatingBackdrop />
       <div className="w-full max-w-md flex flex-col gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <motion.div
-            className="w-12 h-12 rounded-2xl bg-primary grid place-items-center text-white text-xl font-extrabold shadow-lg shadow-primary/25"
+            className="w-12 h-12 rounded-md bg-primary grid place-items-center text-white text-xl font-bold"
             initial={reduced ? false : { opacity: 0, y: -24, scale: 0.6, rotate: -12 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
             transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}
@@ -135,7 +129,7 @@ function LoginInner() {
             animate={{ opacity: 1, y: 0 }}
             transition={reduced ? { duration: 0 } : { duration: 0.4, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="text-2xl font-extrabold tracking-tight">
+            <div className="text-2xl font-bold tracking-tight">
               금은마켓 <span className="text-primary">BIZ</span>
             </div>
             <p className="text-sm text-caption m-0 mt-1.5">사업자 전용 매장 관리 서비스</p>
@@ -145,19 +139,19 @@ function LoginInner() {
         <motion.div animate={shake}>
         <motion.form
           onSubmit={handleSubmit}
-          className="bg-white border border-line rounded-3xl shadow-sm p-6 md:p-8 flex flex-col gap-5"
+          className="bg-white border border-line rounded-md p-6 md:p-8 flex flex-col gap-5"
           initial={reduced ? false : { opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { duration: 0.45, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
         >
           {notice && (
-            <div className="flex items-start gap-2.5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-blue-600 shrink-0 mt-0.5">
+            <div className="flex items-start gap-2.5 bg-primary/5 border border-primary/25 rounded-md px-4 py-3">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-primary shrink-0 mt-0.5">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="16" x2="12" y2="12" />
                 <line x1="12" y1="8" x2="12.01" y2="8" />
               </svg>
-              <p className="text-sm leading-relaxed text-blue-800 m-0 font-medium">
+              <p className="text-sm leading-relaxed text-primary m-0 font-medium">
                 {notice === "changed"
                   ? "비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해주세요."
                   : "로그인이 만료되었습니다. 다시 로그인해주세요."}
@@ -165,7 +159,7 @@ function LoginInner() {
             </div>
           )}
           {errorType === "mismatch" && (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="w-4 h-4 text-red-600 shrink-0 mt-0.5">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
@@ -177,7 +171,7 @@ function LoginInner() {
             </div>
           )}
           {errorType === "disabled" && (
-            <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-md px-4 py-3">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-amber-700 shrink-0 mt-0.5">
                 <rect x="3" y="11" width="18" height="11" rx="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -194,7 +188,7 @@ function LoginInner() {
               아이디
             </label>
             <div
-              className={`flex items-center gap-3 h-12 px-4 rounded-xl bg-white ${
+              className={`flex items-center gap-3 h-11 px-3 rounded-md bg-white ${
                 disabled
                   ? "border border-line bg-slate-50"
                   : errorType === "mismatch"
@@ -223,7 +217,7 @@ function LoginInner() {
               비밀번호
             </label>
             <div
-              className={`flex items-center gap-3 h-12 px-4 rounded-xl bg-white ${
+              className={`flex items-center gap-3 h-11 px-3 rounded-md bg-white ${
                 errorType === "mismatch" ? "border-2 border-red-300" : "border border-line focus-within:border-primary"
               }`}
             >
@@ -257,7 +251,7 @@ function LoginInner() {
           <button
             type="submit"
             disabled={disabled}
-            className="h-[52px] rounded-2xl bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+            className="h-11 rounded-md bg-primary hover:bg-primary-light text-white text-[15px] font-semibold transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
           >
             {submitting ? "로그인 중..." : "로그인"}
           </button>

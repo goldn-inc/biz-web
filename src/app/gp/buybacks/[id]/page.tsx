@@ -132,7 +132,7 @@ export default function GpBuybackDetailPage() {
           <Link href="/gp/buybacks" className="text-primary text-[12px] hover:underline">
             ← 고금 매입
           </Link>
-          <h1 className="text-[15px] font-extrabold">고금 매입 #{row.buybackNo}</h1>
+          <h1 className="text-xl font-bold tracking-tight">고금 매입 #{row.buybackNo}</h1>
           <span className={`text-[12px] font-bold ${row.status === "VOIDED" ? "text-red-600" : "text-caption"}`}>
             {row.status === "VOIDED" ? `취소됨: ${row.voidReason ?? ""}` : "완료"}
           </span>
@@ -192,7 +192,7 @@ export default function GpBuybackDetailPage() {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
           <section className={box}>
             <div className="flex items-center mb-2">
-              <h2 className="font-extrabold text-[13px]">판 사람</h2>
+              <h2 className="font-bold text-[13px]">판 사람</h2>
               {!row.piiMaskedAt && !revealed && !askReveal ? (
                 <button type="button" onClick={() => setAskReveal(true)} className="ml-auto h-7 px-2 rounded border border-line hover:bg-surface text-[12px]">
                   원문 보기(열람 기록)
@@ -257,12 +257,12 @@ export default function GpBuybackDetailPage() {
           </section>
 
           <section className={box}>
-            <h2 className="font-extrabold text-[13px] mb-2">지급</h2>
+            <h2 className="font-bold text-[13px] mb-2">지급</h2>
             <dl className="grid grid-cols-[100px_1fr] gap-y-1 tabular-nums">
               <dt className={dt}>매입일</dt>
               <dd>{row.boughtOn} ({kstDateTime(row.boughtAt)} 저장)</dd>
               <dt className={dt}>매입 총액</dt>
-              <dd className="font-extrabold">{krw(row.totalAmount)}</dd>
+              <dd className="font-bold">{krw(row.totalAmount)}</dd>
               <dt className={dt}>현금</dt>
               <dd>{krw(row.cashAmount)}</dd>
               <dt className={dt}>이체</dt>
@@ -285,7 +285,7 @@ export default function GpBuybackDetailPage() {
         </div>
 
         <section className={box}>
-          <h2 className="font-extrabold text-[13px] mb-2">품목 {lines.length}줄</h2>
+          <h2 className="font-bold text-[13px] mb-2">품목 {lines.length}줄</h2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse min-w-[980px]">
               <thead>

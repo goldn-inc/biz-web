@@ -174,7 +174,7 @@ export default function GpReceivingPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">발주·입고</h1>
+          <h1 className="text-xl font-bold tracking-tight">발주·입고</h1>
           <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
@@ -186,7 +186,7 @@ export default function GpReceivingPage() {
             <button
               type="button"
               onClick={() => setDirectOpen(true)}
-              className="h-8 px-3 rounded-md border border-blue-600 text-blue-600 font-bold hover:bg-blue-50"
+              className="h-8 px-3 rounded-md border border-primary text-primary font-bold hover:bg-primary/5"
             >
               직접 입고(비도매)
             </button>
@@ -230,7 +230,7 @@ export default function GpReceivingPage() {
             type="button"
             onClick={() => void scan(scanValue)}
             disabled={scanBusy || !scanValue.trim()}
-            className="h-10 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50"
+            className="h-10 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
           >
             {scanBusy ? "입고 중…" : "입고"}
           </button>
@@ -267,7 +267,7 @@ export default function GpReceivingPage() {
                     type="button"
                     onClick={() => void receiveAll(order.id)}
                     disabled={receiveAllBusy !== null}
-                    className="ml-auto h-7 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold text-[12px] disabled:opacity-50"
+                    className="ml-auto h-7 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold text-[12px] disabled:opacity-50"
                   >
                     {receiveAllBusy === order.id ? "수령 중…" : "전체 수령"}
                   </button>

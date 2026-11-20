@@ -60,7 +60,7 @@ export default function GpBuybacksPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">고금 매입</h1>
+          <h1 className="text-xl font-bold tracking-tight">고금 매입</h1>
           <span className="text-caption text-[12px]">
             {data === null
               ? "불러오는 중…"

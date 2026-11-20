@@ -171,7 +171,7 @@ export default function GpStocktakePage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2">
-          <h1 className="text-[15px] font-extrabold">재고조사</h1>
+          <h1 className="text-xl font-bold tracking-tight">재고조사</h1>
           {active ? (
             <span className="text-[12px] text-caption">
               {kstDateTime(active.startedAt)} 시작 · 진행중
@@ -183,7 +183,7 @@ export default function GpStocktakePage() {
                 type="button"
                 onClick={() => void start()}
                 disabled={busy || !history}
-                className="h-8 px-4 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+                className="h-8 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
               >
                 조사 시작 (IN_STOCK 스냅샷)
               </button>
@@ -259,7 +259,7 @@ export default function GpStocktakePage() {
             </section>
 
             <section>
-              <h2 className="text-[13px] font-extrabold mb-1">
+              <h2 className="text-[13px] font-bold mb-1">
                 아직 스캔 안 됨 <span className="tabular-nums text-caption">{missing.length}</span>
               </h2>
               {missing.length === 0 ? (
@@ -286,7 +286,7 @@ export default function GpStocktakePage() {
 
             {unexpected.length > 0 ? (
               <section>
-                <h2 className="text-[13px] font-extrabold mb-1 text-amber-700">
+                <h2 className="text-[13px] font-bold mb-1 text-amber-700">
                   장부에 없는 실물 (확정 후 직접등록 유도)
                 </h2>
                 <ul className="flex flex-col">
@@ -307,7 +307,7 @@ export default function GpStocktakePage() {
 
             {rented.length > 0 ? (
               <section>
-                <h2 className="text-[13px] font-extrabold mb-1 text-caption">
+                <h2 className="text-[13px] font-bold mb-1 text-caption">
                   대여중 — 스캔 제외 {rented.length}건 (장부엔 자산, 매장엔 실물 없음)
                 </h2>
                 <ul className="flex flex-col">
@@ -327,7 +327,7 @@ export default function GpStocktakePage() {
           </div>
         ) : history && history.length > 0 ? (
           <section className="max-w-3xl">
-            <h2 className="text-[13px] font-extrabold mb-1">조사 이력</h2>
+            <h2 className="text-[13px] font-bold mb-1">조사 이력</h2>
             <ul className="flex flex-col">
               {history.map((h) => (
                 <li key={h.id} className="flex items-center gap-3 px-2 py-1.5 border-b border-line/60">
@@ -366,7 +366,7 @@ export default function GpStocktakePage() {
           }}
         >
           <div className="w-[420px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
-            <h2 className="font-extrabold text-[14px] mb-2">재고조사 확정</h2>
+            <h2 className="font-bold text-[14px] mb-2">재고조사 확정</h2>
             <ul className="mb-3 flex flex-col gap-1 text-[13px]">
               <li>
                 확인 <b className="tabular-nums">{active.foundCount}</b> /{" "}
@@ -458,7 +458,7 @@ function MaterialStatTable({
   );
   return (
     <div className="rounded-lg border border-line overflow-hidden">
-      <div className="px-2 py-1.5 text-[12px] font-extrabold border-b border-line bg-surface">
+      <div className="px-2 py-1.5 text-[12px] font-bold border-b border-line bg-surface">
         {title}
       </div>
       {rows.length === 0 ? (

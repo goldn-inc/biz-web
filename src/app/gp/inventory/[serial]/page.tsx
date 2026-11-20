@@ -167,7 +167,7 @@ export default function GpItemDetailPage() {
           >
             ←
           </button>
-          <h1 className="text-[15px] font-extrabold font-mono">{serial}</h1>
+          <h1 className="text-xl font-bold tracking-tight font-mono">{serial}</h1>
           {data ? (
             <span
               className={`px-1.5 py-0.5 rounded text-[12px] font-semibold ${statusChip[data.status]}`}
@@ -274,7 +274,7 @@ export default function GpItemDetailPage() {
                   type="button"
                   disabled={busy}
                   onClick={openEdit}
-                  className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+                  className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
                 >
                   수정
                 </button>
@@ -341,7 +341,7 @@ export default function GpItemDetailPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-1">VOID — 오등록 종결</h2>
+            <h2 className="font-bold text-[14px] mb-1">VOID — 오등록 종결</h2>
             <p className="text-[12px] text-caption mb-2">
               행은 사라지지 않고 무효 상태로 남습니다. 재고에서 VOID 하면 입고 때 기입된 금
               원장이 반대 기입됩니다.
@@ -386,7 +386,7 @@ export default function GpItemDetailPage() {
             className="w-[440px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-1">개체 수정</h2>
+            <h2 className="font-bold text-[14px] mb-1">개체 수정</h2>
             <p className="text-[12px] text-caption mb-2">
               순중량이 변하면 변화분이 금 원장에 자동 보정 기입됩니다(수정 이력이 남습니다).
             </p>

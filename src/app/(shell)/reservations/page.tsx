@@ -164,7 +164,7 @@ export default function ReservationsPage() {
     <>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">예약</h1>
+          <h1 className="text-xl font-bold tracking-tight m-0">예약</h1>
           <div className="text-sm text-caption mt-1.5">
             {todayLabel} · KST ·{" "}
             {dateFilter === "today" ? "오늘" : dateFilter === "week" ? "이번주" : "선택기간"}{" "}
@@ -187,7 +187,7 @@ export default function ReservationsPage() {
         </div>
         <div className="flex gap-2 flex-wrap items-center">
           <span className="text-xs font-bold text-caption mr-0.5">날짜</span>
-          <div className="flex bg-white border border-line rounded-xl p-0.5 gap-0.5">
+          <div className="flex bg-white border border-line rounded-md p-0.5 gap-0.5">
             <DateToggle active={dateFilter === "today"} onClick={() => setDateFilter("today")}>
               오늘
             </DateToggle>
@@ -232,7 +232,7 @@ export default function ReservationsPage() {
       </div>
 
       {actionError && (
-        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
           <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">{actionError}</p>
         </div>
@@ -250,14 +250,14 @@ export default function ReservationsPage() {
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="w-2 h-2 rounded-full bg-primary" />
-                <h2 className="text-sm font-extrabold text-body m-0">
+                <h2 className="text-sm font-bold text-body m-0">
                   우선 확인 필요 · {priority.length}건
                 </h2>
                 <span className="text-xs text-caption">
                   대기중·대기목록 예약은 응답 전까지 상단에 고정됩니다
                 </span>
               </div>
-              <div className="bg-white border-2 border-orange-100 rounded-3xl shadow-sm shadow-primary/5 overflow-hidden">
+              <div className="bg-white border-2 border-primary/15 rounded-md shadow-primary/5 overflow-hidden">
                 {priority.map((r, i) => (
                   <ReservationRow
                     key={r.id}
@@ -272,8 +272,8 @@ export default function ReservationsPage() {
 
           {rest.length > 0 && (
             <div className="flex flex-col gap-2.5">
-              <h2 className="text-sm font-extrabold text-body m-0">전체 예약</h2>
-              <div className="bg-white border border-line rounded-3xl shadow-sm overflow-hidden">
+              <h2 className="text-sm font-bold text-body m-0">전체 예약</h2>
+              <div className="bg-white border border-line rounded-md overflow-hidden">
                 {rest.map((r, i) => (
                   <ReservationRow
                     key={r.id}
@@ -330,7 +330,7 @@ function ReservationRow({
   return (
     <ListRow index={index}>
       <div className="w-20 shrink-0">
-        <div className="text-sm font-extrabold">{reservation.time}</div>
+        <div className="text-sm font-bold">{reservation.time}</div>
         <div className="text-xs text-caption">{reservation.dateLabel}</div>
       </div>
       <div className="flex-1 min-w-32">
@@ -343,7 +343,7 @@ function ReservationRow({
       </Badge>
       <button
         onClick={onOpen}
-        className="shrink-0 h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
+        className="shrink-0 h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
       >
         상세보기
       </button>
@@ -363,8 +363,9 @@ function DateToggle({
   return (
     <button
       onClick={onClick}
-      className={`h-8 px-3.5 rounded-lg text-xs inline-flex items-center gap-1.5 transition ${
-        active ? "bg-primary text-white font-bold" : "text-caption font-semibold hover:text-body"
+      aria-pressed={active}
+      className={`h-7 px-3 rounded text-[12px] inline-flex items-center gap-1.5 transition ${
+        active ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-body"
       }`}
     >
       {children}
@@ -374,25 +375,25 @@ function DateToggle({
 
 function ListSkeleton() {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-3">
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
-      <div className="h-12 rounded-2xl bg-slate-100 animate-pulse" />
+    <div className="bg-white border border-line rounded-md p-5 flex flex-col gap-3">
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-12 rounded-md bg-slate-100 animate-pulse" />
     </div>
   );
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-8 flex flex-col items-center gap-3 text-center">
-      <div className="w-12 h-12 rounded-2xl bg-red-50 grid place-items-center text-red-500">
+    <div className="bg-white border border-line rounded-md p-8 flex flex-col items-center gap-3 text-center">
+      <div className="w-12 h-12 rounded-md bg-red-50 grid place-items-center text-red-500">
         <AlertCircleIcon className="w-6 h-6" />
       </div>
       <div className="text-sm font-bold">예약 목록을 불러오지 못했습니다</div>
       <p className="text-xs text-caption leading-relaxed m-0">{message}</p>
       <button
         onClick={onRetry}
-        className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
+        className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
       >
         다시 시도
       </button>
@@ -402,15 +403,15 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 function EmptyState({ onReset }: { onReset: () => void }) {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-8 flex flex-col items-center gap-3 text-center">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+    <div className="bg-white border border-line rounded-md p-8 flex flex-col items-center gap-3 text-center">
+      <div className="w-12 h-12 rounded-md bg-slate-100 grid place-items-center text-slate-400">
         <CalendarIcon className="w-6 h-6" />
       </div>
       <div className="text-sm font-bold">조건에 맞는 예약이 없습니다</div>
       <p className="text-xs text-caption leading-relaxed m-0">필터를 바꾸거나 날짜 범위를 넓혀보세요.</p>
       <button
         onClick={onReset}
-        className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
+        className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
       >
         필터 초기화
       </button>

@@ -117,7 +117,7 @@ export default function GpReturnsPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">반품하기</h1>
+          <h1 className="text-xl font-bold tracking-tight">반품하기</h1>
           <span className="text-caption text-[12px]">고객 판매(최근 1년)의 줄을 골라 반품합니다. 고객 없는 판매는 판매 내역에서.</span>
         </div>
         <div className="w-96">
@@ -193,7 +193,7 @@ export default function GpReturnsPage() {
             className="w-[620px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-2">판매 #{picked.saleNo} 반품</h2>
+            <h2 className="font-bold text-[14px] mb-2">판매 #{picked.saleNo} 반품</h2>
             <ul className="mb-3 border border-line rounded-md divide-y divide-line">
               {picked.lines.map((l) => (
                 <li key={l.id} className="px-2 py-1.5 flex items-center gap-2">

@@ -93,7 +93,7 @@ export default function GpBuybackFundPage() {
           <Link href="/gp/buybacks" className="text-primary text-[12px] hover:underline">
             ← 고금 매입
           </Link>
-          <h1 className="text-[15px] font-extrabold">매입 자금(이체)</h1>
+          <h1 className="text-xl font-bold tracking-tight">매입 자금(이체)</h1>
         </div>
         <p className="text-caption text-[12px]">
           회사가 고금 매입에 쓰라고 넣은 돈입니다. 넣은 만큼만 이체로 매입할 수 있고, 이체 매입을 하면 여기서 빠지고 취소하면 돌아옵니다.
@@ -103,7 +103,7 @@ export default function GpBuybackFundPage() {
         <section className="rounded-md border border-line bg-white p-3 flex flex-wrap items-end gap-3">
           <div>
             <div className="text-[12px] text-caption font-bold">매입 자금 잔액</div>
-            <div className="text-[20px] font-extrabold tabular-nums">{data ? krw(data.balance) : "…"}</div>
+            <div className="text-[20px] font-bold tabular-nums">{data ? krw(data.balance) : "…"}</div>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <select aria-label="넣기·빼기" value={kind} onChange={(e) => setKind(e.target.value as "DEPOSIT" | "WITHDRAW")} className={input}>

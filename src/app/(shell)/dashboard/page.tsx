@@ -72,8 +72,8 @@ const ORDER_BADGE: Record<OrderStatus, { label: string; tone: "slate" | "blue" |
 };
 
 const TX_BADGE: Record<TxStatus, { label: string; cls: string }> = {
-  IN_PROGRESS: { label: "진행중", cls: "text-blue-600 bg-blue-50 border-blue-200" },
-  COMPLETED: { label: "매입", cls: "text-primary bg-orange-50 border-orange-100" },
+  IN_PROGRESS: { label: "진행중", cls: "text-primary bg-primary/5 border-primary/25" },
+  COMPLETED: { label: "매입", cls: "text-primary bg-primary/5 border-primary/15" },
   CANCELED: { label: "취소", cls: "text-slate-500 bg-slate-50 border-slate-200" },
 };
 
@@ -185,221 +185,167 @@ export default function DashboardPage() {
   const activeTx = (transactions ?? []).filter((t) => t.status !== "CANCELED");
   const recentOrders = (orders ?? []).slice(0, 3);
 
+  const resvCounts =
+    reservations === null
+      ? null
+      : {
+          pending: todayReservations.filter((r) => r.status === "PENDING" || r.status === "WAITLISTED").length,
+          confirmed: todayReservations.filter((r) => r.status === "CONFIRMED").length,
+        };
+
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">{session.storeName}</h1>
-            <Badge tone={wholesale ? "primary" : "slate"}>{tierLabel(session.tier)}</Badge>
-          </div>
-          <div className="text-sm text-caption">오늘 · KST</div>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-bold tracking-tight m-0">앱 현황</h1>
+        <Badge tone={wholesale ? "primary" : "slate"}>{tierLabel(session.tier)}</Badge>
+        <span className="text-[13px] text-caption">오늘 · KST</span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <button
+            onClick={() => setPurchaseOpen(true)}
+            className="h-9 px-4 rounded-md bg-primary hover:bg-primary-light text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
+          >
+            <PlusIcon className="w-4 h-4" />
+            현장 매입 등록
+          </button>
+          <button
+            onClick={() => setCouponOpen(true)}
+            className="h-9 px-4 rounded-md bg-white border border-line hover:bg-surface text-body text-[13px] font-medium inline-flex items-center gap-1.5"
+          >
+            <TicketIcon className="w-4 h-4" />
+            쿠폰 적용
+          </button>
+          <Link
+            href="/reservations"
+            className="h-9 px-4 rounded-md bg-white border border-line hover:bg-surface text-body text-[13px] font-medium inline-flex items-center gap-1.5"
+          >
+            <CalendarIcon className="w-4 h-4" />
+            예약 확인
+          </Link>
+          {wholesale && (
+            <Link
+              href="/wholesale"
+              className="h-9 px-4 rounded-md bg-white border border-line hover:bg-surface text-body text-[13px] font-medium inline-flex items-center gap-1.5"
+            >
+              <WholesaleIcon className="w-4 h-4" />
+              도매 주문
+            </Link>
+          )}
         </div>
       </div>
 
       {error ? (
-        <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex gap-2 items-center text-sm text-red-700">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-md px-4 py-3 flex gap-2 items-center text-sm text-danger">
           <AlertCircleIcon className="w-4 h-4 shrink-0" />
           {error}
         </div>
       ) : null}
 
-      <div className="flex gap-2.5 flex-wrap">
-        <button
-          onClick={() => setPurchaseOpen(true)}
-          className="h-12 px-5 rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/20 inline-flex items-center gap-2"
-        >
-          <PlusIcon className="w-4 h-4" />
-          현장 매입 등록
-        </button>
-        <button
-          onClick={() => setCouponOpen(true)}
-          className="h-12 px-5 rounded-2xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold inline-flex items-center gap-2"
-        >
-          <TicketIcon className="w-4 h-4" />
-          쿠폰 적용
-        </button>
-        <Link
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <Panel
+          title="오늘의 예약"
           href="/reservations"
-          className="h-12 px-5 rounded-2xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold inline-flex items-center gap-2"
+          meta={
+            resvCounts === null ? null : (
+              <>
+                대기 <b className="text-warn tabular-nums">{resvCounts.pending}</b> · 확정{" "}
+                <b className="text-ok tabular-nums">{resvCounts.confirmed}</b>
+              </>
+            )
+          }
         >
-          <CalendarIcon className="w-4 h-4" />
-          예약 확인
-        </Link>
-        {wholesale && (
-          <Link
-            href="/wholesale"
-            className="h-12 px-5 rounded-2xl bg-orange-50 border border-orange-100 hover:border-primary-light text-primary text-sm font-bold inline-flex items-center gap-2"
-          >
-            <WholesaleIcon className="w-4 h-4" />
-            도매 주문
-          </Link>
-        )}
-      </div>
-
-      {/* items-start 제거 — 같은 행의 카드(예약↔거래)가 같은 높이로 늘어나도록 */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-5">
-        <section className="bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold m-0">오늘의 예약</h2>
-            <Link
-              href="/reservations"
-              className="inline-flex items-center gap-1 text-primary text-sm font-semibold px-2 py-1.5 rounded-lg hover:bg-orange-50"
-            >
-              전체보기
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <div className="flex gap-2.5">
-            {/* 목록이 이미 쓰는 null 판정을 타일에도 적용한다 — 0 은 조회가 성공해 실제로 0건일 때만 나와야 한다. */}
-            <div className="flex-1 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
-              <div className="text-xs font-semibold text-amber-800">대기중</div>
-              <div className="text-2xl font-extrabold text-amber-700">
-                {reservations === null ? (
-                  "—"
-                ) : (
-                  <>
-                    {todayReservations.filter((r) => r.status === "PENDING" || r.status === "WAITLISTED").length}
-                    <span className="text-sm font-semibold">건</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="flex-1 bg-green-50 border border-green-200 rounded-2xl px-4 py-3">
-              <div className="text-xs font-semibold text-green-800">확정</div>
-              <div className="text-2xl font-extrabold text-green-600">
-                {reservations === null ? (
-                  "—"
-                ) : (
-                  <>
-                    {todayReservations.filter((r) => r.status === "CONFIRMED").length}
-                    <span className="text-sm font-semibold">건</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
           {reservations === null ? (
             <LoadingRows />
           ) : todayReservations.length === 0 ? (
-            <EmptyState icon={<CalendarIcon className="w-6 h-6" />} title="오늘 예약이 없습니다" desc="고객이 앱에서 예약하면 실시간으로 표시됩니다." />
+            <EmptyState title="오늘 예약이 없습니다" desc="고객이 앱에서 예약하면 여기에 바로 보입니다." />
           ) : (
-            <div className="flex flex-col">
+            <ul className="m-0 p-0 list-none">
               {todayReservations.map((r) => {
                 const badge = RESERVATION_BADGE[r.status] ?? { label: r.status, tone: "slate" as const };
                 return (
-                  <button
-                    key={r.id}
-                    onClick={() => setResvSelectedId(r.id)}
-                    className="flex items-center gap-3.5 py-3 border-t border-slate-100 w-full text-left hover:bg-orange-50/40 transition rounded-lg px-1 -mx-1"
-                  >
-                    <div className="text-sm font-extrabold w-12 shrink-0">{r.visitSlot ?? "—"}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold truncate">{r.customerName}</div>
-                      <div className="text-xs text-caption truncate">{r.purpose ?? "방문 예약"}</div>
-                    </div>
-                    <Badge tone={badge.tone} className="shrink-0">
-                      {badge.label}
-                    </Badge>
-                  </button>
+                  <li key={r.id} className="border-t border-line first:border-t-0">
+                    <button
+                      onClick={() => setResvSelectedId(r.id)}
+                      className="grid grid-cols-[56px_1fr_auto] items-center gap-3 px-4 py-2.5 w-full text-left hover:bg-primary/5"
+                    >
+                      <span className="text-[13px] font-semibold tabular-nums">{r.visitSlot ?? "—"}</span>
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-medium truncate">{r.customerName}</span>
+                        <span className="block text-xs text-caption truncate">{r.purpose ?? "방문 예약"}</span>
+                      </span>
+                      <Badge tone={badge.tone}>{badge.label}</Badge>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </section>
+        </Panel>
 
-        <section className="bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold m-0">오늘의 거래</h2>
-            <Link
-              href="/transactions"
-              className="inline-flex items-center gap-1 text-primary text-sm font-semibold px-2 py-1.5 rounded-lg hover:bg-orange-50"
-            >
-              전체보기
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <div className="bg-surface border border-line rounded-2xl px-4 py-3 flex items-baseline gap-2">
-            <div className="text-xs font-semibold text-caption">오늘 처리</div>
-            <div className="text-2xl font-extrabold">
-              {transactions === null ? (
-                "—"
-              ) : (
-                <>
-                  {activeTx.length}
-                  <span className="text-sm font-semibold">건</span>
-                </>
-              )}
-            </div>
-          </div>
+        <Panel
+          title="오늘의 거래"
+          href="/transactions"
+          meta={transactions === null ? null : <>처리 <b className="tabular-nums">{activeTx.length}</b>건</>}
+        >
           {transactions === null ? (
             <LoadingRows />
           ) : activeTx.length === 0 ? (
-            <EmptyState icon={<PlusIcon className="w-6 h-6" />} title="오늘 거래가 없습니다" desc="현장 매입 등록으로 첫 거래를 시작하세요." />
+            <EmptyState title="오늘 거래가 없습니다" desc="현장 매입 등록으로 첫 거래를 시작하세요." />
           ) : (
-            <div className="flex flex-col">
+            <ul className="m-0 p-0 list-none">
               {activeTx.slice(0, 7).map((t) => (
-                <div key={t.id} className="flex items-center gap-3 py-3 border-t border-slate-100">
-                  <span className={`shrink-0 text-xs font-bold rounded-lg px-2 py-1 border ${TX_BADGE[t.status].cls}`}>
+                <li key={t.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2.5 border-t border-line first:border-t-0">
+                  <span className={`text-xs font-semibold rounded px-2 py-0.5 border ${TX_BADGE[t.status].cls}`}>
                     {TX_BADGE[t.status].label}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold truncate">{t.customerName}</div>
-                    <div className="text-xs text-caption">오늘 {timeLabel(t.createdAt)}</div>
-                  </div>
-                  <div className="shrink-0 text-sm font-extrabold tabular-nums">
-                    {t.finalPrice !== null ? won(t.finalPrice) : "진행중"}
-                  </div>
-                </div>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-medium truncate">{t.customerName}</span>
+                    <span className="block text-xs text-caption">오늘 {timeLabel(t.createdAt)}</span>
+                  </span>
+                  <span className="text-[13px] font-semibold tabular-nums">
+                    {t.finalPrice !== null ? won(t.finalPrice) : "진행 중"}
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </section>
+        </Panel>
 
         {wholesale && (
-          <section className="bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold m-0">최근 도매 주문</h2>
-                <span className="text-[11px] font-bold text-primary bg-orange-50 border border-orange-100 rounded-full px-2 py-0.5">
-                  도매 전용
-                </span>
-              </div>
-              <Link
-                href="/wholesale"
-                className="inline-flex items-center gap-1 text-primary text-sm font-semibold px-2 py-1.5 rounded-lg hover:bg-orange-50"
-              >
-                전체보기
-                <ChevronRightIcon className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+          <Panel title="최근 도매 주문" href="/wholesale" meta={<>도매 전용</>}>
             {orders === null ? (
               <LoadingRows />
             ) : recentOrders.length === 0 ? (
-              <EmptyState icon={<WholesaleIcon className="w-6 h-6" />} title="도매 주문이 없습니다" desc="도매 주문에서 카탈로그를 확인해보세요." />
+              <EmptyState title="도매 주문이 없습니다" desc="본사 주문에서 카탈로그를 확인해 보세요." />
             ) : (
-              <div className="flex flex-col">
-                {recentOrders.map((o) => (
-                  <div key={o.id} className="flex items-center gap-3 py-3 border-t border-slate-100">
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold truncate">
-                        {o.productName} · {o.quantity}점
-                      </div>
-                      <div className="text-xs text-caption">
-                        {new Date(o.createdAt).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })} 주문
-                      </div>
-                    </div>
-                    <Badge tone={ORDER_BADGE[o.status].tone} className="shrink-0">
-                      {ORDER_BADGE[o.status].label}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="text-left text-[12px] text-caption">
+                    <th className="px-4 py-2 font-medium border-b border-line whitespace-nowrap">주문일</th>
+                    <th className="px-2 py-2 font-medium border-b border-line">상품</th>
+                    <th className="px-2 py-2 font-medium border-b border-line text-right whitespace-nowrap">수량</th>
+                    <th className="px-4 py-2 font-medium border-b border-line text-right whitespace-nowrap">상태</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((o) => (
+                    <tr key={o.id} className="border-b border-line last:border-b-0">
+                      <td className="px-4 py-2 tabular-nums whitespace-nowrap text-caption">
+                        {new Date(o.createdAt).toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" })}
+                      </td>
+                      <td className="px-2 py-2 max-w-0 w-full truncate">{o.productName}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{o.quantity}</td>
+                      <td className="px-4 py-2 text-right">
+                        <Badge tone={ORDER_BADGE[o.status].tone}>{ORDER_BADGE[o.status].label}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </section>
+          </Panel>
         )}
 
-        {/* 신상품·잘 팔리는 제품 탭 카드 — 스크롤 없이 보이도록 그리드 빈칸(오늘의 거래 아래)에 배치 */}
+        {/* 신상품·잘 팔리는 제품 — 도매 주문으로 이어지는 바로가기 */}
         {wholesale && <ProductTabsCard newest={newest} popular={popular} />}
       </div>
 
@@ -409,7 +355,7 @@ export default function DashboardPage() {
         <ScrollDialog
           key="purchase"
           label="현장 매입 등록"
-          className="w-full max-w-5xl bg-surface rounded-3xl shadow-2xl p-5 md:p-7 flex flex-col gap-5 relative"
+          className="w-full max-w-5xl bg-surface rounded-md shadow-[0_8px_24px_rgb(17_24_39/0.18)] p-5 md:p-7 flex flex-col gap-5 relative"
         >
               {/* 닫기는 RegistrationForm 헤더의 cancelLabel("닫기") 버튼 하나만 사용 — X 중복 제거 */}
               <RegistrationForm
@@ -466,7 +412,7 @@ export default function DashboardPage() {
       )}
       </AnimatePresence>
       {resvError && resvSelected && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 font-medium shadow-lg">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-red-50 border border-red-200 rounded-md px-4 py-3 text-sm text-red-700 font-medium shadow-lg">
           {resvError}
         </div>
       )}
@@ -488,14 +434,14 @@ export default function DashboardPage() {
         <ScrollDialog
           key="coupon"
           label="쿠폰 적용"
-          className="w-full max-w-3xl bg-surface rounded-3xl shadow-2xl p-6 md:p-9 flex flex-col gap-6 relative"
+          className="w-full max-w-3xl bg-surface rounded-md shadow-[0_8px_24px_rgb(17_24_39/0.18)] p-6 md:p-9 flex flex-col gap-6 relative"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold m-0">쿠폰 적용</h2>
+            <h2 className="text-lg font-bold m-0">쿠폰 적용</h2>
             <button
               aria-label="닫기"
               onClick={() => setCouponOpen(false)}
-              className="w-10 h-10 rounded-xl bg-white border border-line hover:bg-slate-100 grid place-items-center text-body"
+              className="w-10 h-10 rounded-md bg-white border border-line hover:bg-slate-100 grid place-items-center text-body"
             >
               <XIcon className="w-[18px] h-[18px]" />
             </button>
@@ -505,6 +451,43 @@ export default function DashboardPage() {
       )}
       </AnimatePresence>
     </>
+  );
+}
+
+/**
+ * 앱 현황의 한 칸: 머리줄(제목·숫자·전체보기)과 줄 목록. 둥근 카드 대신 칸 선으로 나눈 판.
+ * @param title 칸 제목
+ * @param href 전체보기 주소
+ * @param meta 머리줄 오른쪽 숫자(불러오기 전 null)
+ * @param children 줄 목록
+ * @returns 칸
+ */
+function Panel({
+  title,
+  href,
+  meta,
+  children,
+}: {
+  title: string;
+  href: string;
+  meta: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-white border border-line rounded-md flex flex-col min-w-0">
+      <div className="h-11 px-4 flex items-center gap-3 border-b border-line bg-surface rounded-t-md">
+        <h2 className="text-[14px] font-semibold m-0">{title}</h2>
+        {meta ? <span className="text-[12px] text-caption">{meta}</span> : null}
+        <Link
+          href={href}
+          className="ml-auto inline-flex items-center gap-0.5 text-primary text-[12px] font-medium px-2 py-1 rounded hover:bg-primary/5"
+        >
+          전체보기
+          <ChevronRightIcon className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+      <div className="flex-1">{children}</div>
+    </section>
   );
 }
 
@@ -518,9 +501,6 @@ function ProductTabsCard({
 }) {
   const [tab, setTab] = useState<"newest" | "popular">("newest");
   const railRef = useRef<HTMLDivElement | null>(null);
-  // 끝단 도달 시 해당 방향 화살표 숨김 — scroll 이벤트와 마운트/탭 전환 시점에 측정.
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(false);
   const products = tab === "newest" ? newest : popular;
   const showOrderCount = tab === "popular";
   const emptyDesc =
@@ -528,43 +508,32 @@ function ProductTabsCard({
       ? "새로 등록된 상품이 없습니다."
       : "발주 데이터가 쌓이면 인기 상품이 표시됩니다.";
 
-  function updateArrows(el: HTMLDivElement | null) {
-    if (!el) return;
-    setCanLeft(el.scrollLeft > 4);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }
-
-  /** 탭 전환 시 레일을 처음으로 되돌리고 화살표를 재측정. ref 콜백이 마운트 측정을 담당. */
+  /** 탭 전환 시 레일을 처음으로 되돌린다. */
   function handleTabChange(next: "newest" | "popular") {
     setTab(next);
-    const el = railRef.current;
-    if (el) {
-      el.scrollTo({ left: 0 });
-      updateArrows(el);
-    }
-  }
-
-  /** 좌우 화살표 버튼 — 카드 2장 폭만큼 부드럽게 이동 */
-  function scrollRail(dir: 1 | -1) {
-    railRef.current?.scrollBy({ left: dir * 324, behavior: "smooth" });
+    railRef.current?.scrollTo({ left: 0 });
   }
 
   return (
-    <section className="bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex bg-surface border border-line rounded-xl p-0.5 gap-0.5">
+    <section className="bg-white border border-line rounded-md flex flex-col min-w-0">
+      <div className="h-11 px-3 flex items-center justify-between gap-3 border-b border-line bg-surface rounded-t-md">
+        <div className="flex bg-white border border-line rounded-md p-0.5 gap-0.5" role="tablist" aria-label="상품 고르기">
           <button
             onClick={() => handleTabChange("newest")}
-            className={`h-9 px-3.5 rounded-[10px] text-sm transition ${
-              tab === "newest" ? "bg-white shadow-sm font-bold" : "text-caption font-semibold hover:text-body"
+            role="tab"
+            aria-selected={tab === "newest"}
+            className={`h-7 px-3 rounded text-[12px] transition ${
+              tab === "newest" ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-body"
             }`}
           >
             신상품
           </button>
           <button
             onClick={() => handleTabChange("popular")}
-            className={`h-9 px-3.5 rounded-[10px] text-sm transition ${
-              tab === "popular" ? "bg-white shadow-sm font-bold" : "text-caption font-semibold hover:text-body"
+            role="tab"
+            aria-selected={tab === "popular"}
+            className={`h-7 px-3 rounded text-[12px] transition ${
+              tab === "popular" ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-body"
             }`}
           >
             잘 팔리는 제품
@@ -572,7 +541,7 @@ function ProductTabsCard({
         </div>
         <Link
           href="/wholesale"
-          className="inline-flex items-center gap-1 text-primary text-sm font-semibold px-2 py-1.5 rounded-lg hover:bg-orange-50 shrink-0"
+          className="inline-flex items-center gap-0.5 text-primary text-[12px] font-medium px-2 py-1 rounded hover:bg-primary/5 shrink-0"
         >
           전체보기
           <ChevronRightIcon className="w-3.5 h-3.5" />
@@ -581,16 +550,12 @@ function ProductTabsCard({
       {products === null ? (
         <LoadingRows />
       ) : products.length === 0 ? (
-        <EmptyState icon={<WholesaleIcon className="w-6 h-6" />} title="상품이 없습니다" desc={emptyDesc} />
+        <EmptyState title="상품이 없습니다" desc={emptyDesc} />
       ) : (
-        <div className="relative">
+        <div className="relative p-4">
           <div
-            ref={(node) => {
-              railRef.current = node;
-              updateArrows(node);
-            }}
-            onScroll={(e) => updateArrows(e.currentTarget)}
-            className="no-scrollbar flex gap-3.5 overflow-x-auto pb-1 -mx-1 px-1"
+            ref={railRef}
+            className="flex gap-3 overflow-x-auto pb-2"
           >
           {products.map((p) => (
             <Link
@@ -598,7 +563,7 @@ function ProductTabsCard({
               href="/wholesale"
               className="w-[148px] shrink-0 flex flex-col gap-2 group"
             >
-              <div className="relative w-full aspect-[4/3] rounded-2xl bg-amber-100/60 grid place-items-center text-amber-600/50 overflow-hidden border border-line">
+              <div className="relative w-full aspect-[4/3] rounded-md bg-surface grid place-items-center text-caption overflow-hidden border border-line">
                 {p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 외부(R2) 이미지, 크기 미고정
                   <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
@@ -606,7 +571,7 @@ function ProductTabsCard({
                   <WholesaleIcon className="w-8 h-8" />
                 )}
                 {showOrderCount && (p.orderCount ?? 0) > 0 ? (
-                  <span className="absolute top-2 right-2 text-[11px] font-bold text-white bg-primary/90 rounded-lg px-2 py-0.5">
+                  <span className="absolute top-2 right-2 text-[11px] font-semibold text-white bg-primary rounded px-1.5 py-0.5">
                     발주 {p.orderCount}
                   </span>
                 ) : null}
@@ -618,7 +583,7 @@ function ProductTabsCard({
                     가격 산출 불가
                   </span>
                 ) : (
-                  <span className="text-sm font-extrabold tabular-nums">{won(p.unitPrice)}</span>
+                  <span className="text-sm font-bold tabular-nums">{won(p.unitPrice)}</span>
                 )}
                 <span className="text-[11px] font-semibold text-caption">
                   {p.stock > 0 ? `재고 ${p.stock}` : "발주 가능"}
@@ -629,57 +594,36 @@ function ProductTabsCard({
           {/* 레일 끝 — 더 보러가기 카드 */}
           <Link
             href="/wholesale"
-            className="w-[148px] shrink-0 aspect-[4/3] self-start rounded-2xl border border-line bg-surface hover:border-primary-light flex flex-col items-center justify-center gap-2 group"
+            className="w-[148px] shrink-0 aspect-[4/3] self-start rounded-md border border-line bg-surface hover:border-primary-light flex flex-col items-center justify-center gap-2 group"
           >
-            <span className="w-9 h-9 rounded-full bg-orange-50 grid place-items-center text-primary">
+            <span className="w-9 h-9 rounded-full bg-primary/5 grid place-items-center text-primary">
               <ChevronRightIcon className="w-4 h-4" />
             </span>
             <span className="text-xs font-bold text-body group-hover:text-primary">더 보러가기</span>
           </Link>
           </div>
 
-          {/* 좌우 이동 화살표 — 스크롤바 대신 사용, 끝단에서는 해당 방향 숨김 */}
-          {canLeft && (
-            <button
-              aria-label="이전 상품"
-              onClick={() => scrollRail(-1)}
-              className="absolute -left-2 top-[34%] w-9 h-9 rounded-full bg-white border border-line shadow-md grid place-items-center text-body hover:text-primary hover:border-primary-light"
-            >
-              <ChevronRightIcon className="w-4 h-4 rotate-180" />
-            </button>
-          )}
-          {canRight && (
-            <button
-              aria-label="다음 상품"
-              onClick={() => scrollRail(1)}
-              className="absolute -right-2 top-[34%] w-9 h-9 rounded-full bg-white border border-line shadow-md grid place-items-center text-body hover:text-primary hover:border-primary-light"
-            >
-              <ChevronRightIcon className="w-4 h-4" />
-            </button>
-          )}
         </div>
       )}
     </section>
   );
 }
 
-/** 로딩 스켈레톤 — 카드 형태 유지용 3행. */
+/** 로딩 자리 — 줄 3개. */
 function LoadingRows() {
   return (
-    <div className="flex flex-col gap-3 py-2">
+    <div className="flex flex-col gap-2 p-4" aria-busy="true" aria-label="불러오는 중">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+        <div key={i} className="h-9 rounded bg-slate-100 animate-pulse" />
       ))}
     </div>
   );
 }
 
-function EmptyState({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+function EmptyState({ title, desc }: { title: string; desc: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 text-center py-4">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">{icon}</div>
-      <div className="text-sm font-bold">{title}</div>
-      <p className="text-xs text-caption leading-relaxed m-0">{desc}</p>
-    </div>
+    <p className="m-0 px-4 py-5 text-[13px] text-caption">
+      <span className="text-body font-medium">{title}</span> · {desc}
+    </p>
   );
 }

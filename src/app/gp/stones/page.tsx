@@ -92,7 +92,7 @@ export default function GpStonesPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">스톤 관리</h1>
+          <h1 className="text-xl font-bold tracking-tight">스톤 관리</h1>
           <span className="text-caption text-[12px]">
             {rows === null ? "불러오는 중…" : `${filtered.length.toLocaleString()}건`}
           </span>
@@ -107,7 +107,7 @@ export default function GpStonesPage() {
             <button
               type="button"
               onClick={() => setEditing({ id: null, name: "", memo: "", isActive: true })}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               스톤 등록
             </button>
@@ -165,7 +165,7 @@ export default function GpStonesPage() {
                     {s.productCount > 0 ? (
                       <Link
                         href={`/gp/catalog?stone=${s.id}`}
-                        className="font-bold text-red-600 tabular-nums hover:underline"
+                        className="font-semibold text-primary tabular-nums hover:underline"
                         title="이 스톤을 쓰는 모델 보기"
                       >
                         {s.productCount}
@@ -218,7 +218,7 @@ export default function GpStonesPage() {
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-2">
+            <h2 className="font-bold text-[14px] mb-2">
               {editing.id ? "스톤 수정" : "스톤 등록"}
             </h2>
             <div className="flex flex-col gap-2">

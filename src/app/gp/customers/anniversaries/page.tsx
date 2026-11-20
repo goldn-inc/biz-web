@@ -16,7 +16,7 @@ const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 const KIND_CLASS: Record<GpAnniversaryKind, string> = {
   BIRTHDAY: "bg-amber-50 text-amber-800",
-  SPOUSE_BIRTHDAY: "bg-orange-50 text-orange-800",
+  SPOUSE_BIRTHDAY: "bg-primary/5 text-primary",
   WEDDING: "bg-pink-50 text-pink-800",
 };
 
@@ -85,7 +85,7 @@ export default function GpAnniversariesPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-[15px] font-extrabold">기념일</h1>
+          <h1 className="text-xl font-bold tracking-tight">기념일</h1>
           <button type="button" aria-label="이전 달" onClick={() => setMonth((m) => shiftMonth(m, -1))} className="h-8 px-2 rounded-md border border-line hover:bg-surface">
             ◀
           </button>
@@ -112,7 +112,7 @@ export default function GpAnniversariesPage() {
                 {GP_ANNIVERSARY_KIND_LABEL[k]}
               </span>
             ))}
-            <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">예약</span>
+            <span className="px-1.5 py-0.5 rounded bg-primary/5 text-primary">예약</span>
             <Link href="/gp/customers/appointments" className="text-primary hover:underline">
               예약관리 →
             </Link>
@@ -164,7 +164,7 @@ export default function GpAnniversariesPage() {
                           <li
                             key={a.id}
                             className={`px-1 rounded text-[11px] truncate ${
-                              a.status === "CANCELED" ? "bg-slate-100 text-slate-500 line-through" : "bg-blue-50 text-blue-700"
+                              a.status === "CANCELED" ? "bg-slate-100 text-slate-500 line-through" : "bg-primary/5 text-primary"
                             }`}
                             title={`${kstYmdHm(a.scheduledAt)} ${a.customerName ?? ""} — ${GP_APPOINTMENT_STATUS_LABEL[a.status]}`}
                           >

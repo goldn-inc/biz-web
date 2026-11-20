@@ -192,8 +192,8 @@ export function CouponApplyWidget({
 
   return (
     <>
-      <section className="bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-3.5">
-        <h2 className="text-base font-extrabold m-0">쿠폰 조회</h2>
+      <section className="bg-white border border-line rounded-md p-5 md:p-6 flex flex-col gap-3.5">
+        <h2 className="text-base font-bold m-0">쿠폰 조회</h2>
         <form
           className="flex gap-2.5"
           onSubmit={(e) => {
@@ -206,11 +206,11 @@ export function CouponApplyWidget({
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="쿠폰 코드 입력 (예: GS-XXXX-XXXX)"
-            className="flex-1 min-w-0 h-[52px] px-4 rounded-2xl border border-line bg-white text-sm outline-none focus:border-primary tracking-wider"
+            className="flex-1 min-w-0 h-[52px] px-4 rounded-md border border-line bg-white text-sm outline-none focus:border-primary tracking-wider"
           />
           <button
             type="submit"
-            className="shrink-0 h-[52px] px-6 rounded-2xl bg-ink hover:bg-body text-white text-sm font-bold disabled:opacity-50"
+            className="shrink-0 h-[52px] px-6 rounded-md bg-ink hover:bg-body text-white text-sm font-bold disabled:opacity-50"
             disabled={view === "loading" || code.trim().length === 0}
           >
             조회
@@ -221,16 +221,16 @@ export function CouponApplyWidget({
           <span className="text-xs font-semibold text-caption">또는</span>
           <span className="flex-1 h-px bg-line" />
         </div>
-        <div className="h-[52px] rounded-2xl border-2 border-dashed border-slate-300 bg-surface text-caption text-sm font-semibold inline-flex items-center justify-center gap-2.5">
+        <div className="h-[52px] rounded-md border-2 border-dashed border-slate-300 bg-surface text-caption text-sm font-semibold inline-flex items-center justify-center gap-2.5">
           <QrIcon className="w-5 h-5" />
           QR 스캔은 준비 중 — 코드를 직접 입력해주세요
         </div>
       </section>
 
       {view === "loading" && (
-        <div className="w-full max-w-xl bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-3">
-          <div className="h-[52px] rounded-2xl bg-slate-100 animate-pulse" />
-          <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+        <div className="w-full max-w-xl bg-white border border-line rounded-md p-5 flex flex-col gap-3">
+          <div className="h-[52px] rounded-md bg-slate-100 animate-pulse" />
+          <div className="h-24 rounded-md bg-slate-100 animate-pulse" />
         </div>
       )}
 
@@ -253,8 +253,8 @@ export function CouponApplyWidget({
       )}
 
       {view === "result" && lookupError && (
-        <div className="w-full max-w-xl bg-white border-2 border-red-100 rounded-3xl shadow-sm p-5 flex flex-col items-start gap-2">
-          <p className="text-sm font-extrabold text-red-600">쿠폰을 조회하지 못했습니다</p>
+        <div className="w-full max-w-xl bg-white border-2 border-red-100 rounded-md p-5 flex flex-col items-start gap-2">
+          <p className="text-sm font-bold text-red-600">쿠폰을 조회하지 못했습니다</p>
           <p className="text-xs text-caption">{lookupError}</p>
           <button
             type="button"
@@ -304,39 +304,39 @@ function ValidCard({
   applyError: string | null;
 }) {
   return (
-    <div className="max-w-xl bg-white border-2 border-orange-100 rounded-3xl shadow-lg shadow-primary/5 overflow-hidden">
-      <div className="flex items-center gap-2.5 bg-orange-50 px-5 py-3 border-b border-dashed border-orange-300">
+    <div className="max-w-xl bg-white border-2 border-primary/15 rounded-md shadow-lg shadow-primary/5 overflow-hidden">
+      <div className="flex items-center gap-2.5 bg-primary/5 px-5 py-3 border-b border-dashed border-primary/30">
         <CheckCircleIcon className="w-[18px] h-[18px] text-primary" />
-        <span className="text-sm font-extrabold text-primary">유효한 쿠폰입니다</span>
-        <span className="ml-auto text-xs text-orange-900/60 tabular-nums">{coupon.code}</span>
+        <span className="text-sm font-bold text-primary">유효한 쿠폰입니다</span>
+        <span className="ml-auto text-xs text-primary/60 tabular-nums">{coupon.code}</span>
       </div>
       <div className="p-5 flex flex-col gap-4">
         <div className="flex gap-4 items-center flex-wrap">
-          <div className="w-14 h-14 rounded-2xl bg-primary grid place-items-center text-white shrink-0 shadow-lg shadow-primary/30">
+          <div className="w-14 h-14 rounded-md bg-primary grid place-items-center text-white shrink-0 shadow-lg shadow-primary/30">
             <CouponTagIcon className="w-6 h-6" />
           </div>
           <div className="flex-1 min-w-44">
-            <div className="text-base font-extrabold">{coupon.name}</div>
+            <div className="text-base font-bold">{coupon.name}</div>
             <div className="text-xs text-caption">
               발급 고객 {coupon.issuedCustomerName ?? "-"} · {coupon.issuedCustomerPhone ?? "-"}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-xl font-extrabold text-primary">
+            <div className="text-xl font-bold text-primary">
               {couponDiscountLabel(coupon)}
             </div>
             <div className="text-xs text-caption">{couponConditionLabel(coupon)}</div>
           </div>
         </div>
-        <div className="text-xs text-caption leading-relaxed bg-surface border border-line rounded-xl px-3.5 py-2.5">
+        <div className="text-xs text-caption leading-relaxed bg-surface border border-line rounded-md px-3.5 py-2.5">
           고객 혜택 가산 방식입니다 — 거래 완료 시 최종 지급액 = 매입 금액 + 쿠폰 혜택.
           {coupon.minTransactionKrw != null &&
             ` 최소 거래금액 ${krwLabel(coupon.minTransactionKrw)} 조건은 완료 시점에 검증됩니다.`}
         </div>
         <div className="flex flex-col gap-2">
-          <div className="text-xs font-extrabold text-body">적용할 거래 선택 (진행중 · 최근 7일)</div>
+          <div className="text-xs font-bold text-body">적용할 거래 선택 (진행중 · 최근 7일)</div>
           {transactionsError ? (
-            <div className="flex flex-col items-start gap-2 bg-surface border border-line rounded-2xl px-4 py-3.5">
+            <div className="flex flex-col items-start gap-2 bg-surface border border-line rounded-md px-4 py-3.5">
               <span className="text-sm font-semibold text-red-600">
                 진행중 거래 목록을 불러오지 못했습니다.
               </span>
@@ -349,9 +349,9 @@ function ValidCard({
               </button>
             </div>
           ) : transactions === null ? (
-            <div className="h-16 rounded-2xl bg-slate-100 animate-pulse" />
+            <div className="h-16 rounded-md bg-slate-100 animate-pulse" />
           ) : transactions.length === 0 ? (
-            <div className="text-sm text-caption bg-surface border border-line rounded-2xl px-4 py-3.5 leading-relaxed">
+            <div className="text-sm text-caption bg-surface border border-line rounded-md px-4 py-3.5 leading-relaxed">
               진행중인 거래가 없습니다. 거래 처리 화면에서 거래를 먼저 접수해주세요.
             </div>
           ) : (
@@ -361,8 +361,8 @@ function ValidCard({
               return (
                 <label
                   key={tx.id}
-                  className={`flex items-center gap-3 border-2 rounded-2xl px-4 py-3 cursor-pointer ${
-                    selected ? "border-primary bg-orange-50" : "border-line bg-white hover:border-slate-300"
+                  className={`flex items-center gap-3 border-2 rounded-md px-4 py-3 cursor-pointer ${
+                    selected ? "border-primary bg-primary/5" : "border-line bg-white hover:border-slate-300"
                   }`}
                 >
                   <input
@@ -382,7 +382,7 @@ function ValidCard({
                     </div>
                   </div>
                   {issuedMatch && (
-                    <span className="text-[11px] font-bold text-primary bg-white border border-orange-100 rounded-full px-2.5 py-0.5 shrink-0">
+                    <span className="text-[11px] font-bold text-primary bg-white border border-primary/15 rounded-full px-2.5 py-0.5 shrink-0">
                       발급 고객 일치
                     </span>
                   )}
@@ -392,7 +392,7 @@ function ValidCard({
           )}
         </div>
         {applyError && (
-          <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+          <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-4 py-3">
             {applyError}
           </div>
         )}
@@ -400,7 +400,7 @@ function ValidCard({
           type="button"
           onClick={onApply}
           disabled={applying || !selectedTxId}
-          className="h-14 rounded-2xl bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 disabled:opacity-50"
+          className="h-14 rounded-md bg-primary hover:bg-primary-light text-white text-base font-bold shadow-lg shadow-primary/25 disabled:opacity-50"
         >
           {applying ? "적용 중..." : "거래에 적용"}
         </button>
@@ -417,26 +417,26 @@ function UsedCard({
   usedInfo: { usedAt: string; storeName: string | null; sellRequestId: string | null } | null;
 }) {
   return (
-    <div className="max-w-xl bg-white border-2 border-red-200 rounded-3xl overflow-hidden">
+    <div className="max-w-xl bg-white border-2 border-red-200 rounded-md overflow-hidden">
       <div className="flex items-center gap-2.5 bg-red-50 px-5 py-3 border-b border-dashed border-red-300">
         <XCircleIcon className="w-[18px] h-[18px] text-red-600" />
-        <span className="text-sm font-extrabold text-red-600">이미 사용된 쿠폰입니다</span>
+        <span className="text-sm font-bold text-red-600">이미 사용된 쿠폰입니다</span>
         <span className="ml-auto text-xs text-red-700 tabular-nums">{coupon.code}</span>
       </div>
       <div className="p-5 flex flex-col gap-3.5">
         <div className="flex gap-4 items-center flex-wrap opacity-75">
-          <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-line grid place-items-center text-caption shrink-0">
+          <div className="w-14 h-14 rounded-md bg-slate-100 border border-line grid place-items-center text-caption shrink-0">
             <CouponTagIcon className="w-6 h-6" />
           </div>
           <div className="flex-1 min-w-44">
-            <div className="text-base font-extrabold line-through text-caption">{coupon.name}</div>
+            <div className="text-base font-bold line-through text-caption">{coupon.name}</div>
             <div className="text-xs text-caption">
               발급 고객 {coupon.issuedCustomerName ?? "-"} · {coupon.issuedCustomerPhone ?? "-"}
             </div>
           </div>
         </div>
         {usedInfo && (
-          <div className="bg-surface border border-line rounded-2xl px-4 py-3.5 flex flex-col gap-2">
+          <div className="bg-surface border border-line rounded-md px-4 py-3.5 flex flex-col gap-2">
             <div className="flex justify-between">
               <span className="text-xs text-caption">사용 일시</span>
               <span className="text-sm font-bold">
@@ -476,10 +476,10 @@ function FailureCard({
 }) {
   const label = COUPON_REASON_LABELS[reason] ?? fallbackMessage ?? "적용할 수 없는 쿠폰입니다";
   return (
-    <div className="max-w-xl bg-white border-2 border-amber-200 rounded-3xl overflow-hidden">
+    <div className="max-w-xl bg-white border-2 border-amber-200 rounded-md overflow-hidden">
       <div className="flex items-center gap-2.5 bg-amber-50 px-5 py-3 border-b border-dashed border-amber-300">
         <AlertTriangleIcon className="w-[18px] h-[18px] text-amber-700" />
-        <span className="text-sm font-extrabold text-amber-700">적용할 수 없는 쿠폰입니다</span>
+        <span className="text-sm font-bold text-amber-700">적용할 수 없는 쿠폰입니다</span>
         <span className="ml-auto text-xs text-amber-800 tabular-nums">
           {code.trim().toUpperCase()}
         </span>
@@ -487,11 +487,11 @@ function FailureCard({
       <div className="p-5 flex flex-col gap-3.5">
         {coupon && (
           <div className="flex gap-4 items-center flex-wrap opacity-75">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-line grid place-items-center text-caption shrink-0">
+            <div className="w-14 h-14 rounded-md bg-slate-100 border border-line grid place-items-center text-caption shrink-0">
               <CouponTagIcon className="w-6 h-6" />
             </div>
             <div className="flex-1 min-w-44">
-              <div className="text-base font-extrabold text-caption">{coupon.name}</div>
+              <div className="text-base font-bold text-caption">{coupon.name}</div>
               <div className="text-xs text-caption">
                 {couponDiscountLabel(coupon)} · {couponConditionLabel(coupon)} · 발급 고객{" "}
                 {coupon.issuedCustomerName ?? "-"}
@@ -499,9 +499,9 @@ function FailureCard({
             </div>
           </div>
         )}
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3.5 flex flex-col gap-2">
+        <div className="bg-amber-50 border border-amber-200 rounded-md px-4 py-3.5 flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-extrabold text-white bg-amber-700 rounded-full px-2.5 py-0.5">
+            <span className="text-[11px] font-bold text-white bg-amber-700 rounded-full px-2.5 py-0.5">
               사유
             </span>
             <span className="text-sm font-bold text-amber-800">{label}</span>
@@ -518,22 +518,22 @@ function FailureCard({
 function AppliedCard({ receipt, onReset }: { receipt: AppliedReceipt; onReset: () => void }) {
   return (
     <div className="w-full grid place-items-center">
-      <div className="w-full max-w-lg bg-white border border-line rounded-3xl shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
+      <div className="w-full max-w-lg bg-white border border-line rounded-md shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
         <div className="w-[72px] h-[72px] rounded-full bg-green-50 border-2 border-green-200 grid place-items-center">
           <CheckIcon className="w-8 h-8 text-green-600" />
         </div>
         <div>
-          <h2 className="text-2xl font-extrabold m-0">쿠폰이 적용되었습니다</h2>
+          <h2 className="text-2xl font-bold m-0">쿠폰이 적용되었습니다</h2>
           <div className="text-sm text-caption mt-2">{kstDateLabel()} KST</div>
         </div>
-        <div className="w-full bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-2.5 text-left">
+        <div className="w-full bg-surface border border-line rounded-md p-[18px] flex flex-col gap-2.5 text-left">
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">쿠폰</span>
             <span className="text-sm font-bold">{receipt.couponName}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">혜택</span>
-            <span className="text-sm font-extrabold text-primary">{receipt.discountLabel}</span>
+            <span className="text-sm font-bold text-primary">{receipt.discountLabel}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">적용 거래</span>
@@ -547,14 +547,14 @@ function AppliedCard({ receipt, onReset }: { receipt: AppliedReceipt; onReset: (
         <div className="w-full flex flex-col gap-2.5">
           <Link
             href="/transactions"
-            className="h-[52px] rounded-2xl bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/25 grid place-items-center"
+            className="h-[52px] rounded-md bg-primary hover:bg-primary-light text-white text-sm font-bold shadow-lg shadow-primary/25 grid place-items-center"
           >
             거래 처리 화면으로 이동
           </Link>
           <button
             type="button"
             onClick={onReset}
-            className="h-12 rounded-2xl bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
+            className="h-12 rounded-md bg-white border border-line hover:bg-slate-100 text-body text-sm font-semibold"
           >
             다른 쿠폰 조회
           </button>

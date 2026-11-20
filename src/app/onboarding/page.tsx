@@ -4,7 +4,6 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, type PanInfo } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/reduced-motion";
-import { FloatingBackdrop } from "@/components/FloatingBackdrop";
 import { DUR, EASE, SPRING } from "@/lib/motion";
 import {
   ReservationVignette,
@@ -97,11 +96,10 @@ export default function OnboardingPage() {
       id="onboarding"
       className="relative isolate min-h-screen flex flex-col select-none overflow-hidden"
     >
-      <FloatingBackdrop />
 
       <header className="flex items-center justify-between px-5 py-4 md:px-9 md:py-6">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-primary grid place-items-center text-white text-sm font-extrabold">
+          <div className="w-7 h-7 rounded-lg bg-primary grid place-items-center text-white text-sm font-bold">
             金
           </div>
           <div className="text-base font-bold tracking-tight">
@@ -110,7 +108,7 @@ export default function OnboardingPage() {
         </div>
         <button
           onClick={goLogin}
-          className="text-sm font-semibold text-caption hover:text-body hover:bg-slate-100 px-3 py-2.5 rounded-xl"
+          className="text-sm font-semibold text-caption hover:text-body hover:bg-slate-100 px-3 py-2.5 rounded-md"
           style={{ visibility: isLast ? "hidden" : "visible" }}
         >
           건너뛰기
@@ -148,7 +146,7 @@ export default function OnboardingPage() {
               </motion.div>
               <motion.h2
                 variants={RISE}
-                className="text-2xl md:text-4xl font-extrabold tracking-tight leading-snug m-0"
+                className="text-2xl md:text-4xl font-bold tracking-tight leading-snug m-0"
               >
                 {slide.title}
               </motion.h2>
@@ -190,7 +188,7 @@ export default function OnboardingPage() {
             <button key={slide.title} aria-label={`${k + 1}번 슬라이드`} onClick={() => go(k)} className="py-2 px-0.5">
               <motion.span
                 className="block h-2 rounded-full bg-line"
-                animate={{ width: k === index ? 24 : 8, backgroundColor: k === index ? "#ea580c" : "#e2e8f0" }}
+                animate={{ width: k === index ? 24 : 8, backgroundColor: k === index ? "#2257d6" : "#e2e8f0" }}
                 transition={{ duration: DUR.enter, ease: EASE.out }}
               />
             </button>
@@ -201,9 +199,9 @@ export default function OnboardingPage() {
         <motion.button
           onClick={() => (isLast ? goLogin() : go(index + 1))}
           whileTap={{ scale: 0.97 }}
-          animate={{ backgroundColor: isLast ? "#ea580c" : "#111111" }}
+          animate={{ backgroundColor: "#2257d6" }}
           transition={{ duration: DUR.enter, ease: EASE.out }}
-          className="h-14 w-full max-w-sm rounded-2xl text-white text-base font-bold shadow-lg shadow-primary/20"
+          className="h-14 w-full max-w-sm rounded-md text-white text-base font-bold"
         >
           {isLast ? "로그인하기" : "다음"}
         </motion.button>

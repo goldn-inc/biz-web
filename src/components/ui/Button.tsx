@@ -11,9 +11,9 @@ type ButtonProps = HTMLMotionProps<"button"> & {
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary hover:bg-primary-light text-white shadow-lg shadow-primary/20 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none",
+    "bg-primary hover:bg-primary-light text-white disabled:bg-slate-200 disabled:text-slate-500",
   secondary:
-    "bg-white border border-line hover:border-primary-light hover:text-primary text-body disabled:text-slate-300 disabled:hover:border-line disabled:hover:text-slate-300",
+    "bg-white border border-line hover:bg-surface text-body disabled:text-slate-400 disabled:hover:bg-white",
 };
 
 /**
@@ -25,9 +25,8 @@ export function Button({ variant = "primary", className = "", disabled, ...props
   return (
     <motion.button
       disabled={disabled}
-      whileHover={disabled ? undefined : FEEDBACK.hover}
       whileTap={disabled ? undefined : FEEDBACK.tap}
-      className={`h-12 px-5 rounded-2xl text-sm font-bold transition-colors disabled:cursor-not-allowed ${VARIANT_CLASS[variant]} ${className}`}
+      className={`h-9 px-4 rounded-md text-[13px] font-semibold transition-colors disabled:cursor-not-allowed ${VARIANT_CLASS[variant]} ${className}`}
       {...props}
     />
   );

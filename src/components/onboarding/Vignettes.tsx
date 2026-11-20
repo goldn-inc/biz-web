@@ -27,7 +27,7 @@ const LOOP_MS = 3400;
 
 const INK = "#111111";
 const CAPTION = "#767676";
-const PRIMARY = "#ea580c";
+const PRIMARY = "#2257d6";
 const PRIMARY_SOFT = "#ffedd5";
 const OFF = "#e8e8e8";
 const OFF_TEXT = "#cccccc";
@@ -90,12 +90,12 @@ export function ReservationVignette({ active }: { active: boolean }) {
         <div className="text-xs font-bold" style={{ color: CAPTION }}>
           오늘 14:30 · 방문 예약
         </div>
-        <div className="mt-1 text-[22px] font-extrabold" style={{ color: INK }}>
+        <div className="mt-1 text-[22px] font-bold" style={{ color: INK }}>
           김도현 고객
         </div>
         <motion.div
           style={{ scale: btnScale }}
-          className="mt-2.5 h-[38px] rounded-xl bg-primary grid place-items-center text-white text-[13.5px] font-extrabold"
+          className="mt-2.5 h-[38px] rounded-xl bg-primary grid place-items-center text-white text-[13.5px] font-bold"
         >
           예약 확정
         </motion.div>
@@ -110,7 +110,7 @@ export function ReservationVignette({ active }: { active: boolean }) {
         className="absolute left-6 right-6 bottom-0 rounded-t-3xl bg-white p-4 pointer-events-none shadow-lg"
       >
         <div className="mx-auto mb-2.5 h-1 w-8 rounded-full bg-line" />
-        <div className="text-sm font-extrabold" style={{ color: INK }}>
+        <div className="text-sm font-bold" style={{ color: INK }}>
           오늘 예약 5건
         </div>
         <div className="mt-0.5 text-xs" style={{ color: CAPTION }}>
@@ -166,7 +166,7 @@ function IconDot({
       style={{ backgroundColor, y }}
       className="w-[68px] h-[68px] rounded-full grid place-items-center"
     >
-      <motion.span style={{ color }} className="text-[16.5px] font-extrabold">
+      <motion.span style={{ color }} className="text-[16.5px] font-bold">
         {label}
       </motion.span>
     </motion.div>
@@ -188,7 +188,7 @@ export function TimelineVignette({ active }: { active: boolean }) {
     <Frame>
       <div className="flex flex-col items-center">
         <div className="w-[264px] rounded-2xl bg-white shadow-sm px-4 py-[18px]">
-          <div className="mb-4 text-[12.5px] font-extrabold" style={{ color: CAPTION }}>
+          <div className="mb-4 text-[12.5px] font-bold" style={{ color: CAPTION }}>
             발주 진행 상황
           </div>
           <div className="flex items-center">
@@ -285,7 +285,7 @@ function TimelineMessage({
           <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
         </svg>
       </div>
-      <div className="text-[12.5px] font-extrabold" style={{ color: INK }}>
+      <div className="text-[12.5px] font-bold" style={{ color: INK }}>
         {text}
       </div>
     </motion.div>

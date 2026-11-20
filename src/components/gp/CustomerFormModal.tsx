@@ -255,13 +255,13 @@ export function CustomerFormModal({ token, customer, staff, referrers, onClose, 
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-extrabold text-[14px]">{isNew ? "고객 등록" : "고객 수정"}</h2>
+          <h2 className="font-bold text-[14px]">{isNew ? "고객 등록" : "고객 수정"}</h2>
           <button type="button" aria-label="닫기" onClick={onClose} className="text-caption hover:text-ink px-1">
             ✕
           </button>
         </div>
 
-        <div className="text-[12px] font-extrabold mb-1">관리</div>
+        <div className="text-[12px] font-bold mb-1">관리</div>
         <div className="grid grid-cols-4 gap-x-3 gap-y-2 mb-3">
           <label className="block">
             <div className={label}>등록일</div>
@@ -328,7 +328,7 @@ export function CustomerFormModal({ token, customer, staff, referrers, onClose, 
 
         <div className="grid grid-cols-2 gap-x-4">
           <div>
-            <div className="text-[12px] font-extrabold mb-1">계약자</div>
+            <div className="text-[12px] font-bold mb-1">계약자</div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               <label className="block">
                 <div className={label}>이름 *</div>
@@ -361,7 +361,7 @@ export function CustomerFormModal({ token, customer, staff, referrers, onClose, 
             </div>
           </div>
           <div>
-            <div className="text-[12px] font-extrabold mb-1">
+            <div className="text-[12px] font-bold mb-1">
               배우자 <span className="font-normal text-caption">(선택)</span>
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">

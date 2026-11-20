@@ -220,7 +220,7 @@ export default function CatalogPage() {
     <>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">카탈로그 신청</h1>
+          <h1 className="text-xl font-bold tracking-tight m-0">카탈로그 신청</h1>
           <div className="text-sm text-caption mt-1.5">
             매장 취급 상품·서비스를 신청하면 관리자 승인 후 노출됩니다
           </div>
@@ -248,7 +248,7 @@ export default function CatalogPage() {
       </div>
 
       {loadError ? (
-        <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex gap-2 items-center text-sm text-red-700">
+        <div className="bg-red-50 border border-red-200 rounded-md px-4 py-3 flex gap-2 items-center text-sm text-red-700">
           <AlertCircleIcon className="w-4 h-4 shrink-0" />
           {loadError}
           <button onClick={reload} className="ml-auto text-xs font-bold underline">
@@ -258,7 +258,7 @@ export default function CatalogPage() {
       ) : items === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-36 rounded-3xl bg-slate-100 animate-pulse" />
+            <div key={i} className="h-36 rounded-md bg-slate-100 animate-pulse" />
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -285,10 +285,10 @@ function ApplicationCard({
   const meta = STATUS_META[app.status];
   const thumb = app.imageUrls[0];
   return (
-    <div className={`${app.status === "REJECTED" ? "bg-red-50/40" : "bg-white"} border-2 ${meta.cardBorder} rounded-3xl p-[18px] flex flex-col gap-3`}>
+    <div className={`${app.status === "REJECTED" ? "bg-red-50/40" : "bg-white"} border-2 ${meta.cardBorder} rounded-md p-[18px] flex flex-col gap-3`}>
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-white border border-line grid place-items-center text-caption shrink-0 overflow-hidden">
+          <div className="w-11 h-11 rounded-md bg-white border border-line grid place-items-center text-caption shrink-0 overflow-hidden">
             {thumb ? (
               // eslint-disable-next-line @next/next/no-img-element -- R2 공개 URL, next/image 도메인 설정 없이 직결
               <img src={thumb} alt="" className="w-full h-full object-cover" />
@@ -297,7 +297,7 @@ function ApplicationCard({
             )}
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-extrabold truncate">{app.name}</div>
+            <div className="text-sm font-bold truncate">{app.name}</div>
             <div className="text-xs text-caption">
               {KIND_LABEL[app.kind]} · {appliedLabel(app.createdAt)}
             </div>
@@ -310,15 +310,15 @@ function ApplicationCard({
       <div className="text-sm text-body leading-relaxed">{app.description}</div>
       {app.status === "REJECTED" && app.rejectReason && (
         <>
-          <div className="bg-white border border-red-200 rounded-xl px-3.5 py-3 flex gap-2 items-start">
+          <div className="bg-white border border-red-200 rounded-md px-3.5 py-3 flex gap-2 items-start">
             <AlertCircleIcon className="w-3.5 h-3.5 shrink-0 mt-0.5 text-red-600" />
             <div className="text-xs leading-relaxed text-red-700">
-              <span className="font-extrabold">반려 사유</span> · {app.rejectReason}
+              <span className="font-bold">반려 사유</span> · {app.rejectReason}
             </div>
           </div>
           <button
             onClick={onReapply}
-            className="self-start h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold transition"
+            className="self-start h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold transition"
           >
             수정 후 재신청
           </button>
@@ -376,17 +376,17 @@ function ApplicationForm({
   return (
     <>
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">신규 신청</h1>
+        <h1 className="text-xl font-bold tracking-tight m-0">신규 신청</h1>
         <button
           onClick={onCancel}
-          className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold transition"
+          className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-sm font-semibold transition"
         >
           목록으로
         </button>
       </div>
 
       <div className="flex gap-5 flex-wrap items-start">
-        <section className="flex-[1.7] min-w-80 bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-[18px]">
+        <section className="flex-[1.7] min-w-80 bg-white border border-line rounded-md p-5 md:p-6 flex flex-col gap-[18px]">
           <div className="flex flex-col gap-2">
             <label className="text-xs font-bold text-body">
               유형 <span className="text-primary">*</span>
@@ -398,9 +398,9 @@ function ApplicationForm({
                   <button
                     key={kind}
                     onClick={() => setForm((f) => ({ ...f, kind }))}
-                    className={`flex-1 h-11 rounded-xl text-sm transition ${
+                    className={`flex-1 h-11 rounded-md text-sm transition ${
                       active
-                        ? "border-2 border-primary bg-orange-50 text-primary font-bold"
+                        ? "border-2 border-primary bg-primary/5 text-primary font-bold"
                         : "border border-line bg-white hover:border-primary-light text-body font-semibold"
                     }`}
                   >
@@ -431,7 +431,7 @@ function ApplicationForm({
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               placeholder="소재·제작 기간·포함 서비스 등 소비자에게 노출될 설명"
-              className="px-4 py-3.5 rounded-xl border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
+              className="px-4 py-3.5 rounded-md border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
             />
           </div>
 
@@ -454,7 +454,7 @@ function ApplicationForm({
               {images.map((img) => (
                 <div
                   key={img.key}
-                  className="relative w-24 h-24 rounded-2xl bg-slate-100 border border-line grid place-items-center text-slate-400 overflow-hidden"
+                  className="relative w-24 h-24 rounded-md bg-slate-100 border border-line grid place-items-center text-slate-400 overflow-hidden"
                 >
                   {img.url ? (
                     // eslint-disable-next-line @next/next/no-img-element -- R2 공개 URL 직결
@@ -475,7 +475,7 @@ function ApplicationForm({
                 <button
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
-                  className="w-24 h-24 rounded-2xl border-2 border-dashed border-slate-300 bg-surface hover:border-primary-light hover:text-primary text-caption text-xs font-semibold flex flex-col items-center justify-center gap-1 transition disabled:opacity-50"
+                  className="w-24 h-24 rounded-md border-2 border-dashed border-slate-300 bg-surface hover:border-primary-light hover:text-primary text-caption text-xs font-semibold flex flex-col items-center justify-center gap-1 transition disabled:opacity-50"
                 >
                   <PlusIcon className="w-5 h-5" />
                   {uploading ? "업로드 중…" : "추가"}
@@ -543,12 +543,12 @@ function ApplicationForm({
               value={form.note}
               onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
               placeholder="관리자에게 전달할 참고사항"
-              className="px-4 py-3.5 rounded-xl border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
+              className="px-4 py-3.5 rounded-md border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
             />
           </div>
 
           {error ? (
-            <div className="bg-red-50 border border-red-200 rounded-xl px-3.5 py-3 flex gap-2 items-center text-sm text-red-700">
+            <div className="bg-red-50 border border-red-200 rounded-md px-3.5 py-3 flex gap-2 items-center text-sm text-red-700">
               <AlertCircleIcon className="w-4 h-4 shrink-0" />
               {error}
             </div>
@@ -557,21 +557,21 @@ function ApplicationForm({
           <Button
             onClick={onSubmit}
             disabled={!canSubmit}
-            className="h-14 rounded-2xl text-base shadow-primary/25"
+            className="h-14 rounded-md text-base shadow-primary/25"
           >
             {submitting ? "제출 중…" : "신청 제출"}
           </Button>
         </section>
 
         <div className="flex-1 min-w-72 flex flex-col gap-4">
-          <section className="bg-white border border-line rounded-3xl shadow-sm p-5 flex flex-col gap-3">
-            <h3 className="text-sm font-extrabold m-0">승인 절차</h3>
+          <section className="bg-white border border-line rounded-md p-5 flex flex-col gap-3">
+            <h3 className="text-sm font-bold m-0">승인 절차</h3>
             <div className="text-sm text-body leading-relaxed">
               제출 → 관리자 검토(영업일 1~3일) → 승인 시 소비자 앱 매장 페이지에 노출됩니다. 반려 시
               사유와 함께 수정 후 재신청할 수 있습니다.
             </div>
           </section>
-          <section className="bg-surface border border-line rounded-3xl p-5 flex gap-2.5 items-start">
+          <section className="bg-surface border border-line rounded-md p-5 flex gap-2.5 items-start">
             <HelpCircleIcon className="w-4 h-4 shrink-0 mt-0.5 text-caption" />
             <p className="text-xs leading-relaxed text-caption m-0">
               시세 연동 품목(순금·순은 중량 거래)은 카탈로그 신청 대상이 아닙니다. 가공품·서비스만
@@ -596,22 +596,22 @@ function SubmissionDone({
 }) {
   return (
     <div className="flex-1 grid place-items-center">
-      <div className="w-full max-w-lg bg-white border border-line rounded-3xl shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
-        <div className="w-[72px] h-[72px] rounded-full bg-orange-50 border-2 border-orange-100 grid place-items-center text-primary">
+      <div className="w-full max-w-lg bg-white border border-line rounded-md shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
+        <div className="w-[72px] h-[72px] rounded-full bg-primary/5 border-2 border-primary/15 grid place-items-center text-primary">
           <ClockIcon className="w-8 h-8" />
         </div>
         <div>
-          <h2 className="text-2xl font-extrabold m-0">신청이 접수되었습니다</h2>
+          <h2 className="text-2xl font-bold m-0">신청이 접수되었습니다</h2>
           <p className="text-sm leading-relaxed text-body mt-2 m-0">
             관리자 승인을 기다리고 있습니다.
             <br />
             검토는 영업일 기준 1~3일 소요됩니다.
           </p>
         </div>
-        <div className="w-full bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-2.5 text-left">
+        <div className="w-full bg-surface border border-line rounded-md p-[18px] flex flex-col gap-2.5 text-left">
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">신청번호</span>
-            <span className="text-sm font-extrabold text-primary tabular-nums">
+            <span className="text-sm font-bold text-primary tabular-nums">
               {application.id.slice(0, 8).toUpperCase()}
             </span>
           </div>
@@ -641,8 +641,8 @@ function SubmissionDone({
 function EmptyState({ onNew }: { onNew: () => void }) {
   return (
     <div className="flex-1 grid place-items-center">
-      <div className="w-full max-w-sm bg-white border border-line rounded-3xl shadow-sm p-7 flex flex-col items-center gap-2.5 text-center">
-        <div className="w-11 h-11 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+      <div className="w-full max-w-sm bg-white border border-line rounded-md p-7 flex flex-col items-center gap-2.5 text-center">
+        <div className="w-11 h-11 rounded-md bg-slate-100 grid place-items-center text-slate-400">
           <CatalogIcon className="w-5 h-5" />
         </div>
         <div className="text-sm font-bold">아직 신청한 항목이 없습니다</div>

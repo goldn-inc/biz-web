@@ -234,16 +234,16 @@ function NoneTierCatalog() {
   return (
     <>
       <div>
-        <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">도매 주문</h1>
+        <h1 className="text-xl font-bold tracking-tight m-0">도매 주문</h1>
         <div className="text-sm text-caption mt-1.5">상품과 재고를 미리 볼 수 있습니다 · KST</div>
       </div>
 
-      <div className="bg-white border-2 border-orange-100 rounded-2xl shadow-sm px-4 md:px-5 py-3.5 flex items-center gap-3 flex-wrap">
-        <div className="w-10 h-10 rounded-xl bg-orange-50 grid place-items-center text-primary shrink-0">
+      <div className="bg-white border-2 border-primary/15 rounded-md px-4 md:px-5 py-3.5 flex items-center gap-3 flex-wrap">
+        <div className="w-10 h-10 rounded-md bg-primary/5 grid place-items-center text-primary shrink-0">
           <WholesaleIcon className="w-5 h-5" />
         </div>
         <div className="flex-1 min-w-[200px]">
-          <div className="text-sm font-extrabold">도매 등급 신청 안내</div>
+          <div className="text-sm font-bold">도매 등급 신청 안내</div>
           <p className="text-xs text-caption leading-relaxed m-0">
             등급가는 도매·도도매 등급 계정에만 열립니다. 담당 관리자에게 문의해 등급을 신청해주세요.
           </p>
@@ -269,8 +269,8 @@ function NoneTierCatalog() {
           ) : null}
 
           {visibleProducts.length === 0 ? (
-            <div className="bg-white border border-line rounded-3xl shadow-sm p-10 flex flex-col items-center gap-3 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+            <div className="bg-white border border-line rounded-md p-10 flex flex-col items-center gap-3 text-center">
+              <div className="w-12 h-12 rounded-md bg-slate-100 grid place-items-center text-slate-400">
                 <GemIcon className="w-6 h-6" />
               </div>
               <div className="text-sm font-bold">등록된 상품이 없습니다</div>
@@ -301,7 +301,7 @@ type TierMeta = { badgeClass: string; label: string; priceLabel: string };
 const TIER_META: Record<WholesaleTierValue, TierMeta> = {
   WHOLESALE: { badgeClass: "bg-primary", label: "도매 계정 · WHOLESALE", priceLabel: "도매 단가" },
   SUPER_WHOLESALE: {
-    badgeClass: "bg-orange-800",
+    badgeClass: "bg-primary",
     label: "도도매 계정 · SUPER_WHOLESALE",
     priceLabel: "도도매 단가",
   },
@@ -312,7 +312,7 @@ function TierBadge({ tier }: { tier: WholesaleTierValue }) {
   const meta = TIER_META[tier];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-extrabold text-white ${meta.badgeClass} rounded-full px-3.5 py-1.5 shadow-md shadow-primary/25`}
+      className={`inline-flex items-center gap-1.5 text-xs font-bold text-white ${meta.badgeClass} rounded-full px-3.5 py-1.5 shadow-md shadow-primary/25`}
     >
       <WholesaleIcon className="w-3 h-3" strokeWidth={2.2} />
       {meta.label}
@@ -465,7 +465,7 @@ function WholesaleOrdering({ tier }: { tier: WholesaleTierValue }) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">도매 주문</h1>
+            <h1 className="text-xl font-bold tracking-tight m-0">도매 주문</h1>
             <TierBadge tier={tier} />
           </div>
           <div className="text-sm text-caption mt-1.5">
@@ -474,19 +474,21 @@ function WholesaleOrdering({ tier }: { tier: WholesaleTierValue }) {
             입니다 · KST
           </div>
         </div>
-        <div className="flex bg-white border border-line rounded-xl p-0.5 gap-0.5 shrink-0">
+        <div className="flex bg-white border border-line rounded-md p-0.5 gap-0.5 shrink-0">
           <button
             onClick={() => setTab("catalog")}
-            className={`h-9 px-4 rounded-lg text-xs font-bold transition ${
-              tab === "catalog" ? "bg-primary text-white" : "text-caption hover:text-primary"
+            aria-pressed={tab === "catalog"}
+            className={`h-8 px-4 rounded text-[12px] transition ${
+              tab === "catalog" ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-body"
             }`}
           >
             카탈로그
           </button>
           <button
             onClick={() => setTab("history")}
-            className={`h-9 px-4 rounded-lg text-xs font-bold transition ${
-              tab === "history" ? "bg-primary text-white" : "text-caption hover:text-primary"
+            aria-pressed={tab === "history"}
+            className={`h-8 px-4 rounded text-[12px] transition ${
+              tab === "history" ? "bg-primary/10 text-primary font-semibold" : "text-caption hover:text-body"
             }`}
           >
             주문 내역 {orders.length > 0 ? orders.length : ""}
@@ -514,8 +516,8 @@ function WholesaleOrdering({ tier }: { tier: WholesaleTierValue }) {
           ) : null}
 
           {visibleProducts.length === 0 ? (
-            <div className="bg-white border border-line rounded-3xl shadow-sm p-10 flex flex-col items-center gap-3 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+            <div className="bg-white border border-line rounded-md p-10 flex flex-col items-center gap-3 text-center">
+              <div className="w-12 h-12 rounded-md bg-slate-100 grid place-items-center text-slate-400">
                 <GemIcon className="w-6 h-6" />
               </div>
               <div className="text-sm font-bold">주문 가능한 상품이 없습니다</div>
@@ -573,12 +575,12 @@ function SpotBandStrip({ spot }: { spot: ApiSpotBand | null }) {
     { label: "은", value: spot?.silverKrwPerGram ?? null },
   ];
   return (
-    <div className="bg-white border border-line rounded-2xl shadow-sm px-4 md:px-5 py-3 flex items-center gap-x-6 gap-y-2 flex-wrap">
-      <span className="text-[11px] font-extrabold text-caption shrink-0">오늘 시세 (원/g)</span>
+    <div className="bg-white border border-line rounded-md px-4 md:px-5 py-3 flex items-center gap-x-6 gap-y-2 flex-wrap">
+      <span className="text-[11px] font-bold text-caption shrink-0">오늘 시세 (원/g)</span>
       {items.map((it) => (
         <span key={it.label} className="flex items-baseline gap-1.5">
-          <span className="text-[11px] font-extrabold text-primary">{it.label}</span>
-          <span className="text-base font-extrabold tabular-nums">
+          <span className="text-[11px] font-bold text-primary">{it.label}</span>
+          <span className="text-base font-bold tabular-nums">
             {it.value != null ? it.value.toLocaleString("ko-KR") : "—"}
           </span>
         </span>
@@ -610,20 +612,20 @@ function CartBar({
 }) {
   if (lineCount === 0) return null;
   return (
-    <div className="sticky bottom-4 z-10 bg-white border-2 border-orange-100 rounded-2xl shadow-lg shadow-primary/10 px-4 md:px-5 py-3 flex items-center gap-4 flex-wrap">
+    <div className="sticky bottom-4 z-10 bg-white border-2 border-primary/15 rounded-md shadow-lg shadow-primary/10 px-4 md:px-5 py-3 flex items-center gap-4 flex-wrap">
       <div className="flex items-baseline gap-2 flex-wrap">
-        <span className="text-sm font-extrabold">담은 품목 {lineCount}종</span>
+        <span className="text-sm font-bold">담은 품목 {lineCount}종</span>
         <span className="text-xs text-caption tabular-nums">총 {quantity}개</span>
       </div>
       <div className="ml-auto flex items-center gap-2.5 flex-wrap">
-        <span className="text-lg font-extrabold text-primary tabular-nums">{won(total)}</span>
+        <span className="text-lg font-bold text-primary tabular-nums">{won(total)}</span>
         <button
           onClick={onClear}
-          className="h-10 px-3.5 rounded-xl border border-line bg-white text-caption text-xs font-bold hover:text-body transition"
+          className="h-10 px-3.5 rounded-md border border-line bg-white text-caption text-xs font-bold hover:text-body transition"
         >
           비우기
         </button>
-        <Button className="h-10 px-5 rounded-xl text-xs" onClick={onOpen}>
+        <Button className="h-10 px-5 rounded-md text-xs" onClick={onOpen}>
           발주서 작성
         </Button>
       </div>
@@ -655,7 +657,7 @@ function ProductCard({
   const blocked = product.priceUnavailableReason;
 
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm overflow-hidden flex flex-col">
+    <div className="bg-white border border-line rounded-md overflow-hidden flex flex-col">
       <button
         type="button"
         onClick={onOpenDetail}
@@ -669,14 +671,14 @@ function ProductCard({
           <GemIcon className="w-11 h-11" />
         )}
         {(inCart ?? 0) > 0 && (
-          <span className="absolute top-2.5 right-2.5 bg-primary text-white text-[11px] font-extrabold rounded-full px-2.5 py-1 shadow-md tabular-nums">
+          <span className="absolute top-2.5 right-2.5 bg-primary text-white text-[11px] font-bold rounded-full px-2.5 py-1 shadow-md tabular-nums">
             담김 {inCart}개
           </span>
         )}
       </button>
       <div className="p-4 flex flex-col gap-2.5 flex-1">
         <button type="button" onClick={onOpenDetail} className="text-left">
-          <div className="text-sm font-extrabold leading-snug hover:text-primary transition">
+          <div className="text-sm font-bold leading-snug hover:text-primary transition">
             {product.name}
           </div>
           <div className="text-xs text-caption mt-0.5">
@@ -686,7 +688,7 @@ function ProductCard({
 
         {/* 시세 연동 상품은 "안 바뀌는 값"을 먼저 보여준다 — 금액은 시세를 대입한 결과일 뿐이다. */}
         {spotLinked && (
-          <div className="bg-surface border border-line rounded-xl px-3 py-2 flex items-center gap-x-3 gap-y-1 flex-wrap">
+          <div className="bg-surface border border-line rounded-md px-3 py-2 flex items-center gap-x-3 gap-y-1 flex-wrap">
             <span className="text-[11px] text-caption">
               {pureLabel(product.metalType)}{" "}
               <strong className="text-body tabular-nums">
@@ -704,8 +706,8 @@ function ProductCard({
 
         <div className="mt-auto flex flex-col gap-2.5">
           {locked ? (
-            <div className="bg-surface border border-line rounded-xl px-3 py-2.5 text-center">
-              <div className="text-sm font-extrabold text-primary">도매 등급 전용가</div>
+            <div className="bg-surface border border-line rounded-md px-3 py-2.5 text-center">
+              <div className="text-sm font-bold text-primary">도매 등급 전용가</div>
               <p className="text-[11px] text-caption leading-relaxed mt-0.5 m-0">
                 담당 관리자에게 문의해 등급을 신청해주세요.
               </p>
@@ -717,7 +719,7 @@ function ProductCard({
                   {priceLabel}
                   {spotLinked ? " · 시세 반영" : ""}
                 </div>
-                <div className="text-lg font-extrabold tabular-nums">
+                <div className="text-lg font-bold tabular-nums">
                   {blocked ? (
                     <span className="text-sm font-bold text-caption">가격 산출 불가</span>
                   ) : (
@@ -742,7 +744,7 @@ function ProductCard({
                     >
                       <MinusIcon className="w-4 h-4" />
                     </button>
-                    <div className="w-11 h-10 border-y border-line bg-white grid place-items-center text-sm font-extrabold tabular-nums">
+                    <div className="w-11 h-10 border-y border-line bg-white grid place-items-center text-sm font-bold tabular-nums">
                       {qty}
                     </div>
                     <button
@@ -757,7 +759,7 @@ function ProductCard({
                   <button
                     onClick={() => onAdd?.(qty)}
                     disabled={!onAdd}
-                    className="flex-1 h-10 px-4 rounded-xl bg-primary hover:bg-primary-light text-white text-xs font-bold transition disabled:opacity-40 disabled:hover:bg-primary"
+                    className="flex-1 h-10 px-4 rounded-md bg-primary hover:bg-primary-light text-white text-xs font-bold transition disabled:opacity-40 disabled:hover:bg-primary"
                   >
                     담기
                   </button>
@@ -792,11 +794,11 @@ function ProductDetailModal({
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-line shadow-xl"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-md border border-line shadow-xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h2 className="text-sm font-extrabold truncate">{product.name}</h2>
+          <h2 className="text-sm font-bold truncate">{product.name}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -836,8 +838,8 @@ function ProductDetailModal({
             </>
           ) : null}
           {locked ? (
-            <div className="bg-surface border border-line rounded-xl px-3.5 py-3 text-center">
-              <div className="text-sm font-extrabold text-primary">도매 등급 전용가</div>
+            <div className="bg-surface border border-line rounded-md px-3.5 py-3 text-center">
+              <div className="text-sm font-bold text-primary">도매 등급 전용가</div>
               <p className="text-xs text-caption leading-relaxed mt-1 m-0">
                 담당 관리자에게 문의해 등급을 신청해주세요.
               </p>
@@ -859,7 +861,7 @@ function ProductDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full h-11 rounded-xl border border-line text-body text-sm font-semibold hover:bg-surface transition"
+            className="w-full h-11 rounded-md border border-line text-body text-sm font-semibold hover:bg-surface transition"
           >
             닫기
           </button>
@@ -884,7 +886,7 @@ function DetailRow({
       <span className="text-caption text-xs shrink-0">{label}</span>
       <span
         className={`tabular-nums text-right ${
-          emphasize ? "text-base font-extrabold text-primary" : "text-sm font-semibold"
+          emphasize ? "text-base font-bold text-primary" : "text-sm font-semibold"
         }`}
       >
         {value}
@@ -962,16 +964,16 @@ function CartView({
         >
           ← 카탈로그
         </button>
-        <h1 className="text-xl md:text-2xl font-extrabold tracking-tight m-0">발주서 작성</h1>
+        <h1 className="text-xl font-bold tracking-tight m-0">발주서 작성</h1>
         <TierBadge tier={tier} />
       </div>
 
       <div className="flex gap-5 flex-wrap items-start">
-        <section className="flex-[1.6] min-w-80 bg-white border border-line rounded-3xl shadow-sm p-5 md:p-6 flex flex-col gap-[18px]">
-          <h2 className="text-base font-extrabold m-0">담은 품목 {lines.length}종</h2>
+        <section className="flex-[1.6] min-w-80 bg-white border border-line rounded-md p-5 md:p-6 flex flex-col gap-[18px]">
+          <h2 className="text-base font-bold m-0">담은 품목 {lines.length}종</h2>
 
           {lines.length === 0 ? (
-            <div className="border border-dashed border-slate-300 rounded-2xl px-5 py-8 text-center text-xs text-caption leading-relaxed">
+            <div className="border border-dashed border-slate-300 rounded-md px-5 py-8 text-center text-xs text-caption leading-relaxed">
               담은 품목이 없습니다 — 카탈로그에서 담아 주세요.
             </div>
           ) : (
@@ -996,18 +998,18 @@ function CartView({
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="예: 개별 포장, 택배 발송 희망"
-              className="px-4 py-3.5 rounded-xl border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
+              className="px-4 py-3.5 rounded-md border border-line bg-white text-sm outline-none focus:border-primary resize-y leading-relaxed"
             />
           </div>
         </section>
 
-        <section className="flex-1 min-w-72 bg-white border-2 border-orange-100 rounded-3xl shadow-lg shadow-primary/5 p-5 md:p-6 flex flex-col gap-3.5">
-          <h3 className="text-sm font-extrabold m-0">발주 요약</h3>
+        <section className="flex-1 min-w-72 bg-white border-2 border-primary/15 rounded-md shadow-lg shadow-primary/5 p-5 md:p-6 flex flex-col gap-3.5">
+          <h3 className="text-sm font-bold m-0">발주 요약</h3>
 
           {/* 확정되는 값과 시세로 만들어지는 값을 갈라 보여준다 — 재잠금 때 뭐가 안 바뀌는지가 여기서 갈린다. */}
           {spotLines.length > 0 && (
-            <div className="bg-surface border border-line rounded-2xl px-3.5 py-3 flex flex-col gap-1.5">
-              <div className="text-[11px] font-extrabold text-caption">발주로 확정되는 값</div>
+            <div className="bg-surface border border-line rounded-md px-3.5 py-3 flex flex-col gap-1.5">
+              <div className="text-[11px] font-bold text-caption">발주로 확정되는 값</div>
               {metals.size === 1 ? (
                 <div className="flex justify-between">
                   <span className="text-xs text-caption">{pureLabel([...metals][0])} 환산 중량</span>
@@ -1031,13 +1033,13 @@ function CartView({
               {lines.length}종 / {lines.reduce((sum, l) => sum + l.quantity, 0)}개
             </span>
           </div>
-          <div className="border-t border-dashed border-orange-300 pt-3 flex justify-between items-baseline">
+          <div className="border-t border-dashed border-primary/30 pt-3 flex justify-between items-baseline">
             <span className="text-sm font-bold text-body">총 발주 금액</span>
-            <span className="text-xl font-extrabold text-primary tabular-nums">{won(total)}</span>
+            <span className="text-xl font-bold text-primary tabular-nums">{won(total)}</span>
           </div>
 
           {spotLines.length > 0 && (
-            <p className="text-[11px] leading-relaxed text-caption m-0 bg-surface border border-line rounded-xl px-3 py-2.5">
+            <p className="text-[11px] leading-relaxed text-caption m-0 bg-surface border border-line rounded-md px-3 py-2.5">
               시세 연동 품목이 있어 <strong className="text-body">발주하는 순간 시세가 잠기고</strong>{" "}
               입금 기한이 걸립니다. 기한을 넘기면 본사가 시세를 다시 잠급니다.
               {spot?.gold24kKrwPerGram != null
@@ -1047,13 +1049,13 @@ function CartView({
           )}
 
           {error && (
-            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
+            <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-md px-3.5 py-2.5">
               <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
               <p className="text-xs leading-relaxed text-red-700 m-0 font-medium">{error}</p>
             </div>
           )}
           <Button
-            className="h-14 rounded-2xl text-base shadow-primary/25"
+            className="h-14 rounded-md text-base shadow-primary/25"
             onClick={() => void handleConfirm()}
             disabled={submitting || lines.length === 0}
           >
@@ -1083,8 +1085,8 @@ function CartLineRow({
 }) {
   const { product, quantity } = line;
   return (
-    <div className="flex gap-3.5 items-center bg-surface border border-line rounded-2xl p-3.5 flex-wrap">
-      <div className="w-[60px] h-[60px] rounded-xl bg-amber-100/60 grid place-items-center text-amber-600/50 shrink-0 overflow-hidden">
+    <div className="flex gap-3.5 items-center bg-surface border border-line rounded-md p-3.5 flex-wrap">
+      <div className="w-[60px] h-[60px] rounded-md bg-amber-100/60 grid place-items-center text-amber-600/50 shrink-0 overflow-hidden">
         {product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- 외부(R2) 이미지
           <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
@@ -1093,7 +1095,7 @@ function CartLineRow({
         )}
       </div>
       <div className="flex-1 min-w-40">
-        <div className="text-sm font-extrabold leading-snug">{product.name}</div>
+        <div className="text-sm font-bold leading-snug">{product.name}</div>
         <div className="text-xs text-caption">
           {product.pricingMode === "SPOT_LINKED"
             ? `${pureLabel(product.metalType)} ${product.pureGram != null ? gram(product.pureGram) : "—"} · 공임 ${product.laborFee != null ? won(product.laborFee) : "—"}`
@@ -1101,7 +1103,7 @@ function CartLineRow({
         </div>
         <div className="flex items-baseline gap-1.5 mt-0.5">
           <span className="text-[11px] font-bold text-primary">{priceLabel}</span>
-          <span className="text-sm font-extrabold tabular-nums">{won(product.unitPrice)}</span>
+          <span className="text-sm font-bold tabular-nums">{won(product.unitPrice)}</span>
         </div>
       </div>
       <div className="flex items-center gap-2.5 shrink-0">
@@ -1113,7 +1115,7 @@ function CartLineRow({
           >
             <MinusIcon className="w-4 h-4" />
           </button>
-          <div className="w-12 h-10 border-y border-line bg-white grid place-items-center text-sm font-extrabold tabular-nums">
+          <div className="w-12 h-10 border-y border-line bg-white grid place-items-center text-sm font-bold tabular-nums">
             {quantity}
           </div>
           <button
@@ -1125,7 +1127,7 @@ function CartLineRow({
           </button>
         </div>
         <div className="w-28 text-right">
-          <div className="text-sm font-extrabold tabular-nums">
+          <div className="text-sm font-bold tabular-nums">
             {won(product.unitPrice * quantity)}
           </div>
           <button
@@ -1172,8 +1174,8 @@ function OrderHistory({
 
   if (orders.length === 0) {
     return (
-      <div className="bg-white border border-line rounded-3xl shadow-sm p-10 flex flex-col items-center gap-3 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-slate-100 grid place-items-center text-slate-400">
+      <div className="bg-white border border-line rounded-md p-10 flex flex-col items-center gap-3 text-center">
+        <div className="w-12 h-12 rounded-md bg-slate-100 grid place-items-center text-slate-400">
           <WholesaleIcon className="w-6 h-6" />
         </div>
         <div className="text-sm font-bold">도매 주문 내역이 없습니다</div>
@@ -1187,12 +1189,12 @@ function OrderHistory({
   return (
     <>
       {error && (
-        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
           <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">{error}</p>
         </div>
       )}
-      <div className="bg-white border border-line rounded-3xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-line rounded-md overflow-hidden">
         {orders.map((o) => {
           const expanded = expandedId === o.id;
           return (
@@ -1209,14 +1211,14 @@ function OrderHistory({
                   }
                 }}
                 className={`flex items-center gap-4 flex-wrap px-4 md:px-5 py-3.5 w-full text-left cursor-pointer transition ${
-                  expanded ? "bg-orange-50/50" : "hover:bg-orange-50/30"
+                  expanded ? "bg-primary/5/50" : "hover:bg-primary/5/30"
                 }`}
               >
                 <ChevronRightIcon
                   className={`w-4 h-4 shrink-0 text-caption transition-transform ${expanded ? "rotate-90 text-primary" : ""}`}
                 />
                 <div className="w-24 shrink-0">
-                  <div className="text-sm font-extrabold tabular-nums uppercase">{o.id.slice(0, 8)}</div>
+                  <div className="text-sm font-bold tabular-nums uppercase">{o.id.slice(0, 8)}</div>
                   <div className="text-xs text-caption">{kstDateLabel(o.createdAt)}</div>
                 </div>
                 <div className="flex-[2] min-w-40">
@@ -1229,7 +1231,7 @@ function OrderHistory({
                     {o.memo ? ` · ${o.memo}` : ""}
                   </div>
                 </div>
-                <div className="flex-1 min-w-28 text-right text-sm font-extrabold tabular-nums">
+                <div className="flex-1 min-w-28 text-right text-sm font-bold tabular-nums">
                   {o.status === "CANCELED" ? "—" : won(o.totalAmount)}
                 </div>
                 {/* 기한이 지난 시세 잠금은 재잠금 전까지 금액이 확정이 아니다 — 목록에서 바로 보여야 한다. */}
@@ -1248,7 +1250,7 @@ function OrderHistory({
                       void cancelOrder(o);
                     }}
                     disabled={busyId === o.id}
-                    className="shrink-0 h-9 px-3.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold disabled:opacity-50"
+                    className="shrink-0 h-9 px-3.5 rounded-md bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold disabled:opacity-50"
                   >
                     취소
                   </button>
@@ -1347,14 +1349,14 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
   ];
 
   return (
-    <div className="border-t border-orange-100 bg-gradient-to-b from-orange-50/70 via-orange-50/20 to-white px-4 md:px-6 py-5 md:py-6">
+    <div className="border-t border-primary/15 bg-primary/[0.03] px-4 md:px-6 py-5 md:py-6">
       {loading ? (
         <div className="flex flex-col gap-4">
-          <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
-          <div className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+          <div className="h-44 rounded-md bg-slate-100 animate-pulse" />
+          <div className="h-24 rounded-md bg-slate-100 animate-pulse" />
         </div>
       ) : loadError || !detail ? (
-        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-md px-4 py-3">
           <AlertCircleIcon className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <p className="text-sm leading-relaxed text-red-700 m-0 font-medium">
             {loadError ?? "주문 정보를 불러오지 못했습니다."}
@@ -1365,7 +1367,7 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
           {/* ── 상단: 이미지 · 주문 스펙 · 금액 요약 ─────────────────────── */}
           <div className="flex gap-4 md:gap-5 flex-wrap items-stretch">
             <div className="w-44 md:w-52 shrink-0">
-              <div className="h-full min-h-44 rounded-2xl bg-amber-100/60 grid place-items-center text-amber-600/50 overflow-hidden border border-line shadow-sm">
+              <div className="h-full min-h-44 rounded-md bg-amber-100/60 grid place-items-center text-amber-600/50 overflow-hidden border border-line shadow-sm">
                 {detail.productImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 외부(R2) 이미지, 크기 미고정
                   <img
@@ -1379,10 +1381,10 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
               </div>
             </div>
 
-            <div className="flex-[2.2] min-w-80 bg-white border border-line rounded-2xl shadow-sm p-5 flex flex-col gap-4">
+            <div className="flex-[2.2] min-w-80 bg-white border border-line rounded-md p-5 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div>
-                  <div className="text-base font-extrabold leading-snug">{detail.productName}</div>
+                  <div className="text-base font-bold leading-snug">{detail.productName}</div>
                   <div className="text-xs text-caption mt-1 tabular-nums">
                     주문번호 <span className="font-bold text-body uppercase">{detail.id.slice(0, 8)}</span>
                     {" · "}
@@ -1415,15 +1417,15 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
               )}
 
               {detail.memo && (
-                <div className="bg-surface border border-line rounded-xl px-3.5 py-2.5 text-xs text-body leading-relaxed">
-                  <span className="font-extrabold text-caption mr-1.5">요청사항</span>
+                <div className="bg-surface border border-line rounded-md px-3.5 py-2.5 text-xs text-body leading-relaxed">
+                  <span className="font-bold text-caption mr-1.5">요청사항</span>
                   {detail.memo}
                 </div>
               )}
             </div>
 
-            <div className="flex-1 min-w-56 bg-white border-2 border-orange-100 rounded-2xl shadow-lg shadow-primary/5 p-5 flex flex-col justify-center gap-2.5">
-              <div className="text-[11px] font-extrabold text-primary">{tierLabel}</div>
+            <div className="flex-1 min-w-56 bg-white border-2 border-primary/15 rounded-md shadow-lg shadow-primary/5 p-5 flex flex-col justify-center gap-2.5">
+              <div className="text-[11px] font-bold text-primary">{tierLabel}</div>
               {detail.totalPureGram != null && (
                 <div className="flex justify-between gap-2 text-xs">
                   <span className="text-caption">{pureLabel(detail.metalType)} 환산</span>
@@ -1436,9 +1438,9 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
                   <span className="font-bold tabular-nums">{won(detail.totalLaborFee)}</span>
                 </div>
               )}
-              <div className="border-t border-dashed border-orange-200 pt-2.5">
+              <div className="border-t border-dashed border-primary/25 pt-2.5">
                 <div className="text-xs font-bold text-body">총 주문 금액</div>
-                <div className="text-2xl font-extrabold text-primary tabular-nums leading-tight">
+                <div className="text-2xl font-bold text-primary tabular-nums leading-tight">
                   {won(detail.totalAmount)}
                 </div>
               </div>
@@ -1450,11 +1452,11 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
 
           {/* ── 진행 스테퍼(가로) ────────────────────────────────────────── */}
           {canceled ? (
-            <div className="bg-slate-50 border border-line rounded-2xl px-5 py-4 text-sm text-body leading-relaxed">
+            <div className="bg-slate-50 border border-line rounded-md px-5 py-4 text-sm text-body leading-relaxed">
               취소된 주문입니다. 다시 필요하면 카탈로그에서 새로 주문해주세요.
             </div>
           ) : (
-            <div className="bg-white border border-line rounded-2xl shadow-sm px-5 md:px-8 py-5">
+            <div className="bg-white border border-line rounded-md px-5 md:px-8 py-5">
               <div className="flex items-start">
                 {STEPS.map((s, i) => {
                   const done = i < currentStep;
@@ -1470,18 +1472,18 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
                       )}
                       <div className="flex flex-col items-center gap-1.5 w-20 md:w-28 shrink-0 text-center">
                         <span
-                          className={`w-8 h-8 rounded-full grid place-items-center text-xs font-extrabold ${
+                          className={`w-8 h-8 rounded-full grid place-items-center text-xs font-bold ${
                             done
                               ? "bg-green-500 text-white"
                               : active
-                                ? "bg-primary text-white ring-4 ring-orange-100"
+                                ? "bg-primary text-white ring-4 ring-primary/15"
                                 : "bg-slate-100 border border-line text-caption"
                           }`}
                         >
                           {done ? "✓" : i + 1}
                         </span>
                         <div
-                          className={`text-xs font-extrabold leading-tight ${
+                          className={`text-xs font-bold leading-tight ${
                             active ? "text-primary" : done ? "text-body" : "text-caption"
                           }`}
                         >
@@ -1489,7 +1491,7 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
                         </div>
                         <div className="text-[10.5px] text-caption leading-tight hidden md:block">{s.desc}</div>
                         {s.count && (
-                          <span className="text-[10.5px] font-extrabold text-primary bg-orange-50 border border-orange-100 rounded-full px-2 py-0.5 tabular-nums">
+                          <span className="text-[10.5px] font-bold text-primary bg-primary/5 border border-primary/15 rounded-full px-2 py-0.5 tabular-nums">
                             {s.count}
                           </span>
                         )}
@@ -1504,7 +1506,7 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
           {/* ── 개체(시리얼) 테이블 — 공장·수령일·상태 ──────────────────── */}
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h3 className="text-sm font-extrabold text-body m-0">배정된 개체 (시리얼)</h3>
+              <h3 className="text-sm font-bold text-body m-0">배정된 개체 (시리얼)</h3>
               {detail.items.length > 0 && (
                 <span className="text-[11px] font-bold text-caption bg-slate-100 rounded-full px-2.5 py-0.5 tabular-nums">
                   {detail.items.length}개 배정 / 주문 {detail.quantity}개
@@ -1512,13 +1514,13 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
               )}
             </div>
             {detail.items.length === 0 ? (
-              <div className="bg-white border border-dashed border-slate-300 rounded-2xl px-5 py-6 text-xs text-caption leading-relaxed text-center">
+              <div className="bg-white border border-dashed border-slate-300 rounded-md px-5 py-6 text-xs text-caption leading-relaxed text-center">
                 아직 배정된 개체가 없습니다 — 본사 출고 준비가 시작되면 시리얼·공장별 진행 상태가
                 여기에 표시됩니다.
               </div>
             ) : (
-              <div className="bg-white border border-line rounded-2xl shadow-sm overflow-hidden">
-                <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_92px] gap-3 px-5 py-2.5 bg-surface border-b border-line text-[11px] font-extrabold text-caption">
+              <div className="bg-white border border-line rounded-md overflow-hidden">
+                <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_92px] gap-3 px-5 py-2.5 bg-surface border-b border-line text-[11px] font-bold text-caption">
                   <span>시리얼</span>
                   <span>협력공장</span>
                   <span>수령일</span>
@@ -1527,7 +1529,7 @@ function OrderExpandedDetail({ order, token }: { order: ApiOrder; token: string 
                 {detail.items.map((it) => (
                   <div
                     key={it.serial}
-                    className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_92px] gap-3 items-center px-5 py-3 border-t border-slate-100 first:border-t-0 hover:bg-orange-50/30 transition"
+                    className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1fr)_92px] gap-3 items-center px-5 py-3 border-t border-slate-100 first:border-t-0 hover:bg-primary/5/30 transition"
                   >
                     <span className="text-[13px] font-bold tabular-nums truncate">{it.serial}</span>
                     <span className={`text-xs truncate ${it.supplierRef ? "font-semibold text-body" : "text-caption"}`}>
@@ -1563,11 +1565,11 @@ function PriceLockNotice({ order }: { order: ApiOrder }) {
   const expired = lock.isExpired;
   return (
     <div
-      className={`rounded-xl px-3.5 py-2.5 flex items-center gap-x-4 gap-y-1 flex-wrap border ${
+      className={`rounded-md px-3.5 py-2.5 flex items-center gap-x-4 gap-y-1 flex-wrap border ${
         expired ? "bg-red-50 border-red-200" : "bg-surface border-line"
       }`}
     >
-      <span className={`text-[11px] font-extrabold ${expired ? "text-red-700" : "text-primary"}`}>
+      <span className={`text-[11px] font-bold ${expired ? "text-red-700" : "text-primary"}`}>
         {expired ? "시세 기한 지남" : "시세 잠금 중"}
       </span>
       <span className="text-xs text-caption tabular-nums">
@@ -1596,9 +1598,9 @@ function OrderLineList({ lines }: { lines: ApiOrderLine[] }) {
   if (lines.length === 0) return null;
   return (
     <div className="flex flex-col gap-2.5">
-      <h3 className="text-sm font-extrabold text-body m-0">주문 내역 {lines.length}종</h3>
-      <div className="bg-white border border-line rounded-2xl shadow-sm overflow-hidden">
-        <div className="grid grid-cols-[minmax(0,2fr)_72px_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-5 py-2.5 bg-surface border-b border-line text-[11px] font-extrabold text-caption">
+      <h3 className="text-sm font-bold text-body m-0">주문 내역 {lines.length}종</h3>
+      <div className="bg-white border border-line rounded-md overflow-hidden">
+        <div className="grid grid-cols-[minmax(0,2fr)_72px_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-5 py-2.5 bg-surface border-b border-line text-[11px] font-bold text-caption">
           <span>품목</span>
           <span className="text-right">수량</span>
           <span className="text-right">단가</span>
@@ -1621,7 +1623,7 @@ function OrderLineList({ lines }: { lines: ApiOrderLine[] }) {
             <span className="text-right text-[13px] text-caption tabular-nums">
               {won(l.unitPrice)}
             </span>
-            <span className="text-right text-[13px] font-extrabold tabular-nums">
+            <span className="text-right text-[13px] font-bold tabular-nums">
               {won(l.lineAmount)}
             </span>
           </div>
@@ -1634,9 +1636,9 @@ function OrderLineList({ lines }: { lines: ApiOrderLine[] }) {
 /** 인라인 상세의 스펙 셀 — 라벨·값·보조설명 한 칸. */
 function SpecCell({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-surface border border-line rounded-xl px-3.5 py-2.5 min-w-0">
-      <div className="text-[10.5px] font-extrabold text-caption">{label}</div>
-      <div className="text-[13px] font-extrabold tabular-nums truncate mt-0.5">{value}</div>
+    <div className="bg-surface border border-line rounded-md px-3.5 py-2.5 min-w-0">
+      <div className="text-[10.5px] font-bold text-caption">{label}</div>
+      <div className="text-[13px] font-bold tabular-nums truncate mt-0.5">{value}</div>
       {sub && <div className="text-[10.5px] text-caption truncate mt-0.5">{sub}</div>}
     </div>
   );
@@ -1657,18 +1659,18 @@ function OrderComplete({
 
   return (
     <div className="flex-1 grid place-items-center">
-      <div className="w-full max-w-lg bg-white border border-line rounded-3xl shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
+      <div className="w-full max-w-lg bg-white border border-line rounded-md shadow-lg p-8 md:p-10 flex flex-col items-center gap-[18px] text-center">
         <div className="w-[72px] h-[72px] rounded-full bg-green-50 border-2 border-green-200 grid place-items-center text-green-600">
           <CheckIcon className="w-8 h-8" />
         </div>
         <div>
-          <h2 className="text-2xl font-extrabold m-0">발주가 접수되었습니다</h2>
+          <h2 className="text-2xl font-bold m-0">발주가 접수되었습니다</h2>
           <div className="text-sm text-caption mt-2">본사 확인 후 출고 일정이 확정됩니다</div>
         </div>
-        <div className="w-full bg-surface border border-line rounded-2xl p-[18px] flex flex-col gap-2.5 text-left">
+        <div className="w-full bg-surface border border-line rounded-md p-[18px] flex flex-col gap-2.5 text-left">
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">주문번호</span>
-            <span className="text-sm font-extrabold text-primary uppercase">{order.id.slice(0, 8)}</span>
+            <span className="text-sm font-bold text-primary uppercase">{order.id.slice(0, 8)}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">품목</span>
@@ -1688,14 +1690,14 @@ function OrderComplete({
           )}
           <div className="flex justify-between gap-3">
             <span className="text-xs text-caption">총액 ({meta.priceLabel})</span>
-            <span className="text-sm font-extrabold text-primary tabular-nums">
+            <span className="text-sm font-bold text-primary tabular-nums">
               {won(order.totalAmount)}
             </span>
           </div>
           {order.priceLock?.expiresAt && (
             <div className="flex justify-between gap-3">
               <span className="text-xs text-caption">입금 기한</span>
-              <span className="text-sm font-extrabold tabular-nums">
+              <span className="text-sm font-bold tabular-nums">
                 {kstDateTimeLabel(order.priceLock.expiresAt)}
               </span>
             </div>
@@ -1711,10 +1713,10 @@ function OrderComplete({
             : "본사 확인 후 출고 일정이 확정되면 안내드립니다."}
         </p>
         <div className="w-full flex flex-col gap-2.5">
-          <Button className="h-[52px] rounded-2xl text-sm shadow-primary/25" onClick={onViewHistory}>
+          <Button className="h-[52px] rounded-md text-sm shadow-primary/25" onClick={onViewHistory}>
             주문 내역 보기
           </Button>
-          <Button variant="secondary" className="h-12 rounded-2xl text-sm" onClick={onBackToCatalog}>
+          <Button variant="secondary" className="h-12 rounded-md text-sm" onClick={onBackToCatalog}>
             카탈로그로 돌아가기
           </Button>
         </div>
@@ -1727,9 +1729,9 @@ function OrderComplete({
 function ListSkeleton() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-      <div className="h-64 rounded-3xl bg-slate-100 animate-pulse" />
-      <div className="h-64 rounded-3xl bg-slate-100 animate-pulse" />
-      <div className="h-64 rounded-3xl bg-slate-100 animate-pulse" />
+      <div className="h-64 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-64 rounded-md bg-slate-100 animate-pulse" />
+      <div className="h-64 rounded-md bg-slate-100 animate-pulse" />
     </div>
   );
 }
@@ -1737,15 +1739,15 @@ function ListSkeleton() {
 /** 로드 실패 상태 + 재시도. */
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="bg-white border border-line rounded-3xl shadow-sm p-8 flex flex-col items-center gap-3 text-center">
-      <div className="w-12 h-12 rounded-2xl bg-red-50 grid place-items-center text-red-500">
+    <div className="bg-white border border-line rounded-md p-8 flex flex-col items-center gap-3 text-center">
+      <div className="w-12 h-12 rounded-md bg-red-50 grid place-items-center text-red-500">
         <AlertCircleIcon className="w-6 h-6" />
       </div>
       <div className="text-sm font-bold">도매 정보를 불러오지 못했습니다</div>
       <p className="text-xs text-caption leading-relaxed m-0">{message}</p>
       <button
         onClick={onRetry}
-        className="h-10 px-4 rounded-xl bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
+        className="h-10 px-4 rounded-md bg-white border border-line hover:border-primary-light hover:text-primary text-body text-xs font-semibold"
       >
         다시 시도
       </button>

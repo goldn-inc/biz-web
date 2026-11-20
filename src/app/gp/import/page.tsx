@@ -74,7 +74,7 @@ export default function GpImportPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2">
-          <h1 className="text-[15px] font-extrabold">초기 재고 이관</h1>
+          <h1 className="text-xl font-bold tracking-tight">초기 재고 이관</h1>
           <span className="text-caption text-[12px]">
             보유 재고를 CSV 한 장으로 등록합니다 — 도매 입고분은 자동으로 들어오므로 올리지 마세요
           </span>
@@ -95,7 +95,7 @@ export default function GpImportPage() {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               CSV 선택
             </button>
@@ -162,7 +162,7 @@ export default function GpImportPage() {
                 </span>
               )}
               {committed ? (
-                <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-blue-100 text-primary font-semibold">
                   반영 완료
                 </span>
               ) : null}
@@ -179,7 +179,7 @@ export default function GpImportPage() {
                   type="button"
                   disabled={!canCommit || busy !== null}
                   onClick={() => file && void send(file, true)}
-                  className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:bg-slate-300"
+                  className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:bg-slate-300"
                 >
                   {busy === "commit"
                     ? "반영 중…"
@@ -205,7 +205,7 @@ export default function GpImportPage() {
             </div>
 
             {result.notices.length > 0 ? (
-              <ul className="rounded-md border border-blue-200 bg-blue-50 px-4 py-2 text-blue-900 list-disc pl-8 flex flex-col gap-0.5">
+              <ul className="rounded-md border border-primary/25 bg-primary/5 px-4 py-2 text-blue-900 list-disc pl-8 flex flex-col gap-0.5">
                 {result.notices.map((n) => (
                   <li key={n}>{n}</li>
                 ))}

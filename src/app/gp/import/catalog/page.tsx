@@ -62,14 +62,14 @@ export default function GpCatalogImportPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2">
-          <h1 className="text-[15px] font-extrabold">카다로그 이관</h1>
+          <h1 className="text-xl font-bold tracking-tight">카다로그 이관</h1>
           <span className="text-caption text-[12px]">
             골드펜 「엑셀저장 → 기본정보」 파일을 그대로 올리세요 — 스톤정보 시트는 필요 없습니다
           </span>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="ml-auto h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+            className="ml-auto h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
           >
             엑셀 선택
           </button>
@@ -139,7 +139,7 @@ export default function GpCatalogImportPage() {
                     type="button"
                     disabled={!canCommit || busy !== null}
                     onClick={() => file && void send(file, true)}
-                    className="h-8 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-40"
+                    className="h-8 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-40"
                   >
                     {busy === "commit" ? "반영 중…" : "반영하기"}
                   </button>

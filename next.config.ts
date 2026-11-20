@@ -49,7 +49,9 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self'",
-              "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://*.r2.dev https://*.supabase.co",
+              // 본사 원장 모델 사진(카다로그 「본사 모델」) 호스트 3곳: 사방넷 1,938 · 자사몰(makeshop) 177 · goldn.co.kr 3(11-19 실측).
+              // shortcut: 외부 사진 서버에 기대는 구조, 매장이 늘거나 사진이 깨지면 R2 로 옮긴다.
+              "img-src 'self' data: blob: https://*.r2.cloudflarestorage.com https://*.r2.dev https://*.supabase.co https://pic.sabangnet.co.kr https://cdn1-aka.makeshop.co.kr https://goldn.co.kr",
               `connect-src ${getConnectSrcOrigins()}`,
             ].join("; "),
           },

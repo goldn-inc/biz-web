@@ -48,6 +48,7 @@ const PAGE_SIZE = 200;
  * 하단 고정 합계줄. 키보드: / 검색 · ↑↓ 행 · Enter 상세 · Esc 닫기 · N 직접등록 · M 묶기.
  */
 export default function GpInventoryPage() {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const { token } = useBizSession();
 
   const [status, setStatus] = useState<GpItemStatus | "ALL">("IN_STOCK");
@@ -370,7 +371,7 @@ export default function GpInventoryPage() {
       {/* 타이틀 + 조회줄 — 흰 헤더, 강한 위계 */}
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">재고 목록</h1>
+          <h1 className="text-xl font-bold tracking-tight">재고 목록</h1>
           <span className="text-caption text-[12px]">
             {loading
               ? "불러오는 중…"
@@ -393,7 +394,7 @@ export default function GpInventoryPage() {
             <button
               type="button"
               onClick={() => setRegisterOpen(true)}
-              className="h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
               title="단축키 N"
             >
               직접등록
@@ -412,6 +413,16 @@ export default function GpInventoryPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {/* 휴대폰 폭에서는 거르개를 접어 첫 화면에 표가 보이게 한다. sm 이상은 늘 펼친다. */}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className="sm:hidden h-8 px-3 rounded-md border border-line bg-white text-[13px]"
+          >
+            거르개 {filtersOpen ? "접기" : "펼치기"}
+          </button>
+          <div className={`${filtersOpen ? "flex" : "hidden"} sm:contents flex-wrap items-center gap-1.5 w-full`}>
           <select value={status} onChange={(e) => setStatus(e.target.value as GpItemStatus | "ALL")} className={dd}>
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
@@ -458,7 +469,9 @@ export default function GpInventoryPage() {
             ))}
           </select>
 
-          <div className="flex items-center gap-1.5 ml-1">
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:ml-1">
             <input
               ref={searchRef}
               value={qInput}
@@ -467,12 +480,12 @@ export default function GpInventoryPage() {
                 if (e.key === "Enter") setQ(qInput.trim());
               }}
               placeholder="시리얼·품명 검색  ( / )"
-              className="h-8 w-52 px-2 rounded-md border border-line bg-white"
+              className="h-8 w-44 sm:w-52 px-2 rounded-md border border-line bg-white"
             />
             <button
               type="button"
               onClick={() => setQ(qInput.trim())}
-              className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               검색
             </button>
@@ -542,7 +555,7 @@ export default function GpInventoryPage() {
                       data-row-index={i}
                       onClick={() => setSelectedIndex(i)}
                       className={`border-b border-line/70 cursor-default ${
-                        i === selectedIndex ? "bg-orange-50" : "hover:bg-surface"
+                        i === selectedIndex ? "bg-primary/5" : "hover:bg-surface"
                       }`}
                     >
                       <td className={tdNum}>{i + 1}</td>
@@ -565,7 +578,7 @@ export default function GpInventoryPage() {
                         r.serial === highlightSerial
                           ? "bg-emerald-50"
                           : i === selectedIndex
-                            ? "bg-orange-50"
+                            ? "bg-primary/5"
                             : "hover:bg-surface"
                       }`}
                     >
@@ -582,7 +595,7 @@ export default function GpInventoryPage() {
                       <td className={tdNum}>{gram(r.pureGram)}</td>
                       <td className={tdNum}>{krw(r.acquiredLaborFee)}</td>
                       <td className={tdNum}>{krw(r.acquiredUnitCost)}</td>
-                      <td className={`${tdNum} font-semibold text-red-600`}>
+                      <td className={`${tdNum} font-semibold text-ink`}>
                         {r.tagPriceSource === "SPOT"
                           ? krw(r.linkedTagPrice)
                           : r.tagPriceSource === "FIXED"
@@ -608,7 +621,7 @@ export default function GpInventoryPage() {
       </div>
 
       {/* 하단 고정 합계줄 — 필터와 무관한 매장 전체 기준 */}
-      <div className="shrink-0 h-9 px-4 flex items-center gap-4 border-t border-line bg-surface text-[12px]">
+      <div className="gp-sumbar shrink-0 min-h-9 px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface text-[12px]">
         {summary ? (
           <>
             <span>
@@ -695,7 +708,7 @@ export default function GpInventoryPage() {
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-extrabold text-[14px] font-mono">{detail.serial}</h2>
+              <h2 className="font-bold text-[14px] font-mono">{detail.serial}</h2>
               <div className="flex items-center gap-2">
                 <a
                   href={`/gp/inventory/${encodeURIComponent(detail.serial)}`}

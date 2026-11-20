@@ -48,7 +48,7 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 const STATUS_CLASS: Record<GpAppointmentStatus, string> = {
-  SCHEDULED: "bg-blue-50 text-blue-700",
+  SCHEDULED: "bg-primary/5 text-primary",
   DONE: "bg-emerald-50 text-emerald-700",
   CANCELED: "bg-slate-100 text-slate-500",
   NO_SHOW: "bg-red-50 text-red-700",
@@ -169,9 +169,9 @@ export default function GpAppointmentsPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">예약관리</h1>
+          <h1 className="text-xl font-bold tracking-tight">예약관리</h1>
           <span className="text-caption text-[12px]">{rows === null ? "불러오는 중…" : `${rows.length}건`}</span>
-          <button type="button" onClick={openNew} className="ml-auto h-8 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold">
+          <button type="button" onClick={openNew} className="ml-auto h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
             예약 등록
           </button>
         </div>
@@ -246,7 +246,7 @@ export default function GpAppointmentsPage() {
             className="w-[520px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h2 className="font-extrabold text-[14px] mb-3">{editing.id ? "예약 수정" : "예약 등록"}</h2>
+            <h2 className="font-bold text-[14px] mb-3">{editing.id ? "예약 수정" : "예약 등록"}</h2>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               <div className="col-span-2">
                 <div className={label}>고객 *</div>

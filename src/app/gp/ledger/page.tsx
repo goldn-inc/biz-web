@@ -43,7 +43,7 @@ function MetalCard({ label, data }: { label: string; data: MetalLedger | null })
   return (
     <div className="flex-1 border border-line rounded-lg p-3">
       <div className="text-[12px] text-caption font-bold mb-1">{label} 순중량 잔액</div>
-      <div className="text-[18px] font-extrabold tabular-nums">
+      <div className="text-[18px] font-bold tabular-nums">
         {data ? `${gram(data.balance)}g` : "—"}
       </div>
       {data ? (
@@ -167,12 +167,12 @@ export default function GpLedgerPage() {
     <div className="flex-1 flex flex-col min-h-0">
       <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
         <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-[15px] font-extrabold">금·현금 시재</h1>
+          <h1 className="text-xl font-bold tracking-tight">금·현금 시재</h1>
           <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setManualOpen("IN")}
-              className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
             >
               수동 입금
             </button>
@@ -206,7 +206,7 @@ export default function GpLedgerPage() {
         <div className="flex gap-3 mb-2">
           <div className="flex-1 border border-line rounded-lg p-3">
             <div className="text-[12px] text-caption font-bold mb-1">현금 잔액</div>
-            <div className="text-[18px] font-extrabold tabular-nums">
+            <div className="text-[18px] font-bold tabular-nums">
               {cashData ? krw(cashData.balance) : "—"}
             </div>
           </div>
@@ -381,7 +381,7 @@ function ManualEntryModal({
       }}
     >
       <div className="w-[360px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
-        <h2 className="font-extrabold text-[14px] mb-3">
+        <h2 className="font-bold text-[14px] mb-3">
           수동 {direction === "IN" ? "입금(입고)" : "출금(출고)"}
         </h2>
         <div className="flex flex-col gap-2.5">

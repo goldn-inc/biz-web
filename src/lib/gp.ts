@@ -457,10 +457,72 @@ export type GpCatalogProduct = {
   /** 등록 순서(=노출 순서), 첫 장이 대표 사진. */
   imageKeys: string[];
   imageUrls: string[];
+  /** 받아 쓴 본사 모델(없으면 매장만의 모델). */
+  hqModelId: string | null;
+  /** 본사 원장 사진 — 매장 사진 뒤에 붙여 보여 준다. */
+  hqPhotoUrls: string[];
   memo: string | null;
   isActive: boolean;
   inStockCount: number;
 };
+
+/**
+ * 카드·상세에 보여 줄 사진 — 매장이 올린 사진이 앞, 본사 사진이 뒤.
+ * @param p 카다로그 모델
+ * @returns 사진 URL 목록
+ */
+export function catalogPhotos(p: Pick<GpCatalogProduct, "imageUrls" | "hqPhotoUrls">): string[] {
+  return [...p.imageUrls, ...(p.hqPhotoUrls ?? [])];
+}
+
+/** 순도·색상 줄(본사 사본). 공임은 매장 등급 값 하나만 온다(등급 없으면 null). */
+export type GpVariant = {
+  id: string;
+  purityCode: string;
+  color: string | null;
+  weightGram: number | null;
+  weightMinGram: number | null;
+  weightMaxGram: number | null;
+  laborFeeKrw: number | null;
+};
+
+/** 매장 모델의 순도·색상 줄. overridden = 매장이 고친 칸(본사 동기가 건드리지 않음). */
+export type GpProductVariant = GpVariant & {
+  hqVariantId: string | null;
+  tagPrice: number | null;
+  memo: string | null;
+  isActive: boolean;
+  overridden: Array<"weightGram" | "laborFeeKrw" | "tagPrice" | "memo">;
+  inStockCount: number;
+};
+
+/** 본사 모델 목록 한 줄. */
+export type GpHqModel = {
+  hqModelId: string;
+  modelNo: string;
+  name: string;
+  category: GpCategory | null;
+  photoUrls: string[];
+  variants: GpVariant[];
+  adoptedProductId: string | null;
+};
+
+export type GpHqModelPage = {
+  total: number;
+  page: number;
+  pageSize: number;
+  rows: GpHqModel[];
+  laborGradeSet: boolean;
+};
+
+/**
+ * 줄 이름(「14K 옐로우골드」).
+ * @param v 줄
+ * @returns 화면 글자
+ */
+export function variantLabel(v: Pick<GpVariant, "purityCode" | "color">): string {
+  return v.color ? `${v.purityCode} ${v.color}` : v.purityCode;
+}
 
 export type GpCatalogProductDetail = GpCatalogProduct & {
   rentedCount: number;

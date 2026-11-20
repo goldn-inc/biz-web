@@ -3,7 +3,7 @@ export function ComingSoon({ title, stage }: { title: string; stage: string }) {
   return (
     <div className="flex-1 grid place-items-center">
       <div className="text-center">
-        <div className="text-[15px] font-extrabold mb-1">{title}</div>
+        <div className="text-[15px] font-bold mb-1">{title}</div>
         <div className="text-caption">구현 순서 {stage} — 준비 중입니다.</div>
       </div>
     </div>

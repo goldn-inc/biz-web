@@ -109,7 +109,7 @@ export default function GpSettingsPage() {
   return (
     <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-3xl px-6 py-5">
-        <h1 className="text-[15px] font-extrabold mb-1">기초 설정 — 개시 잔액</h1>
+        <h1 className="text-xl font-bold tracking-tight mb-1">기초 설정 — 개시 잔액</h1>
         <p className="text-caption text-[12px] mb-4 leading-relaxed">
           개업(또는 이 프로그램 전환) 시점의 현금·금·은 시재를 한 번 입력합니다. 이미 개시가 있으면
           입력값과 현 잔액의 <b>차이만 조정 행</b>으로 남습니다 — 원장은 수정 대신 행 추가로만
@@ -178,7 +178,7 @@ export default function GpSettingsPage() {
                 type="button"
                 onClick={() => void submit()}
                 disabled={busy}
-                className="h-9 px-5 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold disabled:opacity-50"
+                className="h-9 px-5 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
               >
                 {busy ? "저장 중…" : "저장"}
               </button>

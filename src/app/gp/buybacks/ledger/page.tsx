@@ -113,7 +113,7 @@ export default function GpBuybackLedgerPage() {
           <Link href="/gp/buybacks" className="text-primary text-[12px] hover:underline">
             ← 고금 매입
           </Link>
-          <h1 className="text-[15px] font-extrabold">매입 장부</h1>
+          <h1 className="text-xl font-bold tracking-tight">매입 장부</h1>
           <label className="flex items-center gap-1 ml-2">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 px-2 rounded-md border border-line" />
             <span>~</span>
