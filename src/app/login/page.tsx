@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, Suspense, useCallback, useRef, useState } from "react";
+import { STORE_HOME } from "@/components/gp/GpShell";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useAnimationControls } from "motion/react";
 import { useReducedMotionSafe } from "@/lib/reduced-motion";
@@ -79,7 +80,7 @@ function LoginInner() {
       });
       saveBizSession(result.accessToken, result.account);
       // 가려던 곳(next)이 있으면 그리로. 없으면 매장 프로그램 첫 화면(도매 = 재고 목록, 소매 = 주문 목록, 11-19).
-      const target = result.account.mustChangePassword ? "/change-password" : (nextPath ?? "/gp");
+      const target = result.account.mustChangePassword ? "/change-password" : (nextPath ?? STORE_HOME);
       navigateOnce(target);
     } catch (error) {
       if (!reduced) {

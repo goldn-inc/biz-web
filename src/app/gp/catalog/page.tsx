@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, bizApiUpload, BizApiError } from "@/lib/api";
+import { Pager } from "@/components/gp/frame/Pager";
 import { HqCatalogPanel } from "@/components/gp/catalog/HqCatalogPanel";
 import { VariantTable } from "@/components/gp/catalog/VariantTable";
 import {
@@ -29,6 +30,9 @@ const MAX_IMAGES = 5;
 type UploadedImage = { key: string; url: string };
 
 const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
+/** 한 페이지 모델 수 — 카드 21장(넓은 화면 한 줄 7장 × 3줄), 목록 21줄. */
+const CARD_PAGE = 21;
+const LIST_PAGE = 21;
 const NEW_SUPPLIER = "__new__";
 const NEW_STONE = "__new__";
 
@@ -119,7 +123,7 @@ function toForm(p: GpCatalogProduct): FormState {
 
 /**
  * GP 카다로그(§8.4·§8.5) — 골드펜 카다로그 대응. 사진 카드 그리드가 기본, 표 보기 토글.
- * 카드에서 수정·「이 모델로 직접등록」. 사진은 백엔드 프록시 업로드(R2 public).
+ * 상세 창에서 수정·이 모델로 직접등록. 사진은 백엔드 프록시 업로드(R2 public).
  */
 export default function GpCatalogPage() {
   const { token } = useBizSession();
@@ -129,6 +133,11 @@ export default function GpCatalogPage() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [q, setQ] = useState("");
   const [view, setView] = useState<"card" | "table">("card");
+  /** 골드펜 상단 줄 — 매입처·정렬. 목록은 매장 모델 전부를 받아 화면에서 거르고 나눈다(매장 모델은 수백 개). */
+  const [supplierFilter, setSupplierFilter] = useState("");
+  const [sort, setSort] = useState<"" | "code" | "name" | "weight" | "labor" | "stock">("");
+  const [desc, setDesc] = useState(false);
+  const [page, setPage] = useState(0);
   /** 내 카다로그(매장 모델) | 본사 모델(원장에서 받아 오기). */
   const [source, setSource] = useState<"mine" | "hq">("mine");
   const [reload, setReload] = useState(0);
@@ -312,6 +321,39 @@ export default function GpCatalogPage() {
   const viewPhotos = viewing ? catalogPhotos(viewing) : [];
 
   const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
+  const filtered = (rows ?? []).filter((p) => !supplierFilter || p.supplierId === supplierFilter);
+  const sortKey = (p: GpCatalogProduct): string | number => {
+    switch (sort) {
+      case "code":
+        return p.code ?? "";
+      case "name":
+        return p.name;
+      case "weight":
+        return p.defaultWeightGram ?? -1;
+      case "labor":
+        return p.defaultLaborFeeKrw ?? -1;
+      case "stock":
+        return p.inStockCount;
+      default:
+        return 0;
+    }
+  };
+  const shown = sort
+    ? [...filtered].sort((a, b) => {
+        const x = sortKey(a);
+        const y = sortKey(b);
+        const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "ko");
+        return desc ? -c : c;
+      })
+    : desc
+      ? [...filtered].reverse()
+      : filtered;
+  const pageSize = view === "card" ? CARD_PAGE : LIST_PAGE;
+  const pages = Math.max(1, Math.ceil(shown.length / pageSize));
+  const curPage = Math.min(page, pages - 1);
+  const pageRows = shown.slice(curPage * pageSize, (curPage + 1) * pageSize);
+  const startNo = curPage * pageSize;
+
   const td = "px-2 py-1.5 whitespace-nowrap";
   const field = "h-8 px-2 rounded-md border border-line bg-white w-full";
   const label = "text-[12px] font-bold text-caption";
@@ -352,100 +394,159 @@ export default function GpCatalogPage() {
         />
       ) : (
         <>
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">카다로그</h1>
-          <span className="text-caption text-[12px]">
-            {rows === null ? "불러오는 중…" : `${rows.length.toLocaleString()}건`}
-          </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <div className="flex rounded-md border border-line overflow-hidden">
-              {(
-                [
-                  ["card", "카드"],
-                  ["table", "목록"],
-                ] as const
-              ).map(([v, lbl]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setView(v)}
-                  className={`h-8 px-3 text-[13px] ${
-                    view === v ? "bg-surface font-bold text-primary" : "text-body hover:bg-surface"
-                  }`}
-                >
-                  {lbl}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setReload((n) => n + 1)}
-              className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
-            >
-              새로고침
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing({ id: null, form: emptyForm() })}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              모델 등록
-            </button>
-          </div>
-        </div>
-
+      <div className="px-4 pt-3 pb-2 border-b border-line bg-white flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
+          <h1 className="text-xl font-bold tracking-tight mr-2">카다로그</h1>
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value as GpCategory | "")}
+            onChange={(e) => {
+              setCategory(e.target.value as GpCategory | "");
+              setPage(0);
+            }}
             className={dd}
+            aria-label="분류구분"
           >
-            <option value="">분류: 전체</option>
+            <option value="">분류구분</option>
             {(Object.keys(GP_CATEGORY_LABEL) as GpCategory[]).map((c) => (
               <option key={c} value={c}>
-                분류: {GP_CATEGORY_LABEL[c]}
+                {GP_CATEGORY_LABEL[c]}
               </option>
             ))}
           </select>
           <select
             value={metal}
-            onChange={(e) => setMetal(e.target.value as GpMetalType | "")}
+            onChange={(e) => {
+              setMetal(e.target.value as GpMetalType | "");
+              setPage(0);
+            }}
             className={dd}
+            aria-label="표준재질"
           >
-            <option value="">재질: 전체</option>
-            <option value="GOLD">재질: 금</option>
-            <option value="SILVER">재질: 은</option>
+            <option value="">표준재질</option>
+            <option value="GOLD">금</option>
+            <option value="SILVER">은</option>
           </select>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="품명 검색"
-            className="h-8 w-52 px-2 rounded-md border border-line bg-white"
-          />
-          <label className="ml-2 flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeInactive}
-              onChange={(e) => setIncludeInactive(e.target.checked)}
-              className="accent-primary"
-            />
-            <span className="font-semibold">단종 포함</span>
-          </label>
+          <select
+            value={supplierFilter}
+            onChange={(e) => {
+              setSupplierFilter(e.target.value);
+              setPage(0);
+            }}
+            className={dd}
+            aria-label="매입처구분"
+          >
+            <option value="">매입처구분</option>
+            {(suppliers ?? []).map((sp) => (
+              <option key={sp.id} value={sp.id}>
+                {sp.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={includeInactive ? "all" : "active"}
+            onChange={(e) => {
+              setIncludeInactive(e.target.value === "all");
+              setPage(0);
+            }}
+            className={dd}
+            aria-label="단종여부"
+          >
+            <option value="active">정상상품</option>
+            <option value="all">단종 포함</option>
+          </select>
           {stoneFilter ? (
-            <span className="flex items-center gap-1 px-2 h-8 rounded-md bg-amber-50 text-amber-800 text-[12px] font-semibold">
-              스톤: {(stones ?? []).find((s) => s.id === stoneFilter)?.name ?? "필터"}
+            <span className="flex items-center gap-1 px-2 h-8 rounded-md bg-warn/10 text-warn text-[12px] font-semibold">
+              스톤: {(stones ?? []).find((st) => st.id === stoneFilter)?.name ?? "필터"}
               <button
                 type="button"
                 onClick={() => setStoneFilter(null)}
                 className="ml-1 hover:text-ink"
-                title="스톤 필터 해제"
+                aria-label="스톤 필터 해제"
               >
                 ✕
               </button>
             </span>
           ) : null}
         </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as typeof sort);
+              setPage(0);
+            }}
+            className={dd}
+            aria-label="정렬필드"
+          >
+            <option value="">등록순</option>
+            <option value="code">품번</option>
+            <option value="name">품명</option>
+            <option value="weight">중량</option>
+            <option value="labor">공임</option>
+            <option value="stock">재고</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              setDesc((d) => !d);
+              setPage(0);
+            }}
+            className="h-8 w-8 rounded-md border border-line bg-white text-body hover:bg-surface"
+            aria-label={desc ? "내림차순, 누르면 올림차순" : "올림차순, 누르면 내림차순"}
+          >
+            {desc ? "▼" : "▲"}
+          </button>
+          <input
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(0);
+            }}
+            placeholder="품명 검색"
+            aria-label="품명 검색"
+            className="h-8 w-52 px-2 rounded-md border border-line bg-white"
+          />
+          <button
+            type="button"
+            onClick={() => setReload((n) => n + 1)}
+            className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
+          >
+            새로고침
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing({ id: null, form: emptyForm() })}
+            className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
+          >
+            단독등록
+          </button>
+          <div className="ml-auto flex rounded-md border border-line overflow-hidden">
+            {(
+              [
+                ["card", "카드"],
+                ["table", "목록"],
+              ] as const
+            ).map(([v, lbl]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => {
+                  setView(v);
+                  setPage(0);
+                }}
+                className={`h-8 px-3 text-[13px] ${
+                  view === v ? "bg-primary/10 font-semibold text-primary" : "text-body hover:bg-surface"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="m-0 text-center text-[12px] text-caption tabular-nums">
+          {rows === null ? "불러오는 중…" : `총 ${shown.length.toLocaleString()} 건 : 총 ${pages.toLocaleString()} 페이지`}
+        </p>
       </div>
 
       <div className="flex-1 overflow-auto bg-white p-3">
@@ -457,12 +558,12 @@ export default function GpCatalogPage() {
             만들어진 모델이 여기 쌓입니다.
           </div>
         ) : view === "card" ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
-            {(rows ?? []).map((p) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 border-l border-t border-line">
+            {pageRows.map((p) => (
               <div
                 key={p.id}
-                className={`rounded-lg border border-line overflow-hidden flex flex-col ${
-                  p.isActive ? "bg-white" : "bg-slate-50 opacity-70"
+                className={`border-r border-b border-line overflow-hidden flex flex-col ${
+                  p.isActive ? "bg-white" : "bg-surface opacity-70"
                 }`}
               >
                 <button
@@ -544,14 +645,11 @@ export default function GpCatalogPage() {
                   <div className="text-[12px] text-caption truncate">
                     {p.supplierName ?? "매입처 미지정"}
                   </div>
-                  <div className="mt-1 flex gap-1.5">
-                    <Link
-                      href={`/gp/inventory?register=${p.id}`}
-                      className="h-7 px-2 inline-flex items-center rounded-md border border-line text-[12px] text-body hover:bg-surface"
-                    >
-                      이 모델로 직접등록
-                    </Link>
-                  </div>
+                  {p.memo ? (
+                    <div className="mt-0.5 pt-1 border-t border-line text-[12px] text-danger line-clamp-2" title={p.memo}>
+                      {p.memo}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -577,13 +675,13 @@ export default function GpCatalogPage() {
               </tr>
             </thead>
             <tbody>
-              {(rows ?? []).map((p, i) => (
+              {pageRows.map((p, i) => (
                 <tr
                   key={p.id}
                   onDoubleClick={() => openViewing(p.id)}
                   className="border-b border-line/70 cursor-default hover:bg-surface"
                 >
-                  <td className={`${td} text-right tabular-nums`}>{i + 1}</td>
+                  <td className={`${td} text-right tabular-nums`}>{startNo + i + 1}</td>
                   <td className={`${td} tabular-nums text-caption`}>{p.code ?? "—"}</td>
                   <td className={`${td} font-semibold`}>
                     <button
@@ -649,6 +747,7 @@ export default function GpCatalogPage() {
             </tbody>
           </table>
         )}
+        <Pager page={curPage} pages={pages} onGo={setPage} />
       </div>
         </>
       )}
@@ -1210,6 +1309,14 @@ export default function GpCatalogPage() {
               >
                 닫기
               </button>
+              {viewing ? (
+                <Link
+                  href={`/gp/inventory?register=${viewing.id}`}
+                  className="h-8 px-3 inline-flex items-center rounded-md border border-line text-body hover:bg-surface"
+                >
+                  이 모델로 직접등록
+                </Link>
+              ) : null}
               {viewing ? (
                 <button
                   type="button"

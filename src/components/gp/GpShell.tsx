@@ -8,10 +8,10 @@ import { gpHome, useGpView, type GpView as View } from "@/lib/gpView";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 
 /*
- * GP 매장 프로그램 셸(확정 4안 — 밀착형 다듬기). 11-19 부터 biz-web 의 유일한 셸이다.
- * 골드펜의 정보 구조(좌측 상시 트리 2단 + 본문 격자)는 유지하고 질감만 현대화:
- * 세로 격자선 없음, 흰 헤더, 13px, biz-web 디자인 토큰 위에서.
- * 예전 (shell) 화면(본사 도매 주문·카탈로그·앱 예약·거래·쿠폰·매장 정보)도 트리 안 메뉴로 연다.
+ * biz-web 공용 셸. 두 구역을 같은 틀로 연다(11-20 사용자 결정).
+ * - 매장 화면(store): 평소 쓰는 매입·앱 연동 화면(앱 현황·방문 예약·거래·쿠폰·본사 도매·매장 정보). 로그인하면 여기.
+ * - GP(gp): 골드펜형 매장 업무. 머리줄 GP 버튼으로 들어가고 매장 화면 버튼으로 돌아온다.
+ * 골드펜의 정보 구조(좌측 상시 트리 2단 + 본문 격자)를 두 구역이 같이 쓴다.
  * 세션 가드는 쓰는 레이아웃이 BizSessionProvider 로 감싼다.
  */
 
@@ -73,22 +73,6 @@ const GP_TREE: TreeGroup[] = [
     ],
   },
   {
-    label: "본사 도매",
-    children: [
-      { href: "/wholesale", label: "본사 주문" },
-      { href: "/catalog", label: "카탈로그 신청" },
-    ],
-  },
-  {
-    label: "금은마켓 앱",
-    children: [
-      { href: "/dashboard", label: "앱 현황" },
-      { href: "/reservations", label: "방문 예약" },
-      { href: "/transactions", label: "거래" },
-      { href: "/coupons", label: "쿠폰" },
-    ],
-  },
-  {
     label: "카다로그",
     children: [
       { href: "/gp/catalog", label: "모델 관리" },
@@ -118,10 +102,36 @@ const GP_TREE: TreeGroup[] = [
       { href: "/gp/staff", label: "매장 직원" },
       { href: "/gp/import", label: "초기 재고 이관" },
       { href: "/gp/import/catalog", label: "카다로그 이관" },
-      { href: "/store-info", label: "매장 정보" },
     ],
   },
 ];
+
+/** 매장 화면(평소) 메뉴. 금은마켓 앱 연동 매입이 중심이다. */
+const STORE_TREE: TreeGroup[] = [
+  {
+    label: "금은마켓 앱",
+    children: [
+      { href: "/dashboard", label: "앱 현황" },
+      { href: "/transactions", label: "거래·현장 매입" },
+      { href: "/reservations", label: "방문 예약" },
+      { href: "/coupons", label: "쿠폰" },
+    ],
+  },
+  {
+    label: "본사 도매",
+    children: [
+      { href: "/wholesale", label: "본사 주문" },
+      { href: "/catalog", label: "카탈로그 신청" },
+    ],
+  },
+  {
+    label: "기초관리",
+    children: [{ href: "/store-info", label: "매장 정보" }],
+  },
+];
+
+/** 매장 화면의 첫 화면. 로그인 뒤 기본 목적지와 같다. */
+export const STORE_HOME = "/dashboard";
 
 /**
  * 매장 운영 방식에 맞는 메뉴 트리. 둘 다인 매장은 고른 화면(도매/소매)만.
@@ -152,19 +162,21 @@ function viewOfPath(pathname: string): View | null {
 }
 
 /**
- * biz-web 전체 공용 셸. 로그인 뒤 모든 화면(GP 화면과 본사 도매·앱 연동 화면)이 이 틀 안에서 열린다.
+ * biz-web 공용 셸. 매장 화면과 GP 가 같은 틀을 쓰고 메뉴·머리줄 버튼만 다르다.
+ * @param area store = 매장 화면(평소), gp = 골드펜형 매장 업무
  * @param children 본문
  * @returns 상단 띠 + 좌측 트리 + 본문
  */
-export function GpShell({ children }: { children: React.ReactNode }) {
+export function GpShell({ area, children }: { area: "store" | "gp"; children: React.ReactNode }) {
   const { account, logout, token } = useBizSession();
   const pathname = usePathname();
   const router = useRouter();
   const { view: pickedView, setView } = useGpView(account.gpMode);
   // 둘 다인 매장만 주소가 화면을 이긴다. 한쪽 매장은 서버가 막으므로 메뉴를 바꾸지 않는다.
   const view = (setView ? viewOfPath(pathname) : null) ?? pickedView;
-  const tree = treeFor(view);
-  const home = gpHome(view);
+  const isGp = area === "gp";
+  const tree = isGp ? treeFor(view) : STORE_TREE;
+  const home = isGp ? gpHome(view) : STORE_HOME;
 
   /** 가장 긴 prefix 가 이긴다 — /gp/sales/new 에서 「판매 등록」만 활성(「판매 내역」 오점등 방지). */
   const activeHref = tree.flatMap((g) => g.children)
@@ -190,7 +202,7 @@ export function GpShell({ children }: { children: React.ReactNode }) {
   const [navOpen, setNavOpen] = useState(false);
 
   const nav = (
-    <nav aria-label="매장 프로그램 메뉴" className="py-3">
+    <nav aria-label={isGp ? "GP 메뉴" : "매장 화면 메뉴"} className="py-3">
       {tree.map((group) => (
         <div key={group.label} className="mb-2">
           <div className="px-5 pt-2 pb-1 text-[11px] font-semibold text-caption select-none">
@@ -247,9 +259,9 @@ export function GpShell({ children }: { children: React.ReactNode }) {
         </button>
         <Link href={home} className="flex items-baseline gap-2 min-w-0">
           <span className="font-bold text-[15px] tracking-tight text-ink truncate">{account.storeName}</span>
-          <span className="hidden sm:inline text-[12px] text-caption">매장 프로그램</span>
+          <span className="hidden sm:inline text-[12px] text-caption">{isGp ? "GP" : "매장"}</span>
         </Link>
-        {setView ? (
+        {!isGp ? null : setView ? (
           <div className="ml-1 inline-flex rounded-md bg-white border border-line p-0.5" role="tablist" aria-label="화면 고르기">
             {(["W", "R"] as const).map((v) => (
               <button
@@ -274,7 +286,7 @@ export function GpShell({ children }: { children: React.ReactNode }) {
             {view === "R" ? "소매" : "도매"}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-3 sm:gap-4">
           {spot && (spot.goldKrwPerGram || spot.silverKrwPerGram) ? (
             <dl className="hidden md:flex items-center gap-4 m-0 text-[12px] text-caption" aria-label="오늘 국내 시세">
               {spot.goldKrwPerGram ? (
@@ -292,6 +304,21 @@ export function GpShell({ children }: { children: React.ReactNode }) {
               {spot.asOf ? <div className="tabular-nums">{spot.asOf.slice(5, 10).replace("-", ".")} 기준</div> : null}
             </dl>
           ) : null}
+          {isGp ? (
+            <Link
+              href={STORE_HOME}
+              className="h-8 px-3 inline-flex items-center rounded-md border border-line text-body hover:bg-surface whitespace-nowrap"
+            >
+              매장 화면
+            </Link>
+          ) : (
+            <Link
+              href={gpHome(pickedView)}
+              className="h-8 px-3 inline-flex items-center rounded-md bg-primary hover:bg-primary-light text-white font-semibold whitespace-nowrap"
+            >
+              GP
+            </Link>
+          )}
           <button
             type="button"
             onClick={logout}
