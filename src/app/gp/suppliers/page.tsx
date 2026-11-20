@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import {
   GP_SUPPLIER_TYPE_LABEL,
   type GpSupplierRow,
@@ -76,6 +77,7 @@ export default function GpSuppliersPage() {
 
   const [includeInactive, setIncludeInactive] = useState(false);
   const [q, setQ] = useState("");
+  const [typeFilter, setTypeFilter] = useState<GpSupplierType | "">("");
   const [reload, setReload] = useState(0);
   const [rows, setRows] = useState<GpSupplierRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -169,127 +171,102 @@ export default function GpSuppliersPage() {
     })();
   }, [editing, token]);
 
-  const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const td = "px-2 py-1.5 whitespace-nowrap";
-
   const field = "h-8 px-2 rounded-md border border-line bg-white w-full";
   const label = "text-[12px] font-bold text-caption";
+  const shown = typeFilter ? filtered.filter((s) => s.type === typeFilter) : filtered;
+  const open = (s: GpSupplierRow) => setEditing({ id: s.id, form: toForm(s) });
+  const columns: Array<GpColumn<GpSupplierRow>> = [
+    { key: "type", head: "구분", cell: (s) => GP_SUPPLIER_TYPE_LABEL[s.type] },
+    {
+      key: "name",
+      head: "거래처명",
+      cell: (s) => (
+        <button type="button" onClick={() => open(s)} className="text-primary font-semibold hover:underline">
+          {s.name}
+        </button>
+      ),
+      text: (s) => s.name,
+    },
+    { key: "biz", head: "사업자명", cell: (s) => s.businessName ?? "—" },
+    { key: "ceo", head: "대표자", cell: (s) => s.ceoName ?? "—" },
+    { key: "phone", head: "전화번호", cell: (s) => s.phone ?? "—" },
+    { key: "mgr", head: "담당자", group: "담당", cell: (s) => s.managerName ?? "—" },
+    { key: "mgrPhone", head: "연락처", group: "담당", cell: (s) => s.managerPhone ?? "—" },
+    { key: "hm", head: "매입해리", align: "r", cell: (s) => (s.hallmarkFactor != null ? s.hallmarkFactor.toFixed(2) : "—") },
+    { key: "lead", head: "주문소요일", align: "r", cell: (s) => (s.orderLeadDays != null ? `${s.orderLeadDays}일` : "—") },
+    {
+      key: "state",
+      head: "상태",
+      align: "c",
+      cell: (s) =>
+        s.isActive ? (
+          <span className="px-1.5 py-0.5 rounded text-[12px] font-semibold bg-emerald-50 text-emerald-700">활성</span>
+        ) : (
+          <span className="px-1.5 py-0.5 rounded text-[12px] font-semibold bg-slate-100 text-slate-400">비활성</span>
+        ),
+      text: (s) => (s.isActive ? "활성" : "비활성"),
+    },
+  ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">거래처</h1>
-          <span className="text-caption text-[12px]">
-            {rows === null ? "불러오는 중…" : `${filtered.length.toLocaleString()}건`}
-          </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setReload((n) => n + 1)}
-              className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
-            >
-              새로고침
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing({ id: null, form: EMPTY_FORM })}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              거래처 등록
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+    <>
+      <GpListPage
+        title="거래처"
+        filters={
+          <>
+            <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as GpSupplierType | "")} className={dd} aria-label="구분">
+              <option value="">구분 전체</option>
+              {(Object.keys(GP_SUPPLIER_TYPE_LABEL) as GpSupplierType[]).map((t) => (
+                <option key={t} value={t}>
+                  {GP_SUPPLIER_TYPE_LABEL[t]}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeInactive}
+                onChange={(e) => setIncludeInactive(e.target.checked)}
+                className="accent-primary"
+              />
+              <span className="font-semibold">비활성 포함</span>
+            </label>
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReload((n) => n + 1)}
+                className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
+              >
+                새로고침
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing({ id: null, form: EMPTY_FORM })}
+                className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
+              >
+                거래처 등록
+              </button>
+            </div>
+          </>
+        }
+        search={
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="이름·사업자명·전화 검색"
+            aria-label="거래처 검색"
             className="h-8 w-56 px-2 rounded-md border border-line bg-white"
           />
-          <label className="ml-2 flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeInactive}
-              onChange={(e) => setIncludeInactive(e.target.checked)}
-              className="accent-primary"
-            />
-            <span className="font-semibold">비활성 포함</span>
-          </label>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-auto bg-white">
-        {loadError ? (
-          <div className="p-6 text-center text-red-600">{loadError}</div>
-        ) : rows !== null && filtered.length === 0 ? (
-          <div className="p-10 text-center text-caption">
-            거래처가 없습니다. 거래처 등록으로 첫 매입처를 올리세요 — 직접등록 입고 폼에서
-            인라인으로 만든 거래처도 여기 나타납니다.
-          </div>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              <tr>
-                <th className={th}>No</th>
-                <th className={th}>구분</th>
-                <th className={th}>거래처명</th>
-                <th className={th}>사업자명</th>
-                <th className={th}>대표자</th>
-                <th className={th}>전화번호</th>
-                <th className={th}>담당자</th>
-                <th className={th}>담당연락처</th>
-                <th className={`${th} text-right`}>매입해리</th>
-                <th className={`${th} text-right`}>주문소요일</th>
-                <th className={th}>상태</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s, i) => (
-                <tr
-                  key={s.id}
-                  onDoubleClick={() => setEditing({ id: s.id, form: toForm(s) })}
-                  className="border-b border-line/70 cursor-default hover:bg-surface"
-                >
-                  <td className={`${td} text-right tabular-nums`}>{i + 1}</td>
-                  <td className={td}>{GP_SUPPLIER_TYPE_LABEL[s.type]}</td>
-                  <td className={`${td} font-semibold`}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ id: s.id, form: toForm(s) })}
-                      className="text-primary hover:underline"
-                    >
-                      {s.name}
-                    </button>
-                  </td>
-                  <td className={td}>{s.businessName ?? "—"}</td>
-                  <td className={td}>{s.ceoName ?? "—"}</td>
-                  <td className={td}>{s.phone ?? "—"}</td>
-                  <td className={td}>{s.managerName ?? "—"}</td>
-                  <td className={td}>{s.managerPhone ?? "—"}</td>
-                  <td className={`${td} text-right tabular-nums`}>
-                    {s.hallmarkFactor != null ? s.hallmarkFactor.toFixed(2) : "—"}
-                  </td>
-                  <td className={`${td} text-right tabular-nums`}>
-                    {s.orderLeadDays != null ? `${s.orderLeadDays}일` : "—"}
-                  </td>
-                  <td className={td}>
-                    {s.isActive ? (
-                      <span className="px-1.5 py-0.5 rounded text-[12px] font-semibold bg-emerald-50 text-emerald-700">
-                        활성
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.5 rounded text-[12px] font-semibold bg-slate-100 text-slate-400">
-                        비활성
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+        }
+        total={rows === null ? null : shown.length}
+        columns={columns}
+        rows={shown}
+        rowKey={(s) => s.id}
+        loading={rows === null && !loadError}
+        error={loadError}
+        empty="거래처가 없습니다. 거래처 등록으로 첫 매입처를 올리세요 — 직접등록 입고 폼에서 인라인으로 만든 거래처도 여기 나타납니다."
+        xlsName="거래처"
+      />
 
       {editing ? (
         <div
@@ -455,6 +432,6 @@ export default function GpSuppliersPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

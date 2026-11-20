@@ -4,6 +4,7 @@ import Link from "next/link";
 import { VoucherField, VoucherHead } from "@/components/gp/frame/VoucherHead";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import {
   GP_PURCHASE_KIND_LABEL,
@@ -83,6 +84,7 @@ export default function GpPurchasesPage() {
   );
 
   const [busy, setBusy] = useState(false);
+  const [listSupplier, setListSupplier] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   /** 매장 재질 기준(순도별 해리). 미리보기 해리 폴백이 서버와 같은 값을 쓰게 하는 소스. */
   const [materialStandards, setMaterialStandards] = useState<GpMaterialStandard[] | null>(null);
@@ -283,6 +285,25 @@ export default function GpPurchasesPage() {
       setBusy(false);
     }
   }
+
+  const listRows = (rows ?? []).filter((r) => !listSupplier || r.supplierId === listSupplier);
+  const listColumns: Array<GpColumn<GpPurchaseRow>> = [
+    {
+      key: "no",
+      head: "거래번호",
+      cell: (r) => (
+        <Link href={`/gp/purchases/${r.id}`} className="text-primary font-semibold hover:underline tabular-nums">
+          {r.purchaseNo}
+        </Link>
+      ),
+      text: (r) => r.purchaseNo,
+    },
+    { key: "on", head: "매입일", cell: (r) => r.purchaseDate },
+    { key: "sup", head: "매입처", cell: (r) => r.supplierName ?? "—" },
+    { key: "buy", head: "매입", group: "금액(원)", align: "r", cell: (r) => krw(r.purchaseAmount), text: (r) => r.purchaseAmount, sum: (rs) => krw(rs.reduce((a, r) => a + r.purchaseAmount, 0)) },
+    { key: "settled", head: "결제·반품", group: "금액(원)", align: "r", cell: (r) => krw(r.settledAmount), text: (r) => r.settledAmount, sum: (rs) => krw(rs.reduce((a, r) => a + r.settledAmount, 0)) },
+    { key: "memo", head: "메모", cell: (r) => <span className="text-caption">{r.memo ?? "—"}</span>, text: (r) => r.memo ?? "" },
+  ];
 
   return (
     <div className="flex-1 overflow-auto bg-ground">
@@ -566,49 +587,28 @@ export default function GpPurchasesPage() {
         </div>
 
         {/* 최근 전표 */}
-        <section className="mt-8">
-          <h2 className="text-[14px] font-bold mb-2">최근 매입 전표</h2>
-          {!rows ? (
-            <div className="text-caption text-[13px]">불러오는 중…</div>
-          ) : rows.length === 0 ? (
-            <div className="text-caption text-[13px]">등록된 매입 전표가 없습니다.</div>
-          ) : (
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b border-line">
-                  <th className={th}>거래번호</th>
-                  <th className={th}>매입일</th>
-                  <th className={th}>매입처</th>
-                  <th className={thNum}>매입</th>
-                  <th className={thNum}>결제·반품</th>
-                  <th className={th}>메모</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-b border-line/60 text-[13px]">
-                    <td className="px-2 py-1.5 tabular-nums">
-                      <Link
-                        href={`/gp/purchases/${row.id}`}
-                        className="text-primary font-semibold hover:underline"
-                      >
-                        {row.purchaseNo}
-                      </Link>
-                    </td>
-                    <td className="px-2 py-1.5">{row.purchaseDate}</td>
-                    <td className="px-2 py-1.5">{row.supplierName ?? "—"}</td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {krw(row.purchaseAmount)}
-                    </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">
-                      {krw(row.settledAmount)}
-                    </td>
-                    <td className="px-2 py-1.5 text-caption">{row.memo ?? "—"}</td>
-                  </tr>
+        <section className="mt-8 flex flex-col rounded-lg border border-line overflow-hidden">
+          <GpListPage
+            title={<span className="text-[15px]">최근 매입 전표</span>}
+            filters={
+              <select value={listSupplier} onChange={(e) => setListSupplier(e.target.value)} className="h-8 px-2 rounded-md border border-line bg-white text-[13px]" aria-label="목록 매입처">
+                <option value="">매입처 전체</option>
+                {suppliers.map((sp) => (
+                  <option key={sp.id} value={sp.id}>
+                    {sp.name}
+                  </option>
                 ))}
-              </tbody>
-            </table>
-          )}
+              </select>
+            }
+            total={rows ? listRows.length : null}
+            columns={listColumns}
+            rows={listRows}
+            rowKey={(r) => r.id}
+            loading={!rows}
+            empty="등록된 매입 전표가 없습니다."
+            sumLabel={listSupplier ? "이 매입처 합계(최근 50건 중)" : "최근 50건 합계"}
+            xlsName="매입전표"
+          />
         </section>
       </div>
     </div>

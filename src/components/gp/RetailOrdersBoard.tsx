@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { StageBar } from "@/components/gp/frame/StageBar";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { CustomerPicker } from "@/components/gp/CustomerPicker";
@@ -150,7 +151,6 @@ export function RetailOrdersBoard({ view, title }: Props) {
 
   const rows = useMemo(() => data?.lines ?? [], [data]);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const allChecked = rows.length > 0 && rows.every((r) => checked.has(r.lineId));
 
   const applyBulk = useCallback(() => {
     if (checked.size === 0) return;
@@ -206,9 +206,6 @@ export function RetailOrdersBoard({ view, title }: Props) {
       .catch((e) => setFlash(e instanceof BizApiError ? e.message : "삭제하지 못했습니다."));
   }, [deleting, deleteReason, token]);
 
-  const th = "px-1.5 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const td = "px-1.5 py-1.5 whitespace-nowrap";
-
   const calendarCells = useMemo(() => {
     const [y, m] = month.split("-").map(Number);
     const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
@@ -219,51 +216,242 @@ export function RetailOrdersBoard({ view, title }: Props) {
     return out;
   }, [month]);
 
-  return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">{title}</h1>
-          <span className="text-caption text-[12px]">
-            {data === null ? "불러오는 중…" : `${data.total.toLocaleString()}줄`}
-          </span>
-          {isDue ? (
-            <div className="ml-2 inline-flex rounded-md border border-line overflow-hidden">
-              {(["list", "calendar"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMode(m)}
-                  className={`h-8 px-3 ${mode === m ? "bg-primary text-white font-bold" : "bg-white hover:bg-surface"}`}
-                >
-                  {m === "list" ? "목록" : "달력"}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <div className="ml-auto flex items-center gap-1.5">
-            <button type="button" onClick={() => setReload((n) => n + 1)} className="h-8 px-3 rounded-md border border-line hover:bg-surface">
-              새로고침
-            </button>
-            {view === "all" ? (
-              <button type="button" onClick={() => setCreating(true)} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
-                주문 등록
+  const calendarMode = mode === "calendar" && isDue;
+  const modeToggle = isDue ? (
+    <div className="inline-flex rounded-md border border-line overflow-hidden">
+      {(["list", "calendar"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          onClick={() => setMode(m)}
+          className={`h-8 px-3 ${mode === m ? "bg-primary text-white font-bold" : "bg-white hover:bg-surface"}`}
+        >
+          {m === "list" ? "목록" : "달력"}
+        </button>
+      ))}
+    </div>
+  ) : null;
+  const headButtons = (
+    <div className="ml-auto flex items-center gap-1.5">
+      <button type="button" onClick={() => setReload((n) => n + 1)} className="h-8 px-3 rounded-md border border-line hover:bg-surface">
+        새로고침
+      </button>
+      {view === "all" ? (
+        <button type="button" onClick={() => setCreating(true)} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
+          주문 등록
+        </button>
+      ) : null}
+    </div>
+  );
+  const bulkBar =
+    checked.size > 0 && view !== "deleted" ? (
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+        <b>체크된 {checked.size}줄</b>
+        <select aria-label="바꿀 칸" value={bulkField} onChange={(e) => { setBulkField(e.target.value as BulkField); setBulkValue(""); }} className={dd}>
+          {(Object.keys(BULK_LABEL) as BulkField[]).map((f) => (
+            <option key={f} value={f}>
+              {BULK_LABEL[f]}
+            </option>
+          ))}
+        </select>
+        {bulkField === "stage" ? (
+          <select aria-label="새 단계" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
+            <option value="">고르세요</option>
+            {(["RECEIVED", "ORDERED", "ARRIVED", "CANCELED"] as GpRetailStage[]).map((s) => (
+              <option key={s} value={s}>
+                {GP_RETAIL_STAGE_LABEL[s]}
+              </option>
+            ))}
+          </select>
+        ) : bulkField === "supplierId" ? (
+          <select aria-label="새 매입처" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
+            <option value="">(비움)</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        ) : bulkField === "customerId" ? (
+          <div className="w-72">
+            <CustomerPicker token={token} value={bulkCustomer} onChange={setBulkCustomer} />
+          </div>
+        ) : bulkField === "qty" ? (
+          <input aria-label="새 수량" inputMode="numeric" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className="h-8 w-20 px-2 rounded-md border border-line" />
+        ) : (
+          <input type="date" aria-label="새 날짜" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd} />
+        )}
+        <button type="button" onClick={applyBulk} className="h-8 px-3 rounded-md bg-primary text-white font-bold hover:bg-primary-light">
+          바꾸기
+        </button>
+      </div>
+    ) : null;
+
+  const columns: Array<GpColumn<GpRetailOrderLine>> = [
+    { key: "no", head: "주문", cell: (r) => <span className="tabular-nums">{r.orderNo}-{r.lineNo}</span>, text: (r) => `${r.orderNo}-${r.lineNo}` },
+    {
+      key: "stage",
+      head: "단계",
+      align: "c",
+      cell: (r) => <span className={`px-1.5 py-0.5 rounded font-semibold ${STAGE_CLASS[r.stage]}`}>{GP_RETAIL_STAGE_LABEL[r.stage]}</span>,
+      text: (r) => GP_RETAIL_STAGE_LABEL[r.stage],
+    },
+    { key: "recv", head: "접수일", cell: (r) => r.receivedOn },
+    { key: "cust", head: "고객", cell: (r) => <span className="font-semibold">{r.customerName ?? "(삭제된 고객)"}</span>, text: (r) => r.customerName ?? "" },
+    {
+      key: "photo",
+      head: "사진",
+      align: "c",
+      cell: (r) =>
+        r.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- R2 공개 주소, next/image 원격 설정 밖
+          <img src={r.photoUrl} alt={r.modelName ?? "모델 사진"} loading="lazy" className="w-9 h-9 object-cover rounded border border-line inline-block" />
+        ) : (
+          <span className="text-caption">—</span>
+        ),
+      text: () => "",
+    },
+    { key: "model", head: "모델", cell: (r) => r.modelName ?? "—" },
+    { key: "cat", head: "분류", cell: (r) => r.category ?? "—" },
+    { key: "mat", head: "재질", cell: (r) => r.material ?? "—" },
+    { key: "color", head: "색상", cell: (r) => r.color ?? "—" },
+    { key: "qty", head: "수량", align: "r", cell: (r) => r.qty, sum: (rs) => rs.reduce((a, r) => a + r.qty, 0) },
+    { key: "stone", head: "메인/보조", group: "스톤", cell: (r) => [r.stoneMain, r.stoneSub].filter(Boolean).join(" / ") || "—" },
+    { key: "size", head: "사이즈", cell: (r) => r.size ?? "—" },
+    { key: "sup", head: "매입처", cell: (r) => r.supplierName ?? "—" },
+    { key: "dueOrder", head: "발주예정", group: "날짜", cell: (r) => r.dueOrderOn ?? "—" },
+    { key: "ordered", head: "발주일", group: "날짜", cell: (r) => r.orderedOn ?? "—" },
+    { key: "dueIn", head: "입고예정", group: "날짜", cell: (r) => r.dueInOn ?? "—" },
+    { key: "arrived", head: "입고일", group: "날짜", cell: (r) => r.arrivedOn ?? "—" },
+    { key: "visit", head: "방문일", group: "날짜", cell: (r) => r.visitOn ?? "—" },
+    {
+      key: "item",
+      head: "재고",
+      cell: (r) =>
+        r.itemSerial ? (
+          <Link href={`/gp/inventory/${encodeURIComponent(r.itemSerial)}`} className="text-primary hover:underline tabular-nums">
+            {r.itemSerial}
+          </Link>
+        ) : (
+          "—"
+        ),
+      text: (r) => r.itemSerial ?? "",
+    },
+    {
+      key: "memo",
+      head: "비고",
+      cell: (r) => (
+        <span className="block max-w-[200px] truncate" title={r.memo ?? undefined}>
+          {r.memo ?? "—"}
+        </span>
+      ),
+      text: (r) => r.memo ?? "",
+    },
+    {
+      key: "act",
+      head: "",
+      align: "r",
+      cell: (r) =>
+        view === "deleted" ? (
+          <button type="button" onClick={() => restore(r)} className="h-7 px-2 rounded-md border border-line hover:bg-surface">
+            되살리기
+          </button>
+        ) : (
+          <>
+            {!r.gpItemId && r.stage !== "CANCELED" && r.stage !== "DELIVERED" ? (
+              <button type="button" onClick={() => setStocking(r)} className="h-7 px-2 rounded-md border border-line hover:bg-surface">
+                재고등록
               </button>
             ) : null}
+            {r.gpItemId && r.itemStatus === "IN_STOCK" ? (
+              <Link href="/gp/sales/new" className="ml-1 h-7 px-2 inline-flex items-center rounded-md border border-line hover:bg-surface" title="판매 등록 화면에서 이 재고 번호로 판매합니다">
+                판매등록
+              </Link>
+            ) : null}
+            {view === "all" && r.lineNo === 1 && !r.gpItemId ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteReason("");
+                  setDeleting(r);
+                }}
+                className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-red-700"
+              >
+                주문삭제
+              </button>
+            ) : null}
+          </>
+        ),
+      text: () => "",
+    },
+  ];
+
+  return (
+    <>
+      {calendarMode ? (
+        <div className="flex-1 flex flex-col min-h-0">
+          <div className="px-4 pt-3 pb-2 border-b border-line bg-white flex flex-col gap-1.5">
+            <h1 className="m-0 text-xl font-bold tracking-tight">{title}</h1>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {modeToggle}
+              <input type="month" aria-label="달" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={dd} />
+              <span className="text-caption text-[12px]">
+                {dateMeta.label} 기준 · {data === null ? "불러오는 중…" : `${data.total.toLocaleString()}줄`}
+              </span>
+              {headButtons}
+            </div>
+            {flash ? (
+              <p role="status" className="m-0 text-[12px] text-primary">
+                {flash}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex-1 overflow-auto bg-white">
+            {loadError ? (
+              <div className="p-6 text-center text-red-600">{loadError}</div>
+            ) : (
+              <div className="p-3">
+                <div className="grid grid-cols-7 border-l border-t border-line min-w-[840px]">
+                  {["일", "월", "화", "수", "목", "금", "토"].map((w) => (
+                    <div key={w} className="px-2 py-1 border-r border-b border-line text-[12px] font-bold bg-surface text-caption">
+                      {w}
+                    </div>
+                  ))}
+                  {calendarCells.map((day, i) => {
+                    const items = day ? rows.filter((r) => r[dateMeta.key] === day) : [];
+                    return (
+                      <div key={day ?? `b-${i}`} className={`min-h-[96px] px-1.5 py-1 border-r border-b border-line ${day ? "" : "bg-surface/50"}`}>
+                        {day ? <div className="text-[12px] font-bold tabular-nums">{Number(day.slice(8))}</div> : null}
+                        <ul className="space-y-0.5">
+                          {items.map((r) => (
+                            <li key={r.lineId} className={`px-1 rounded text-[11px] truncate ${STAGE_CLASS[r.stage]}`} title={`${r.customerName ?? ""} ${r.modelName ?? ""}`}>
+                              {r.customerName ?? "—"} · {r.modelName ?? "—"}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-        {mode === "calendar" && isDue ? (
-          <div className="flex items-center gap-1.5">
-            <input type="month" aria-label="달" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={dd} />
-            <span className="text-caption text-[12px]">{dateMeta.label} 기준</span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[12px] font-bold text-caption">{dateMeta.label}</span>
-            <input type="date" aria-label="시작일" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} className={dd} />
-            <span className="text-caption">~</span>
-            <input type="date" aria-label="종료일" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} className={dd} />
-            {view === "all" || view === "deleted" ? (
+      ) : (
+        <GpListPage
+          title={title}
+          filters={
+            <>
+              {modeToggle}
+              <span className="text-[12px] font-bold text-caption">{dateMeta.label}</span>
+              <input type="date" aria-label="시작일" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} className={dd} />
+              <span className="text-caption">~</span>
+              <input type="date" aria-label="종료일" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} className={dd} />
+              {headButtons}
+            </>
+          }
+          search={
+            view === "all" || view === "deleted" ? (
               <StageBar<GpRetailStage>
                 label="주문 단계"
                 steps={(["RECEIVED", "ORDERED", "ARRIVED", "DELIVERED"] as const).map((v) => [v, GP_RETAIL_STAGE_LABEL[v]])}
@@ -274,229 +462,26 @@ export function RetailOrdersBoard({ view, title }: Props) {
                   setStage(v);
                 }}
               />
-            ) : null}
-          </div>
-        )}
-        {checked.size > 0 && view !== "deleted" ? (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-            <span className="font-bold text-primary">체크한 {checked.size}줄</span>
-            <select aria-label="바꿀 칸" value={bulkField} onChange={(e) => { setBulkField(e.target.value as BulkField); setBulkValue(""); }} className={dd}>
-              {(Object.keys(BULK_LABEL) as BulkField[]).map((f) => (
-                <option key={f} value={f}>
-                  {BULK_LABEL[f]}
-                </option>
-              ))}
-            </select>
-            {bulkField === "stage" ? (
-              <select aria-label="새 단계" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
-                <option value="">고르세요</option>
-                {(["RECEIVED", "ORDERED", "ARRIVED", "CANCELED"] as GpRetailStage[]).map((s) => (
-                  <option key={s} value={s}>
-                    {GP_RETAIL_STAGE_LABEL[s]}
-                  </option>
-                ))}
-              </select>
-            ) : bulkField === "supplierId" ? (
-              <select aria-label="새 매입처" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
-                <option value="">(비움)</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            ) : bulkField === "customerId" ? (
-              <div className="w-72">
-                <CustomerPicker token={token} value={bulkCustomer} onChange={setBulkCustomer} />
-              </div>
-            ) : bulkField === "qty" ? (
-              <input aria-label="새 수량" inputMode="numeric" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className="h-8 w-20 px-2 rounded-md border border-line" />
-            ) : (
-              <input type="date" aria-label="새 날짜" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd} />
-            )}
-            <button type="button" onClick={applyBulk} className="h-8 px-3 rounded-md bg-primary text-white font-bold hover:bg-primary-light">
-              바꾸기
-            </button>
-          </div>
-        ) : null}
-        {flash ? (
-          <div className="mt-2 text-[12px] text-primary" role="status">
-            {flash}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex-1 overflow-auto bg-white">
-        {loadError ? (
-          <div className="p-6 text-center text-red-600">{loadError}</div>
-        ) : mode === "calendar" && isDue ? (
-          <div className="p-3">
-            <div className="grid grid-cols-7 border-l border-t border-line min-w-[840px]">
-              {["일", "월", "화", "수", "목", "금", "토"].map((w) => (
-                <div key={w} className="px-2 py-1 border-r border-b border-line text-[12px] font-bold bg-surface text-caption">
-                  {w}
-                </div>
-              ))}
-              {calendarCells.map((day, i) => {
-                const items = day ? rows.filter((r) => r[dateMeta.key] === day) : [];
-                return (
-                  <div key={day ?? `b-${i}`} className={`min-h-[96px] px-1.5 py-1 border-r border-b border-line ${day ? "" : "bg-surface/50"}`}>
-                    {day ? <div className="text-[12px] font-bold tabular-nums">{Number(day.slice(8))}</div> : null}
-                    <ul className="space-y-0.5">
-                      {items.map((r) => (
-                        <li key={r.lineId} className={`px-1 rounded text-[11px] truncate ${STAGE_CLASS[r.stage]}`} title={`${r.customerName ?? ""} ${r.modelName ?? ""}`}>
-                          {r.customerName ?? "—"} · {r.modelName ?? "—"}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : data !== null && rows.length === 0 ? (
-          <div className="p-10 text-center text-caption">
-            {view === "all" ? "주문이 없습니다. 주문 등록으로 첫 주문을 넣으세요." : "해당하는 주문 줄이 없습니다."}
-          </div>
-        ) : (
-          <table className="w-full border-collapse text-[12px]">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              <tr>
-                <th className={th}>
-                  <input
-                    type="checkbox"
-                    aria-label="이 쪽 전체 선택"
-                    checked={allChecked}
-                    onChange={(e) => setChecked(e.target.checked ? new Set(rows.map((r) => r.lineId)) : new Set())}
-                    className="accent-primary"
-                  />
-                </th>
-                <th className={th}>주문</th>
-                <th className={th}>단계</th>
-                <th className={th}>접수일</th>
-                <th className={th}>고객</th>
-                <th className={th}>모델</th>
-                <th className={th}>분류</th>
-                <th className={th}>재질</th>
-                <th className={th}>색상</th>
-                <th className={`${th} text-right`}>수량</th>
-                <th className={th}>스톤(메인/보조)</th>
-                <th className={th}>사이즈</th>
-                <th className={th}>매입처</th>
-                <th className={th}>발주예정</th>
-                <th className={th}>발주일</th>
-                <th className={th}>입고예정</th>
-                <th className={th}>입고일</th>
-                <th className={th}>방문일</th>
-                <th className={th}>재고</th>
-                <th className={th}>비고</th>
-                <th className={th}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.lineId} className="border-b border-line/70 hover:bg-surface">
-                  <td className={td}>
-                    <input
-                      type="checkbox"
-                      aria-label={`주문 ${r.orderNo}-${r.lineNo} 선택`}
-                      checked={checked.has(r.lineId)}
-                      onChange={(e) =>
-                        setChecked((prev) => {
-                          const next = new Set(prev);
-                          if (e.target.checked) next.add(r.lineId);
-                          else next.delete(r.lineId);
-                          return next;
-                        })
-                      }
-                      className="accent-primary"
-                    />
-                  </td>
-                  <td className={`${td} tabular-nums`}>
-                    {r.orderNo}-{r.lineNo}
-                  </td>
-                  <td className={td}>
-                    <span className={`px-1.5 py-0.5 rounded font-semibold ${STAGE_CLASS[r.stage]}`}>{GP_RETAIL_STAGE_LABEL[r.stage]}</span>
-                  </td>
-                  <td className={`${td} tabular-nums`}>{r.receivedOn}</td>
-                  <td className={`${td} font-semibold`}>{r.customerName ?? "(삭제된 고객)"}</td>
-                  <td className={td}>{r.modelName ?? "—"}</td>
-                  <td className={td}>{r.category ?? "—"}</td>
-                  <td className={td}>{r.material ?? "—"}</td>
-                  <td className={td}>{r.color ?? "—"}</td>
-                  <td className={`${td} text-right tabular-nums`}>{r.qty}</td>
-                  <td className={td}>{[r.stoneMain, r.stoneSub].filter(Boolean).join(" / ") || "—"}</td>
-                  <td className={td}>{r.size ?? "—"}</td>
-                  <td className={td}>{r.supplierName ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{r.dueOrderOn ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{r.orderedOn ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{r.dueInOn ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{r.arrivedOn ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{r.visitOn ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>
-                    {r.itemSerial ? (
-                      <Link href={`/gp/inventory/${encodeURIComponent(r.itemSerial)}`} className="text-primary hover:underline">
-                        {r.itemSerial}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className={`${td} max-w-[200px] truncate`} title={r.memo ?? undefined}>
-                    {r.memo ?? "—"}
-                  </td>
-                  <td className={`${td} text-right`}>
-                    {view === "deleted" ? (
-                      <button type="button" onClick={() => restore(r)} className="h-7 px-2 rounded-md border border-line hover:bg-surface">
-                        되살리기
-                      </button>
-                    ) : (
-                      <>
-                        {!r.gpItemId && r.stage !== "CANCELED" && r.stage !== "DELIVERED" ? (
-                          <button type="button" onClick={() => setStocking(r)} className="h-7 px-2 rounded-md border border-line hover:bg-surface">
-                            재고등록
-                          </button>
-                        ) : null}
-                        {r.gpItemId && r.itemStatus === "IN_STOCK" ? (
-                          <Link href="/gp/sales/new" className="ml-1 h-7 px-2 inline-flex items-center rounded-md border border-line hover:bg-surface" title="판매 등록 화면에서 이 재고 번호로 판매합니다">
-                            판매등록
-                          </Link>
-                        ) : null}
-                        {view === "all" && r.lineNo === 1 && !r.gpItemId ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteReason("");
-                              setDeleting(r);
-                            }}
-                            className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-red-700"
-                          >
-                            주문삭제
-                          </button>
-                        ) : null}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {mode === "list" || !isDue ? (
-        <div className="h-11 shrink-0 px-4 flex items-center gap-2 border-t border-line bg-white">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="h-8 px-3 rounded-md border border-line hover:bg-surface disabled:opacity-40">
-            이전
-          </button>
-          <span className="tabular-nums text-[12px]">
-            {page} / {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="h-8 px-3 rounded-md border border-line hover:bg-surface disabled:opacity-40">
-            다음
-          </button>
-        </div>
-      ) : null}
+            ) : null
+          }
+          total={data?.total ?? null}
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.lineId}
+          loading={data === null && !loadError}
+          error={loadError}
+          empty={view === "all" ? "주문이 없습니다. 주문 등록으로 첫 주문을 넣으세요." : "해당하는 주문 줄이 없습니다."}
+          checked={view !== "deleted" ? checked : undefined}
+          onChecked={view !== "deleted" ? setChecked : undefined}
+          flash={flash}
+          sumLabel="이 쪽 합계"
+          below={bulkBar}
+          page={page - 1}
+          pages={totalPages}
+          onPage={(n) => setPage(n + 1)}
+          startNo={data ? (data.page - 1) * data.pageSize + 1 : 1}
+        />
+      )}
 
       {creating ? (
         <OrderCreateModal
@@ -539,7 +524,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
 

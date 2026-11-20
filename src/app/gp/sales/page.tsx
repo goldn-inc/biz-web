@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import {
   GP_METAL_LABEL,
@@ -13,6 +14,11 @@ import {
   type GpSaleListResponse,
   type GpSalesPeriodSummary,
 } from "@/lib/gp";
+
+/** 판매 내역 격자 한 줄 — 품목 줄 또는 판매 소계 줄. */
+type SaleGridRow =
+  | { kind: "line"; key: string; sale: GpSale; line: GpSaleLine; first: boolean }
+  | { kind: "sub"; key: string; sale: GpSale };
 
 const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
 
@@ -252,188 +258,223 @@ export default function GpSalesHistoryPage() {
     })();
   }, [returnDraft, token]);
 
-  const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const thNum = `${th} text-right`;
-  const td = "px-2 py-1.5 whitespace-nowrap";
-  const tdNum = `${td} text-right tabular-nums`;
-
   const lineMaterial = (l: GpSaleLine) =>
     l.metalType
       ? `${GP_METAL_LABEL[l.metalType]}${l.purityCode ? ` ${l.purityCode === "UNKNOWN" ? "미상" : l.purityCode}` : ""}`
       : "—";
 
-  return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">판매 내역</h1>
-          <span className="text-caption text-[12px]">
-            {loaded === null ? "불러오는 중…" : `${loaded.total.toLocaleString()}건`}
+  /* 골드펜 판매관리 독법 — 품목 줄들 뒤에 판매 소계 줄. 틀은 한 모양 줄만 받으므로 두 종류를 한 목록으로 편다. */
+  const gridRows: SaleGridRow[] = sales.flatMap((sale) => [
+    ...sale.lines.map((line, i): SaleGridRow => ({ kind: "line", key: line.id, sale, line, first: i === 0 })),
+    { kind: "sub", key: `${sale.id}-sub`, sale },
+  ]);
+  const isSub = (r: SaleGridRow): r is Extract<SaleGridRow, { kind: "sub" }> => r.kind === "sub";
+  const lineOf = (r: SaleGridRow) => (r.kind === "line" ? r.line : null);
+  const columns: Array<GpColumn<SaleGridRow>> = [
+    {
+      key: "no",
+      head: "판매번호",
+      cell: (r) =>
+        isSub(r) ? (
+          <span className="text-[12px] text-caption">
+            소계 · {r.sale.lines.length}품목
+            {r.sale.status === "CANCELED" ? <b className="ml-2 text-red-600">취소됨</b> : null}
           </span>
-          <div className="ml-auto flex items-center gap-1.5">
+        ) : r.first ? (
+          <span className="font-mono text-[12px]">#{r.sale.saleNo}</span>
+        ) : (
+          ""
+        ),
+      text: (r) => (isSub(r) ? "소계" : r.sale.saleNo),
+    },
+    { key: "at", head: "거래일시", cell: (r) => (r.kind === "line" && r.first ? kstDateTime(r.sale.soldAt) : ""), text: (r) => kstDateTime(r.sale.soldAt) },
+    { key: "serial", head: "시리얼", cell: (r) => (lineOf(r) ? <span className="font-mono text-[12px]">{lineOf(r)?.serial ?? "—"}</span> : "") },
+    {
+      key: "name",
+      head: "품명",
+      cell: (r) => {
+        const l = lineOf(r);
+        if (!l) return "";
+        return (
+          <span className={`font-semibold ${l.returned ? "line-through text-caption" : ""}`}>
+            {l.name}
+            {l.returned ? <span className="ml-1 text-red-600 text-[11px] no-underline">반품</span> : null}
+          </span>
+        );
+      },
+      text: (r) => lineOf(r)?.name ?? "",
+    },
+    { key: "mat", head: "재질", cell: (r) => (lineOf(r) ? lineMaterial(lineOf(r) as GpSaleLine) : "") },
+    {
+      key: "pure",
+      head: "순중량(g)",
+      align: "r",
+      cell: (r) => (lineOf(r) ? gram(lineOf(r)?.pureGram ?? null) : ""),
+      text: (r) => lineOf(r)?.pureGram ?? "",
+    },
+    {
+      key: "cost",
+      head: "매입원가",
+      align: "r",
+      cell: (r) => (lineOf(r) ? krw(lineOf(r)?.acquiredCost ?? null) : ""),
+      text: (r) => lineOf(r)?.acquiredCost ?? "",
+      sum: () => (summary ? krw(summary.costTotal) : ""),
+    },
+    {
+      key: "price",
+      head: "판매가",
+      align: "r",
+      cell: (r) => (isSub(r) ? <b>{krw(r.sale.totalAmount)}</b> : <span className="font-semibold">{krw(lineOf(r)?.salePrice ?? null)}</span>),
+      text: (r) => (isSub(r) ? r.sale.totalAmount : (lineOf(r)?.salePrice ?? "")),
+      sum: () => (summary ? <b>{krw(summary.salesTotal)}</b> : ""),
+    },
+    { key: "cash", head: "현금", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.cashAmount) : ""), text: (r) => (isSub(r) ? r.sale.cashAmount : ""), sum: () => (summary ? krw(summary.cashTotal) : "") },
+    { key: "transfer", head: "이체", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.transferAmount) : ""), text: (r) => (isSub(r) ? r.sale.transferAmount : ""), sum: () => (summary ? krw(summary.transferTotal) : "") },
+    { key: "card", head: "카드", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.cardAmount) : ""), text: (r) => (isSub(r) ? r.sale.cardAmount : ""), sum: () => (summary ? krw(summary.cardTotal) : "") },
+    {
+      key: "memo",
+      head: "비고",
+      cell: (r) => {
+        if (!isSub(r)) return "";
+        const sale = r.sale;
+        const returnable = sale.lines.some((l) => !l.returned) && sale.status !== "CANCELED";
+        return (
+          <span className="flex items-center gap-1">
+            {sale.buyerMemo ? <span className="text-[12px] text-caption mr-1">고객: {sale.buyerMemo}</span> : null}
+            {returnable ? (
+              <button
+                type="button"
+                onClick={() => openReturn(sale)}
+                className="h-6 px-2 rounded border border-red-200 text-red-600 text-[12px] font-semibold hover:bg-red-50"
+              >
+                반품
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => setReload((n) => n + 1)}
-              className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
+              onClick={() => setStatement(sale)}
+              className="h-6 px-2 rounded border border-line text-body text-[12px] hover:bg-surface"
             >
-              새로고침
+              명세서
             </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className={dd}
-          />
-          <span className="text-caption">~</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={dd} />
-          <div className="flex items-center gap-1 ml-1">
-            {(
-              [
-                ["오늘", 0],
-                ["1주", 7],
-                ["1달", 30],
-              ] as const
-            ).map(([lbl, days]) => (
+          </span>
+        );
+      },
+      // 고객 메모는 손님 이름이 들어갈 수 있어 엑셀로 내보내지 않는다.
+      text: () => "",
+    },
+  ];
+
+  const periodSummary = summary ? (
+    <div className="gp-sumbar mt-2 min-h-9 px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-line bg-surface text-[12px]">
+      <b className="text-caption">기간 전체</b>
+      <span>
+        판매 <b className="tabular-nums">{summary.count.toLocaleString()}</b>건
+      </span>
+      <span>
+        품목 <b className="tabular-nums">{summary.lineCount.toLocaleString()}</b>
+      </span>
+      <span className="ml-auto text-caption">
+        원가 <b className="tabular-nums text-ink">{krw(summary.costTotal)}</b>
+      </span>
+      <span>
+        마진 <b className={`tabular-nums ${summary.marginTotal >= 0 ? "text-emerald-700" : "text-red-600"}`}>{krw(summary.marginTotal)}</b>
+      </span>
+    </div>
+  ) : null;
+  const moreBar =
+    loaded && (loaded.hasMore || moreError) ? (
+      <div className="mt-2 flex items-center justify-center gap-2 text-[12px]">
+        <span className="text-caption tabular-nums">
+          {loaded.sales.length.toLocaleString()} / {loaded.total.toLocaleString()} 표시
+        </span>
+        <button
+          type="button"
+          onClick={loadMore}
+          disabled={loadingMore}
+          className="h-7 px-3 rounded-md border border-line bg-white font-semibold hover:bg-surface disabled:opacity-50"
+        >
+          {loadingMore ? "불러오는 중…" : "더 보기"}
+        </button>
+        {moreError ? <span className="text-red-600">{moreError}</span> : null}
+      </div>
+    ) : null;
+
+  return (
+    <>
+      <GpListPage
+        title="판매 내역"
+        filters={
+          <>
+            <input type="date" aria-label="시작일" value={from} onChange={(e) => setFrom(e.target.value)} className={dd} />
+            <span className="text-caption">~</span>
+            <input type="date" aria-label="종료일" value={to} onChange={(e) => setTo(e.target.value)} className={dd} />
+            <div className="flex items-center gap-1 ml-1">
+              {(
+                [
+                  ["오늘", 0],
+                  ["1주", 7],
+                  ["1달", 30],
+                ] as const
+              ).map(([lbl, days]) => (
+                <button
+                  key={lbl}
+                  type="button"
+                  onClick={() => {
+                    setFrom(kstDateStr(new Date(), -days));
+                    setTo(kstDateStr(new Date()));
+                  }}
+                  className="h-8 px-2 rounded-md border border-line text-[12px] text-body hover:bg-surface"
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-primary" />
+              <span className="font-semibold">취소·반품 포함</span>
+            </label>
+            <div className="ml-auto flex items-center gap-1.5">
               <button
-                key={lbl}
                 type="button"
-                onClick={() => {
-                  setFrom(kstDateStr(new Date(), -days));
-                  setTo(kstDateStr(new Date()));
-                }}
-                className="h-8 px-2 rounded-md border border-line text-[12px] text-body hover:bg-surface"
+                onClick={() => setReload((n) => n + 1)}
+                className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
               >
-                {lbl}
+                새로고침
               </button>
-            ))}
-          </div>
+            </div>
+          </>
+        }
+        search={
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="시리얼·품명·메모 검색"
-            className="h-8 w-52 px-2 rounded-md border border-line bg-white ml-1"
+            aria-label="판매 검색"
+            className="h-8 w-52 px-2 rounded-md border border-line bg-white"
           />
-          <label className="ml-auto flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={showCanceled}
-              onChange={(e) => setShowCanceled(e.target.checked)}
-              className="accent-primary"
-            />
-            <span className="font-semibold">취소·반품 포함</span>
-          </label>
-        </div>
-      </div>
-
-      {/* 라인 평탄화 격자 — 골드펜 판매관리의 독법(품목 행 + 판매 소계) */}
-      <div className="flex-1 overflow-auto bg-white">
-        {loadError ? (
-          <div className="p-6 text-center text-red-600">{loadError}</div>
-        ) : loaded !== null && sales.length === 0 ? (
-          <div className="p-10 text-center text-caption">
-            {q.trim() && loaded.sales.length > 0 ? (
-              <>
-                불러온 {loaded.sales.length.toLocaleString()}건 안에는 없습니다.
-                {loaded.hasMore ? " 「더 보기」로 더 불러오면 나올 수 있습니다." : ""}
-              </>
-            ) : (
-              "기간 내 판매가 없습니다. 판매 등록에서 첫 판매를 올리세요."
-            )}
-          </div>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              <tr>
-                <th className={th}>판매번호</th>
-                <th className={th}>거래일시</th>
-                <th className={th}>시리얼</th>
-                <th className={th}>품명</th>
-                <th className={th}>재질</th>
-                <th className={thNum}>순중량(g)</th>
-                <th className={thNum}>매입원가</th>
-                <th className={thNum}>판매가</th>
-                <th className={thNum}>현금</th>
-                <th className={thNum}>이체</th>
-                <th className={thNum}>카드</th>
-                <th className={th}>비고</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map((sale) => {
-                const canceled = sale.status === "CANCELED";
-                const returnable = sale.lines.some((l) => !l.returned) && !canceled;
-                return (
-                  <SaleRows
-                    key={sale.id}
-                    sale={sale}
-                    canceled={canceled}
-                    returnable={returnable}
-                    td={td}
-                    tdNum={tdNum}
-                    lineMaterial={lineMaterial}
-                    onReturn={() => openReturn(sale)}
-                    onStatement={() => setStatement(sale)}
-                  />
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* 하단 기간 합계 — 골드펜 「거래구분별 금액 합계」 대응 */}
-      <div className="gp-sumbar shrink-0 min-h-9 px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface text-[12px]">
-        {summary ? (
+        }
+        total={loaded?.total ?? null}
+        columns={columns}
+        rows={gridRows}
+        rowKey={(r) => r.key}
+        rowClass={(r) => `${isSub(r) ? "bg-amber-50/60" : ""} ${r.sale.status === "CANCELED" ? "opacity-50" : ""}`}
+        loading={loaded === null && !loadError}
+        error={loadError}
+        empty={
+          q.trim() && loaded && loaded.sales.length > 0
+            ? `불러온 ${loaded.sales.length.toLocaleString()}건 안에는 없습니다.${loaded.hasMore ? " 「더 보기」로 더 불러오면 나올 수 있습니다." : ""}`
+            : "기간 내 판매가 없습니다. 판매 등록에서 첫 판매를 올리세요."
+        }
+        sumLabel={q.trim() ? "기간 합계(검색과 무관)" : "기간 합계"}
+        xlsName="판매내역"
+        below={
           <>
-            <span>
-              판매 <b className="tabular-nums">{summary.count.toLocaleString()}</b>건
-            </span>
-            <span>
-              품목 <b className="tabular-nums">{summary.lineCount.toLocaleString()}</b>
-            </span>
-            <span>
-              매출 <b className="tabular-nums">{krw(summary.salesTotal)}</b>
-            </span>
-            <span className="text-caption">
-              현금 <b className="tabular-nums text-ink">{krw(summary.cashTotal)}</b> · 이체{" "}
-              <b className="tabular-nums text-ink">{krw(summary.transferTotal)}</b> · 카드{" "}
-              <b className="tabular-nums text-ink">{krw(summary.cardTotal)}</b>
-            </span>
-            <span className="ml-auto text-caption">
-              원가 <b className="tabular-nums text-ink">{krw(summary.costTotal)}</b>
-            </span>
-            <span>
-              마진{" "}
-              <b
-                className={`tabular-nums ${summary.marginTotal >= 0 ? "text-emerald-700" : "text-red-600"}`}
-              >
-                {krw(summary.marginTotal)}
-              </b>
-            </span>
-            {loaded && (loaded.hasMore || moreError) ? (
-              <span className="flex items-center gap-1.5">
-                <span className="text-caption tabular-nums">
-                  {loaded.sales.length.toLocaleString()} / {loaded.total.toLocaleString()} 표시
-                </span>
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                  className="h-6 px-2 rounded border border-line bg-white font-semibold hover:bg-surface disabled:opacity-50"
-                >
-                  {loadingMore ? "불러오는 중…" : "더 보기"}
-                </button>
-                {moreError ? <span className="text-red-600">{moreError}</span> : null}
-              </span>
-            ) : null}
+            {moreBar}
+            {periodSummary}
           </>
-        ) : (
-          <span className="text-caption">합계 계산 중…</span>
-        )}
-      </div>
+        }
+      />
 
       {/* 반품 모달(§8.3) */}
       {returnDraft ? (
@@ -694,86 +735,6 @@ export default function GpSalesHistoryPage() {
           </div>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-/** 한 판매의 라인 행들 + 소계 행. 소계 행에 결제·액션이 붙는다. */
-function SaleRows({
-  sale,
-  canceled,
-  returnable,
-  td,
-  tdNum,
-  lineMaterial,
-  onReturn,
-  onStatement,
-}: {
-  sale: GpSale;
-  canceled: boolean;
-  returnable: boolean;
-  td: string;
-  tdNum: string;
-  lineMaterial: (l: GpSaleLine) => string;
-  onReturn: () => void;
-  onStatement: () => void;
-}) {
-  const dim = canceled ? "opacity-50" : "";
-  return (
-    <>
-      {sale.lines.map((l, i) => (
-        <tr key={l.id} className={`border-b border-line/40 ${dim}`}>
-          <td className={`${td} font-mono text-[12px]`}>{i === 0 ? `#${sale.saleNo}` : ""}</td>
-          <td className={td}>{i === 0 ? kstDateTime(sale.soldAt) : ""}</td>
-          <td className={`${td} font-mono text-[12px]`}>{l.serial ?? "—"}</td>
-          <td className={`${td} font-semibold ${l.returned ? "line-through text-caption" : ""}`}>
-            {l.name}
-            {l.returned ? <span className="ml-1 text-red-600 text-[11px] no-underline">반품</span> : null}
-          </td>
-          <td className={td}>{lineMaterial(l)}</td>
-          <td className={tdNum}>{gram(l.pureGram)}</td>
-          <td className={tdNum}>{krw(l.acquiredCost)}</td>
-          <td className={`${tdNum} font-semibold`}>{krw(l.salePrice)}</td>
-          <td className={tdNum}></td>
-          <td className={tdNum}></td>
-          <td className={tdNum}></td>
-          <td className={td}></td>
-        </tr>
-      ))}
-      <tr className={`border-b border-line bg-amber-50/60 ${dim}`}>
-        <td className={td} colSpan={6}>
-          <span className="text-[12px] text-caption">
-            판매 소계 · {sale.lines.length}품목
-            {canceled ? <b className="ml-2 text-red-600">취소됨</b> : null}
-            {sale.buyerMemo ? <span className="ml-2">고객: {sale.buyerMemo}</span> : null}
-          </span>
-        </td>
-        <td className={tdNum}></td>
-        <td className={`${tdNum} font-bold`}>{krw(sale.totalAmount)}</td>
-        <td className={tdNum}>{krw(sale.cashAmount)}</td>
-        <td className={tdNum}>{krw(sale.transferAmount)}</td>
-        <td className={tdNum}>{krw(sale.cardAmount)}</td>
-        <td className={td}>
-          <span className="flex items-center gap-1">
-            {returnable ? (
-              <button
-                type="button"
-                onClick={onReturn}
-                className="h-6 px-2 rounded border border-red-200 text-red-600 text-[12px] font-semibold hover:bg-red-50"
-              >
-                반품
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onStatement}
-              className="h-6 px-2 rounded border border-line text-body text-[12px] hover:bg-surface"
-            >
-              명세서
-            </button>
-          </span>
-        </td>
-      </tr>
     </>
   );
 }

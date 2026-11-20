@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { RevealReasonForm } from "@/components/gp/RevealReasonForm";
 import { CustomerFormModal } from "@/components/gp/CustomerFormModal";
 import { bizApiFetch, BizApiError } from "@/lib/api";
@@ -134,7 +135,6 @@ export default function GpCustomersPage() {
 
   const rows = data?.customers ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const allChecked = rows.length > 0 && rows.every((r) => checked.has(r.id));
 
   const applyBulk = useCallback(() => {
     if (checked.size === 0) return;
@@ -193,307 +193,235 @@ export default function GpCustomersPage() {
     [token],
   );
 
-  const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const td = "px-2 py-1.5 whitespace-nowrap";
+  const columns: Array<GpColumn<GpCustomerRow>> = [
+    { key: "on", head: "등록일", cell: (c) => <span className="tabular-nums">{c.registeredOn}</span>, text: (c) => c.registeredOn },
+    { key: "ct", head: "계약구분", cell: (c) => GP_CONTRACT_TYPE_LABEL[c.contractType] },
+    {
+      key: "name",
+      head: "계약자",
+      cell: (c) => (
+        <span className="font-semibold">
+          <Link href={`/gp/customers/${c.id}`} className="text-primary hover:underline">
+            {c.name}
+          </Link>
+          {c.deleteRequestedAt ? <span className="ml-1 text-[11px] px-1 rounded bg-red-50 text-red-700">삭제 요청</span> : null}
+        </span>
+      ),
+    },
+    { key: "phone", head: "연락처", cell: (c) => <span className="tabular-nums">{c.phoneMasked ?? "—"}</span> },
+    { key: "bd", head: "생일", cell: (c) => <span className="tabular-nums">{dayLabel(c.birthday, c.birthdayLunar)}</span> },
+    { key: "sp", head: "이름", group: "배우자", cell: (c) => c.spouseName ?? "—" },
+    { key: "spPhone", head: "연락처", group: "배우자", cell: (c) => <span className="tabular-nums">{c.spousePhoneMasked ?? "—"}</span> },
+    { key: "wed", head: "결혼기념일", cell: (c) => <span className="tabular-nums">{dayLabel(c.weddingAnniversary)}</span> },
+    { key: "mgr", head: "담당자", cell: (c) => c.managerName ?? "—" },
+    { key: "grade", head: "등급", cell: (c) => c.grade ?? "—" },
+    { key: "place", head: "상담장소", cell: (c) => c.consultPlace ?? "—" },
+    { key: "route", head: "방문경로", cell: (c) => c.visitRoute ?? "—" },
+    { key: "ref", head: "소개자", cell: (c) => c.referrerName ?? "—" },
+    { key: "ad", head: "광고", align: "c", cell: (c) => (c.marketingConsent ? "동의" : "—") },
+    {
+      key: "act",
+      head: "",
+      align: "r",
+      cell: (c) => (
+        <>
+          <button
+            type="button"
+            onClick={() => setAsking(c)}
+            className="h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
+            title="연락처 원문 보기 — 열람 기록이 남습니다"
+          >
+            연락처 보기
+          </button>
+          {c.deleteRequestedAt ? (
+            <button
+              type="button"
+              onClick={() => cancelDeleteRequest(c)}
+              className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
+            >
+              요청 취소
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteReason("");
+                setDeleting(c);
+              }}
+              className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px] text-red-700"
+            >
+              삭제 요청
+            </button>
+          )}
+        </>
+      ),
+    },
+  ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">고객 목록</h1>
-          <span className="text-caption text-[12px]">
-            {data === null ? "불러오는 중…" : `총 ${data.total.toLocaleString()}명`}
-          </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setReload((n) => n + 1)}
-              className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
-            >
-              새로고침
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing({ customer: null })}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              고객 등록
-            </button>
-          </div>
-        </div>
-        <form
-          className="flex flex-wrap items-center gap-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(1);
-            setAppliedQ(q.trim());
-          }}
-        >
-          <select
-            aria-label="계약구분"
-            value={contractType}
-            onChange={(e) => {
-              setPage(1);
-              setContractType(e.target.value as "" | GpContractType);
-            }}
-            className={dd}
-          >
-            <option value="">계약구분 전체</option>
-            {(Object.keys(GP_CONTRACT_TYPE_LABEL) as GpContractType[]).map((t) => (
-              <option key={t} value={t}>
-                {GP_CONTRACT_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="담당자"
-            value={managerStaffId}
-            onChange={(e) => {
-              setPage(1);
-              setManagerStaffId(e.target.value);
-            }}
-            className={dd}
-          >
-            <option value="">담당자 전체</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="이름 · 전화번호 전체 · 뒷 4자리"
-            className="h-8 w-60 px-2 rounded-md border border-line bg-white"
-          />
-          <button type="submit" className="h-8 px-3 rounded-md border border-line hover:bg-surface">
-            검색
-          </button>
-          <label className="ml-2 flex items-center gap-1.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={deleteRequested}
+    <>
+      <GpListPage
+        title="고객 목록"
+        filters={
+          <>
+            <select
+              aria-label="계약구분"
+              value={contractType}
               onChange={(e) => {
                 setPage(1);
-                setDeleteRequested(e.target.checked);
-              }}
-              className="accent-primary"
-            />
-            <span className="font-semibold">삭제 요청한 고객만</span>
-          </label>
-        </form>
-        {checked.size > 0 ? (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-            <span className="font-bold text-primary">체크한 {checked.size}명</span>
-            <select
-              aria-label="바꿀 칸"
-              value={bulkField}
-              onChange={(e) => {
-                setBulkField(e.target.value as BulkField);
-                setBulkValue("");
+                setContractType(e.target.value as "" | GpContractType);
               }}
               className={dd}
             >
-              {(Object.keys(BULK_LABEL) as BulkField[]).map((f) => (
-                <option key={f} value={f}>
-                  {BULK_LABEL[f]}
+              <option value="">계약구분 전체</option>
+              {(Object.keys(GP_CONTRACT_TYPE_LABEL) as GpContractType[]).map((t) => (
+                <option key={t} value={t}>
+                  {GP_CONTRACT_TYPE_LABEL[t]}
                 </option>
               ))}
             </select>
-            {bulkField === "contractType" ? (
-              <select aria-label="새 값" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
-                <option value="">고르세요</option>
-                {(Object.keys(GP_CONTRACT_TYPE_LABEL) as GpContractType[]).map((t) => (
-                  <option key={t} value={t}>
-                    {GP_CONTRACT_TYPE_LABEL[t]}
-                  </option>
-                ))}
-              </select>
-            ) : bulkField === "managerStaffId" ? (
-              <select aria-label="새 값" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
-                <option value="">(비움)</option>
-                {staff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                aria-label="새 값"
-                value={bulkValue}
-                onChange={(e) => setBulkValue(e.target.value)}
-                placeholder="빈 칸 = 비움"
-                className="h-8 w-40 px-2 rounded-md border border-line bg-white"
-              />
-            )}
-            <button
-              type="button"
-              onClick={applyBulk}
-              className="h-8 px-3 rounded-md bg-primary text-white font-bold hover:bg-primary-light"
+            <select
+              aria-label="담당자"
+              value={managerStaffId}
+              onChange={(e) => {
+                setPage(1);
+                setManagerStaffId(e.target.value);
+              }}
+              className={dd}
             >
-              바꾸기
-            </button>
-          </div>
-        ) : null}
-        {flash ? (
-          <div className="mt-2 text-[12px] text-primary" role="status">
-            {flash}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex-1 overflow-auto bg-white">
-        {loadError ? (
-          <div className="p-6 text-center text-red-600">{loadError}</div>
-        ) : data !== null && rows.length === 0 ? (
-          <div className="p-10 text-center text-caption">
-            {appliedQ || contractType || managerStaffId || deleteRequested
-              ? "조건에 맞는 고객이 없습니다."
-              : "등록된 고객이 없습니다. 고객 등록으로 첫 고객을 올리세요."}
-          </div>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              <tr>
-                <th className={th}>
-                  <input
-                    type="checkbox"
-                    aria-label="이 쪽 전체 선택"
-                    checked={allChecked}
-                    onChange={(e) =>
-                      setChecked(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())
-                    }
-                    className="accent-primary"
-                  />
-                </th>
-                <th className={th}>No</th>
-                <th className={th}>등록일</th>
-                <th className={th}>계약구분</th>
-                <th className={th}>계약자</th>
-                <th className={th}>연락처</th>
-                <th className={th}>생일</th>
-                <th className={th}>배우자</th>
-                <th className={th}>배우자 연락처</th>
-                <th className={th}>결혼기념일</th>
-                <th className={th}>담당자</th>
-                <th className={th}>등급</th>
-                <th className={th}>상담장소</th>
-                <th className={th}>방문경로</th>
-                <th className={th}>소개자</th>
-                <th className={th}>광고</th>
-                <th className={th}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c, i) => (
-                <tr
-                  key={c.id}
-                  onDoubleClick={() => setEditing({ customer: c })}
-                  className={`border-b border-line/70 cursor-default hover:bg-surface ${
-                    c.deleteRequestedAt ? "text-caption" : ""
-                  }`}
-                >
-                  <td className={td}>
-                    <input
-                      type="checkbox"
-                      aria-label={`${c.name} 선택`}
-                      checked={checked.has(c.id)}
-                      onChange={(e) =>
-                        setChecked((prev) => {
-                          const next = new Set(prev);
-                          if (e.target.checked) next.add(c.id);
-                          else next.delete(c.id);
-                          return next;
-                        })
-                      }
-                      className="accent-primary"
-                    />
-                  </td>
-                  <td className={`${td} text-right tabular-nums`}>{(page - 1) * PAGE_SIZE + i + 1}</td>
-                  <td className={`${td} tabular-nums`}>{c.registeredOn}</td>
-                  <td className={td}>{GP_CONTRACT_TYPE_LABEL[c.contractType]}</td>
-                  <td className={`${td} font-semibold`}>
-                    <Link href={`/gp/customers/${c.id}`} className="text-primary hover:underline">
-                      {c.name}
-                    </Link>
-                    {c.deleteRequestedAt ? (
-                      <span className="ml-1 text-[11px] px-1 rounded bg-red-50 text-red-700">삭제 요청</span>
-                    ) : null}
-                  </td>
-                  <td className={`${td} tabular-nums`}>{c.phoneMasked ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{dayLabel(c.birthday, c.birthdayLunar)}</td>
-                  <td className={td}>{c.spouseName ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{c.spousePhoneMasked ?? "—"}</td>
-                  <td className={`${td} tabular-nums`}>{dayLabel(c.weddingAnniversary)}</td>
-                  <td className={td}>{c.managerName ?? "—"}</td>
-                  <td className={td}>{c.grade ?? "—"}</td>
-                  <td className={td}>{c.consultPlace ?? "—"}</td>
-                  <td className={td}>{c.visitRoute ?? "—"}</td>
-                  <td className={td}>{c.referrerName ?? "—"}</td>
-                  <td className={td}>{c.marketingConsent ? "동의" : "—"}</td>
-                  <td className={`${td} text-right`}>
-                    <button
-                      type="button"
-                      onClick={() => setAsking(c)}
-                      className="h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
-                      title="연락처 원문 보기 — 열람 기록이 남습니다"
-                    >
-                      연락처 보기
-                    </button>
-                    {c.deleteRequestedAt ? (
-                      <button
-                        type="button"
-                        onClick={() => cancelDeleteRequest(c)}
-                        className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px]"
-                      >
-                        요청 취소
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteReason("");
-                          setDeleting(c);
-                        }}
-                        className="ml-1 h-7 px-2 rounded-md border border-line hover:bg-surface text-[12px] text-red-700"
-                      >
-                        삭제 요청
-                      </button>
-                    )}
-                  </td>
-                </tr>
+              <option value="">담당자 전체</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
               ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      <div className="h-11 shrink-0 px-4 flex items-center gap-2 border-t border-line bg-white">
-        <button
-          type="button"
-          disabled={page <= 1}
-          onClick={() => setPage((p) => p - 1)}
-          className="h-8 px-3 rounded-md border border-line hover:bg-surface disabled:opacity-40"
-        >
-          이전
-        </button>
-        <span className="tabular-nums text-[12px]">
-          {page} / {totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={page >= totalPages}
-          onClick={() => setPage((p) => p + 1)}
-          className="h-8 px-3 rounded-md border border-line hover:bg-surface disabled:opacity-40"
-        >
-          다음
-        </button>
-        <span className="ml-auto text-caption text-[12px]">
-          연락처는 가려서 보입니다. 원문을 열면 누가 언제 봤는지 기록됩니다.
-        </span>
-      </div>
+            </select>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={deleteRequested}
+                onChange={(e) => {
+                  setPage(1);
+                  setDeleteRequested(e.target.checked);
+                }}
+                className="accent-primary"
+              />
+              <span className="font-semibold">삭제 요청한 고객만</span>
+            </label>
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setReload((n) => n + 1)}
+                className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
+              >
+                새로고침
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing({ customer: null })}
+                className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
+              >
+                고객 등록
+              </button>
+            </div>
+          </>
+        }
+        search={
+          <>
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPage(1);
+                setAppliedQ(q.trim());
+              }}
+            >
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="이름 · 전화번호 전체 · 뒷 4자리"
+                aria-label="고객 검색"
+                className="h-8 w-60 px-2 rounded-md border border-line bg-white"
+              />
+              <button type="submit" className="h-8 px-3 rounded-md border border-line hover:bg-surface">
+                검색
+              </button>
+            </form>
+            <span className="ml-auto text-caption text-[12px]">연락처는 가려서 보입니다. 원문을 열면 누가 언제 봤는지 기록됩니다.</span>
+          </>
+        }
+        total={data?.total ?? null}
+        columns={columns}
+        rows={rows}
+        rowKey={(c) => c.id}
+        rowClass={(c) => (c.deleteRequestedAt ? "text-caption" : "")}
+        loading={data === null && !loadError}
+        error={loadError}
+        empty={
+          appliedQ || contractType || managerStaffId || deleteRequested
+            ? "조건에 맞는 고객이 없습니다."
+            : "등록된 고객이 없습니다. 고객 등록으로 첫 고객을 올리세요."
+        }
+        checked={checked}
+        onChecked={setChecked}
+        flash={flash}
+        below={
+          checked.size > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+              <b>체크된 {checked.size}명</b>
+              <select
+                aria-label="바꿀 칸"
+                value={bulkField}
+                onChange={(e) => {
+                  setBulkField(e.target.value as BulkField);
+                  setBulkValue("");
+                }}
+                className={dd}
+              >
+                {(Object.keys(BULK_LABEL) as BulkField[]).map((f) => (
+                  <option key={f} value={f}>
+                    {BULK_LABEL[f]}
+                  </option>
+                ))}
+              </select>
+              {bulkField === "contractType" ? (
+                <select aria-label="새 값" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
+                  <option value="">고르세요</option>
+                  {(Object.keys(GP_CONTRACT_TYPE_LABEL) as GpContractType[]).map((t) => (
+                    <option key={t} value={t}>
+                      {GP_CONTRACT_TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              ) : bulkField === "managerStaffId" ? (
+                <select aria-label="새 값" value={bulkValue} onChange={(e) => setBulkValue(e.target.value)} className={dd}>
+                  <option value="">(비움)</option>
+                  {staff.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  aria-label="새 값"
+                  value={bulkValue}
+                  onChange={(e) => setBulkValue(e.target.value)}
+                  placeholder="빈 칸 = 비움"
+                  className="h-8 w-40 px-2 rounded-md border border-line bg-white"
+                />
+              )}
+              <button type="button" onClick={applyBulk} className="h-8 px-3 rounded-md bg-primary text-white font-bold hover:bg-primary-light">
+                바꾸기
+              </button>
+            </div>
+          ) : null
+        }
+        page={page - 1}
+        pages={totalPages}
+        onPage={(n) => setPage(n + 1)}
+        startNo={(page - 1) * PAGE_SIZE + 1}
+      />
 
       {editing ? (
         <CustomerFormModal
@@ -614,6 +542,6 @@ export default function GpCustomersPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { GP_CASH_TYPE_LABEL, GP_METAL_TYPE_ENTRY_LABEL, gram, krw, kstDateTime } from "@/lib/gp";
 
 type CashEntry = {
@@ -118,179 +119,122 @@ export default function GpLedgerPage() {
     (cashData?.hasOpening || goldData?.hasOpening || silverData?.hasOpening) ?? false;
   const loaded = cashData && goldData && silverData;
 
-  const exportCsv = useCallback(() => {
-    if (!loaded) return;
-    const rows =
-      tab === "CASH"
-        ? [
-            ["일시", "유형", "적요", "입출(원)", "잔액(원)"].join(","),
-            ...cashData.entries.map((e) =>
-              [
-                kstDateTime(e.createdAt),
-                GP_CASH_TYPE_LABEL[e.entryType] ?? e.entryType,
-                `"${(e.memo ?? "").replaceAll('"', '""')}"`,
-                e.amount,
-                e.runningBalance,
-              ].join(","),
-            ),
-          ]
-        : [
-            ["일시", "유형", "적요", "입출(g)", "잔액(g)"].join(","),
-            ...(tab === "GOLD" ? goldData : silverData).entries.map((e) =>
-              [
-                kstDateTime(e.createdAt),
-                GP_METAL_TYPE_ENTRY_LABEL[e.entryType] ?? e.entryType,
-                `"${(e.memo ?? "").replaceAll('"', '""')}"`,
-                e.pureGram,
-                e.runningBalance,
-              ].join(","),
-            ),
-          ];
-    const blob = new Blob([`﻿${rows.join("\n")}`], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gp-시재-${tab}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [loaded, tab, cashData, goldData, silverData]);
-
-  const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const td = "px-2 py-1.5 whitespace-nowrap";
-
+  const isCash = tab === "CASH";
+  const fmt = (v: number) => (isCash ? v.toLocaleString("ko-KR") : gram(v));
+  const unit = isCash ? "(원)" : "(g)";
+  const valueOf = (e: CashEntry | MetalEntry) => ("amount" in e ? e.amount : e.pureGram);
   const activeEntries: (CashEntry | MetalEntry)[] =
     tab === "CASH"
       ? (cashData?.entries ?? [])
       : ((tab === "GOLD" ? goldData : silverData)?.entries ?? []);
+  const sumIn = (rows: (CashEntry | MetalEntry)[]) => rows.reduce((a, e) => a + Math.max(valueOf(e), 0), 0);
+  const sumOut = (rows: (CashEntry | MetalEntry)[]) => rows.reduce((a, e) => a + Math.max(-valueOf(e), 0), 0);
+  const columns: Array<GpColumn<CashEntry | MetalEntry>> = [
+    { key: "at", head: "일시", cell: (e) => <span className="tabular-nums text-caption">{kstDateTime(e.createdAt)}</span>, text: (e) => kstDateTime(e.createdAt) },
+    {
+      key: "type",
+      head: "유형",
+      cell: (e) => (
+        <span className="font-semibold">
+          {isCash ? (GP_CASH_TYPE_LABEL[e.entryType] ?? e.entryType) : (GP_METAL_TYPE_ENTRY_LABEL[e.entryType] ?? e.entryType)}
+        </span>
+      ),
+    },
+    { key: "memo", head: "적요", cell: (e) => e.memo ?? "—", text: (e) => e.memo ?? "" },
+    {
+      key: "in",
+      head: `입고${unit}`,
+      align: "r",
+      cell: (e) => (valueOf(e) > 0 ? <span className="text-emerald-700 font-semibold">{fmt(valueOf(e))}</span> : ""),
+      text: (e) => (valueOf(e) > 0 ? valueOf(e) : ""),
+      sum: (rows) => <span className="text-emerald-700">{fmt(sumIn(rows))}</span>,
+    },
+    {
+      key: "out",
+      head: `출고${unit}`,
+      align: "r",
+      cell: (e) => (valueOf(e) < 0 ? <span className="text-red-600 font-semibold">{fmt(-valueOf(e))}</span> : ""),
+      text: (e) => (valueOf(e) < 0 ? -valueOf(e) : ""),
+      sum: (rows) => <span className="text-red-600">{fmt(sumOut(rows))}</span>,
+    },
+    { key: "bal", head: `잔액${unit}`, align: "r", cell: (e) => fmt(e.runningBalance), text: (e) => e.runningBalance, sum: (rows) => fmt(sumIn(rows) - sumOut(rows)) },
+  ];
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">금·현금 시재</h1>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setManualOpen("IN")}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              수동 입금
-            </button>
-            <button
-              type="button"
-              onClick={() => setManualOpen("OUT")}
-              className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-500 text-white font-bold"
-            >
-              수동 출금
-            </button>
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              엑셀
-            </button>
-          </div>
-        </div>
-
-        {!hasAnyOpening && loaded ? (
-          <div className="mb-2 px-3 py-2 rounded-md bg-amber-50 text-amber-800 text-[12px]">
-            개시 잔액이 아직 없습니다.{" "}
-            <Link href="/gp/settings" className="font-bold underline">
-              기초 설정에서 개시 잔액을 입력
-            </Link>
-            하면 시재가 실제 장부와 맞기 시작합니다.
-          </div>
-        ) : null}
-
-        <div className="flex gap-3 mb-2">
-          <div className="flex-1 border border-line rounded-lg p-3">
-            <div className="text-[12px] text-caption font-bold mb-1">현금 잔액</div>
-            <div className="text-[18px] font-bold tabular-nums">
-              {cashData ? krw(cashData.balance) : "—"}
+    <>
+      <GpListPage
+        title="금·현금 시재"
+        filters={
+          <>
+            {(
+              [
+                ["CASH", "현금"],
+                ["GOLD", "금"],
+                ["SILVER", "은"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                aria-pressed={tab === key}
+                className={`h-8 px-4 rounded-md border ${
+                  tab === key ? "border-primary bg-primary/5 font-bold text-primary" : "border-line text-body hover:bg-surface"
+                }`}
+              >
+                {label} 원장
+              </button>
+            ))}
+            <span className="text-[11px] text-caption">행 수정·삭제 없음 — 틀리면 반대 기입으로 바로잡습니다</span>
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setManualOpen("IN")}
+                className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
+              >
+                수동 입금
+              </button>
+              <button
+                type="button"
+                onClick={() => setManualOpen("OUT")}
+                className="h-8 px-3 rounded-md bg-red-600 hover:bg-red-500 text-white font-bold"
+              >
+                수동 출금
+              </button>
+            </div>
+          </>
+        }
+        search={
+          <div className="flex-1 flex flex-col gap-2">
+            {!hasAnyOpening && loaded ? (
+              <div className="px-3 py-2 rounded-md bg-amber-50 text-amber-800 text-[12px]">
+                개시 잔액이 아직 없습니다.{" "}
+                <Link href="/gp/settings" className="font-bold underline">
+                  기초 설정에서 개시 잔액을 입력
+                </Link>
+                하면 시재가 실제 장부와 맞기 시작합니다.
+              </div>
+            ) : null}
+            <div className="flex gap-3">
+              <div className="flex-1 border border-line rounded-lg p-3">
+                <div className="text-[12px] text-caption font-bold mb-1">현금 잔액</div>
+                <div className="text-[18px] font-bold tabular-nums">{cashData ? krw(cashData.balance) : "—"}</div>
+              </div>
+              <MetalCard label="금" data={goldData} />
+              <MetalCard label="은" data={silverData} />
             </div>
           </div>
-          <MetalCard label="금" data={goldData} />
-          <MetalCard label="은" data={silverData} />
-        </div>
-
-        <div className="flex gap-1">
-          {(
-            [
-              ["CASH", "현금"],
-              ["GOLD", "금"],
-              ["SILVER", "은"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              className={`h-8 px-4 rounded-t-md border border-b-0 ${
-                tab === key
-                  ? "border-line bg-white font-bold text-primary"
-                  : "border-transparent text-body hover:bg-surface"
-              }`}
-            >
-              {label} 원장
-            </button>
-          ))}
-          <span className="ml-auto self-center text-[11px] text-caption">
-            행 수정·삭제 없음 — 틀리면 반대 기입으로 바로잡습니다
-          </span>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-auto bg-white">
-        {error ? (
-          <div className="p-6 text-center text-red-600">{error}</div>
-        ) : !loaded ? (
-          <div className="p-6 text-center text-caption">불러오는 중…</div>
-        ) : activeEntries.length === 0 ? (
-          <div className="p-10 text-center text-caption">기입된 행이 없습니다.</div>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              <tr>
-                <th className={th}>일시</th>
-                <th className={th}>유형</th>
-                <th className={th}>적요</th>
-                <th className={`${th} text-right`}>입출{tab === "CASH" ? "(원)" : "(g)"}</th>
-                <th className={`${th} text-right`}>잔액{tab === "CASH" ? "(원)" : "(g)"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeEntries.map((e) => {
-                const value = "amount" in e ? e.amount : e.pureGram;
-                const fmt = (v: number) =>
-                  tab === "CASH" ? v.toLocaleString("ko-KR") : gram(v);
-                const label =
-                  tab === "CASH"
-                    ? (GP_CASH_TYPE_LABEL[e.entryType] ?? e.entryType)
-                    : (GP_METAL_TYPE_ENTRY_LABEL[e.entryType] ?? e.entryType);
-                return (
-                  <tr key={e.id} className="border-b border-line/70">
-                    <td className={`${td} tabular-nums text-caption`}>{kstDateTime(e.createdAt)}</td>
-                    <td className={td}>
-                      <span className="font-semibold">{label}</span>
-                    </td>
-                    <td className={td}>{e.memo ?? "—"}</td>
-                    <td
-                      className={`${td} text-right tabular-nums font-semibold ${
-                        value < 0 ? "text-red-600" : "text-emerald-700"
-                      }`}
-                    >
-                      {value > 0 ? "+" : ""}
-                      {fmt(value)}
-                    </td>
-                    <td className={`${td} text-right tabular-nums`}>{fmt(e.runningBalance)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+        }
+        total={loaded ? activeEntries.length : null}
+        columns={columns}
+        rows={activeEntries}
+        rowKey={(e) => e.id}
+        loading={!loaded && !error}
+        error={error}
+        empty="기입된 행이 없습니다."
+        sumLabel="입고·출고 합계"
+        xlsName={`시재_${tab === "CASH" ? "현금" : tab === "GOLD" ? "금" : "은"}`}
+      />
 
       {manualOpen ? (
         <ManualEntryModal
@@ -304,7 +248,7 @@ export default function GpLedgerPage() {
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

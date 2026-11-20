@@ -38,7 +38,10 @@ interface Props<T> {
   columns: Array<GpColumn<T>>;
   rows: T[];
   rowKey: (row: T) => string;
-  rowClass?: (row: T) => string;
+  rowClass?: (row: T, index: number) => string;
+  /** 줄 누름·두 번 누름(상세 열기 등). 줄에는 data-row-index 가 붙어 키보드 선택 스크롤에 쓴다. */
+  onRowClick?: (row: T, index: number) => void;
+  onRowDoubleClick?: (row: T, index: number) => void;
   loading?: boolean;
   error?: ReactNode;
   empty?: ReactNode;
@@ -223,7 +226,13 @@ export function GpListPage<T>(props: Props<T>) {
                 rows.map((r, i) => {
                   const k = rowKey(r);
                   return (
-                    <tr key={k} className={`hover:bg-primary/5 ${props.rowClass?.(r) ?? ""}`}>
+                    <tr
+                      key={k}
+                      data-row-index={i}
+                      onClick={props.onRowClick ? () => props.onRowClick?.(r, i) : undefined}
+                      onDoubleClick={props.onRowDoubleClick ? () => props.onRowDoubleClick?.(r, i) : undefined}
+                      className={`hover:bg-primary/5 ${props.rowClass?.(r, i) ?? ""}`}
+                    >
                       <td className={`${td} text-center text-caption tabular-nums`}>{startNo + i}</td>
                       {checkable ? (
                         <td className={`${td} text-center`}>

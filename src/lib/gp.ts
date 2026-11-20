@@ -952,6 +952,8 @@ export type GpRetailOrderLine = {
   gpItemId: string | null;
   itemSerial: string | null;
   itemStatus: string | null;
+  /** 모델 첫 사진(공개 주소) — 모델을 안 고른 줄은 null. */
+  photoUrl: string | null;
   deletedAt: string | null;
   deleteReason: string | null;
 };

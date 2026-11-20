@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiDownload, bizApiFetch, BizApiError } from "@/lib/api";
 import { DirectRegisterModal } from "@/components/gp/DirectRegisterModal";
+import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import {
   GP_ACQUIRE_LABEL,
   GP_CATEGORY_LABEL,
@@ -350,11 +351,6 @@ export default function GpInventoryPage() {
       .finally(() => setExporting(false));
   }, [groupByModel, groups, status, metal, purity, category, acquireType, supplierId, q, token]);
 
-  const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
-  const thNum = `${th} text-right`;
-  const td = "px-2 py-1.5 whitespace-nowrap";
-  const tdNum = `${td} text-right tabular-nums`;
-
   const statusChip = useMemo(
     () => ({
       IN_STOCK: "bg-emerald-50 text-emerald-700",
@@ -366,318 +362,262 @@ export default function GpInventoryPage() {
     [],
   );
 
-  return (
-    <div className="flex-1 flex flex-col min-h-0">
-      {/* 타이틀 + 조회줄 — 흰 헤더, 강한 위계 */}
-      <div className="px-4 pt-3 pb-2 border-b border-line bg-white">
-        <div className="flex items-center gap-2 mb-2">
-          <h1 className="text-xl font-bold tracking-tight">재고 목록</h1>
-          <span className="text-caption text-[12px]">
-            {loading
-              ? "불러오는 중…"
-              : /* 헤더는 필터에 걸린 전체 수 기준 — 「불러온 행 수」를 찍으면 200에서 멈춰,
-                   같은 화면 하단의 「200 / 1,530 표시」와 다른 숫자를 말한다. */
-                groupByModel
-                ? `${groups.length.toLocaleString()}건`
-                : data?.total != null && data.total > rows.length
-                  ? `${data.total.toLocaleString()}건 (${rows.length.toLocaleString()} 표시)`
-                  : `${rowCount.toLocaleString()}건`}
+  const gramSum = <R,>(rs: R[], f: (r: R) => number | null) => gram(rs.reduce((a, r) => a + (f(r) ?? 0), 0));
+  const itemColumns: Array<GpColumn<GpItem>> = [
+    { key: "serial", head: "시리얼", cell: (r) => <span className="font-mono text-[12px]">{r.serial}</span>, text: (r) => r.serial },
+    { key: "name", head: "품명", cell: (r) => <span className="font-semibold">{r.productName}</span>, text: (r) => r.productName },
+    { key: "cat", head: "분류", cell: (r) => GP_CATEGORY_LABEL[r.category] },
+    { key: "metal", head: "재질", cell: (r) => GP_METAL_LABEL[r.metalType] },
+    { key: "purity", head: "순도", cell: (r) => (r.purityCode === "UNKNOWN" ? "미상" : r.purityCode) },
+    { key: "stone", head: "메인/보조", group: "스톤", cell: (r) => [r.mainStoneName, r.subStoneName].filter(Boolean).join(" / ") || "—" },
+    { key: "w", head: "실중량", group: "중량(g)", align: "r", cell: (r) => gram(r.weightG), text: (r) => r.weightG, sum: (rs) => gramSum(rs, (r) => r.weightG) },
+    { key: "pure", head: "순중량", group: "중량(g)", align: "r", cell: (r) => gram(r.pureGram), text: (r) => r.pureGram, sum: (rs) => gramSum(rs, (r) => r.pureGram) },
+    { key: "labor", head: "매입공임", group: "원가(원)", align: "r", cell: (r) => krw(r.acquiredLaborFee), text: (r) => r.acquiredLaborFee },
+    { key: "cost", head: "공임 제외", group: "원가(원)", align: "r", cell: (r) => krw(r.acquiredUnitCost), text: (r) => r.acquiredUnitCost },
+    {
+      key: "tag",
+      head: "소비자가(TAG)",
+      align: "r",
+      cell: (r) => (
+        <span className="font-semibold text-ink">
+          {r.tagPriceSource === "SPOT" ? krw(r.linkedTagPrice) : r.tagPriceSource === "FIXED" ? krw(r.tagPrice) : "—"}
+          {r.tagPriceSource === "SPOT" ? <span className="ml-1 text-[10px] text-caption font-semibold">시세</span> : null}
+        </span>
+      ),
+      text: (r) => (r.tagPriceSource === "SPOT" ? r.linkedTagPrice : r.tagPriceSource === "FIXED" ? r.tagPrice : ""),
+    },
+    { key: "acq", head: "매입구분", cell: (r) => (r.acquireType ? GP_ACQUIRE_LABEL[r.acquireType] : "—") },
+    { key: "sup", head: "입고처", cell: (r) => r.supplierName ?? (r.source === "WHOLESALE" ? "본사(도매)" : "—") },
+    { key: "on", head: "입고일", cell: (r) => kstDate(r.receivedAt) },
+    {
+      key: "status",
+      head: "상태",
+      align: "c",
+      cell: (r) => <span className={`px-1.5 py-0.5 rounded text-[12px] font-semibold ${statusChip[r.status]}`}>{GP_STATUS_LABEL[r.status]}</span>,
+      text: (r) => GP_STATUS_LABEL[r.status],
+    },
+  ];
+  const groupColumns: Array<GpColumn<(typeof groups)[number]>> = [
+    { key: "name", head: "품명", cell: (g) => <span className="font-semibold">{g.productName}</span>, text: (g) => g.productName },
+    { key: "cat", head: "분류", cell: (g) => GP_CATEGORY_LABEL[g.category] },
+    { key: "metal", head: "재질", cell: (g) => GP_METAL_LABEL[g.metalType] },
+    { key: "purity", head: "순도", cell: (g) => g.purityCode },
+    { key: "count", head: "수량", align: "r", cell: (g) => <b>{g.count}</b>, text: (g) => g.count, sum: (gs) => gs.reduce((a, g) => a + g.count, 0) },
+    { key: "w", head: "중량합", group: "중량(g)", align: "r", cell: (g) => gram(g.weightSum), text: (g) => g.weightSum, sum: (gs) => gramSum(gs, (g) => g.weightSum) },
+    { key: "pure", head: "순중량합", group: "중량(g)", align: "r", cell: (g) => gram(g.pureGramSum), text: (g) => g.pureGramSum, sum: (gs) => gramSum(gs, (g) => g.pureGramSum) },
+  ];
+
+  const rowTone = (i: number, serial?: string) =>
+    serial && serial === highlightSerial ? "bg-emerald-50" : i === selectedIndex ? "bg-primary/5" : "";
+
+  const filtersNode = (
+    <>
+      {/* 휴대폰 폭에서는 거르개를 접어 첫 화면에 표가 보이게 한다. sm 이상은 늘 펼친다. */}
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((o) => !o)}
+        aria-expanded={filtersOpen}
+        className="sm:hidden h-8 px-3 rounded-md border border-line bg-white text-[13px]"
+      >
+        거르개 {filtersOpen ? "접기" : "펼치기"}
+      </button>
+      <div className={`${filtersOpen ? "flex" : "hidden"} sm:contents flex-wrap items-center gap-1.5 w-full`}>
+        <select aria-label="상태" value={status} onChange={(e) => setStatus(e.target.value as GpItemStatus | "ALL")} className={dd}>
+          {STATUS_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {s === "ALL" ? "상태: 전체" : `상태: ${GP_STATUS_LABEL[s]}`}
+            </option>
+          ))}
+        </select>
+        <select aria-label="재질" value={metal} onChange={(e) => setMetal(e.target.value as GpMetalType | "")} className={dd}>
+          <option value="">재질: 전체</option>
+          <option value="GOLD">재질: 금</option>
+          <option value="SILVER">재질: 은</option>
+        </select>
+        <select aria-label="순도" value={purity} onChange={(e) => setPurity(e.target.value)} className={dd}>
+          <option value="">순도: 전체</option>
+          {GP_PURITY_CODES.map((p) => (
+            <option key={p} value={p}>
+              순도: {p === "UNKNOWN" ? "미상" : p}
+            </option>
+          ))}
+        </select>
+        <select aria-label="분류" value={category} onChange={(e) => setCategory(e.target.value as GpCategory | "")} className={dd}>
+          <option value="">분류: 전체</option>
+          {(Object.keys(GP_CATEGORY_LABEL) as GpCategory[]).map((c) => (
+            <option key={c} value={c}>
+              분류: {GP_CATEGORY_LABEL[c]}
+            </option>
+          ))}
+        </select>
+        <select aria-label="매입구분" value={acquireType} onChange={(e) => setAcquireType(e.target.value as GpAcquireType | "")} className={dd}>
+          <option value="">매입구분: 전체</option>
+          <option value="NEW">매입구분: 사입</option>
+          <option value="USED_BUY">매입구분: 고금매입</option>
+        </select>
+        <select aria-label="입고처" value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className={dd}>
+          <option value="">입고처: 전체</option>
+          {(suppliers ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              입고처: {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="ml-auto flex items-center gap-1.5">
+        <button type="button" onClick={refresh} className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface">
+          새로고침
+        </button>
+        <button
+          type="button"
+          onClick={() => setRegisterOpen(true)}
+          className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
+          title="단축키 N"
+        >
+          직접등록
+        </button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={exporting}
+          title={groupByModel ? undefined : "현재 필터에 걸린 전체 재고를 내려받습니다"}
+          className="h-8 px-3 rounded-md border border-ok/40 text-ok font-semibold hover:bg-ok/5 disabled:opacity-50"
+        >
+          {exporting ? "내려받는 중…" : "xls"}
+        </button>
+        {exportError ? <span className="text-[12px] text-red-600">{exportError}</span> : null}
+      </div>
+    </>
+  );
+  const searchNode = (
+    <>
+      <input
+        ref={searchRef}
+        value={qInput}
+        onChange={(e) => setQInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") setQ(qInput.trim());
+        }}
+        placeholder="시리얼·품명 검색  ( / )"
+        aria-label="재고 검색"
+        className="h-8 w-44 sm:w-52 px-2 rounded-md border border-line bg-white"
+      />
+      <button type="button" onClick={() => setQ(qInput.trim())} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
+        검색
+      </button>
+      <label className="ml-auto flex items-center gap-1.5 cursor-pointer select-none" title="단축키 M">
+        <input type="checkbox" checked={groupByModel} onChange={(e) => setGroupByModel(e.target.checked)} className="accent-primary" />
+        <span className="font-semibold">모델 묶어보기</span>
+      </label>
+    </>
+  );
+  /* 매장 전체 합계 — 거르개와 무관. 표 아래 줄. */
+  const storeSummary = (
+    <div className="gp-sumbar mt-2 min-h-9 px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-line bg-surface text-[12px]">
+      {summary ? (
+        <>
+          <b className="text-caption">매장 전체</b>
+          <span>
+            재고 <b className="tabular-nums">{summary.inStockCount.toLocaleString()}</b>
           </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={refresh}
-              className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface"
+          <span>
+            대여 <b className="tabular-nums">{summary.rentedCount.toLocaleString()}</b>
+          </span>
+          <span>
+            이달 판매 <b className="tabular-nums">{summary.soldThisMonthCount.toLocaleString()}</b>
+          </span>
+          <span className="ml-auto">
+            금 순중량 <b className="tabular-nums">{gram(summary.goldPureGramSum)}g</b>
+          </span>
+          <span>
+            은 순중량 <b className="tabular-nums">{gram(summary.silverPureGramSum)}g</b>
+          </span>
+          {/* 보유 금속가치 — 순금 총량 × 시세. 파는 값이 아니라 갖고 있는 금속의 값이다. */}
+          {summary.metalValueKrw !== null ? (
+            <span
+              title={
+                `금 ${gram(summary.goldPureGramSum)}g × ${krw(summary.goldSpotKrwPerGram)}` +
+                (summary.silverSpotKrwPerGram ? ` + 은 ${gram(summary.silverPureGramSum)}g × ${krw(summary.silverSpotKrwPerGram)}` : "") +
+                (summary.spotAsOf ? ` · ${summary.spotAsOf} 시세` : "")
+              }
+              className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold"
             >
-              새로고침
-            </button>
-            <button
-              type="button"
-              onClick={() => setRegisterOpen(true)}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-              title="단축키 N"
-            >
-              직접등록
-            </button>
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={exporting}
-              title={groupByModel ? undefined : "현재 필터에 걸린 전체 재고를 내려받습니다"}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50"
-            >
-              {exporting ? "내려받는 중…" : "엑셀"}
-            </button>
-            {exportError ? <span className="text-[12px] text-red-600">{exportError}</span> : null}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* 휴대폰 폭에서는 거르개를 접어 첫 화면에 표가 보이게 한다. sm 이상은 늘 펼친다. */}
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen}
-            className="sm:hidden h-8 px-3 rounded-md border border-line bg-white text-[13px]"
-          >
-            거르개 {filtersOpen ? "접기" : "펼치기"}
-          </button>
-          <div className={`${filtersOpen ? "flex" : "hidden"} sm:contents flex-wrap items-center gap-1.5 w-full`}>
-          <select value={status} onChange={(e) => setStatus(e.target.value as GpItemStatus | "ALL")} className={dd}>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s === "ALL" ? "상태: 전체" : `상태: ${GP_STATUS_LABEL[s]}`}
-              </option>
-            ))}
-          </select>
-          <select value={metal} onChange={(e) => setMetal(e.target.value as GpMetalType | "")} className={dd}>
-            <option value="">재질: 전체</option>
-            <option value="GOLD">재질: 금</option>
-            <option value="SILVER">재질: 은</option>
-          </select>
-          <select value={purity} onChange={(e) => setPurity(e.target.value)} className={dd}>
-            <option value="">순도: 전체</option>
-            {GP_PURITY_CODES.map((p) => (
-              <option key={p} value={p}>
-                순도: {p === "UNKNOWN" ? "미상" : p}
-              </option>
-            ))}
-          </select>
-          <select value={category} onChange={(e) => setCategory(e.target.value as GpCategory | "")} className={dd}>
-            <option value="">분류: 전체</option>
-            {(Object.keys(GP_CATEGORY_LABEL) as GpCategory[]).map((c) => (
-              <option key={c} value={c}>
-                분류: {GP_CATEGORY_LABEL[c]}
-              </option>
-            ))}
-          </select>
-          <select
-            value={acquireType}
-            onChange={(e) => setAcquireType(e.target.value as GpAcquireType | "")}
-            className={dd}
-          >
-            <option value="">매입구분: 전체</option>
-            <option value="NEW">매입구분: 사입</option>
-            <option value="USED_BUY">매입구분: 고금매입</option>
-          </select>
-          <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className={dd}>
-            <option value="">입고처: 전체</option>
-            {(suppliers ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                입고처: {s.name}
-              </option>
-            ))}
-          </select>
-
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:ml-1">
-            <input
-              ref={searchRef}
-              value={qInput}
-              onChange={(e) => setQInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setQ(qInput.trim());
-              }}
-              placeholder="시리얼·품명 검색  ( / )"
-              className="h-8 w-44 sm:w-52 px-2 rounded-md border border-line bg-white"
-            />
-            <button
-              type="button"
-              onClick={() => setQ(qInput.trim())}
-              className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold"
-            >
-              검색
-            </button>
-          </div>
-
-          <label className="ml-auto flex items-center gap-1.5 cursor-pointer select-none" title="단축키 M">
-            <input
-              type="checkbox"
-              checked={groupByModel}
-              onChange={(e) => setGroupByModel(e.target.checked)}
-              className="accent-primary"
-            />
-            <span className="font-semibold">모델 묶어보기</span>
-          </label>
-        </div>
+              금속가치 <b className="tabular-nums">{krw(summary.metalValueKrw)}</b>
+            </span>
+          ) : null}
+          {summary.unconvertibleCount > 0 ? (
+            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold">환산 불가 {summary.unconvertibleCount}건</span>
+          ) : null}
+        </>
+      ) : (
+        <span className="text-caption">합계 계산 중…</span>
+      )}
+    </div>
+  );
+  const moreBar =
+    !groupByModel && data && (data.hasMore || moreError) ? (
+      <div className="mt-2 flex items-center justify-center gap-2 text-[12px]">
+        <span className="text-caption tabular-nums">
+          {rows.length.toLocaleString()} / {(data.total ?? 0).toLocaleString()} 표시
+        </span>
+        <button
+          type="button"
+          onClick={showMore}
+          disabled={loadingMore}
+          className="h-7 px-3 rounded-md border border-line bg-white font-semibold hover:bg-surface disabled:opacity-50"
+        >
+          {loadingMore ? "불러오는 중…" : "더 보기"}
+        </button>
+        {moreError ? <span className="text-red-600">{moreError}</span> : null}
       </div>
+    ) : null;
+  const emptyText = "조건에 맞는 재고가 없습니다. 직접등록(N)으로 첫 개체를 올리거나 발주·입고에서 도매 물건을 스캔하세요.";
+  /* 헤더 건수는 필터에 걸린 전체 수 기준 — 불러온 줄 수(200)가 아니다. */
+  const totalCount = loading ? null : groupByModel ? groups.length : (data?.total ?? rows.length);
 
-      {/* 격자 — 가로선만, 세로 격자선 없음 */}
-      <div ref={tableRef} className="flex-1 overflow-auto bg-white">
-        {loadError ? (
-          <div className="p-6 text-center text-red-600">{loadError}</div>
-        ) : rowCount === 0 && !loading ? (
-          <div className="p-10 text-center text-caption">
-            조건에 맞는 재고가 없습니다. 직접등록(N)으로 첫 개체를 올리거나 발주·입고에서
-            도매 물건을 스캔하세요.
-          </div>
+  return (
+    <>
+      <div ref={tableRef} className="flex-1 flex flex-col min-h-0">
+        {groupByModel ? (
+          <GpListPage
+            title="재고 목록"
+            filters={filtersNode}
+            search={searchNode}
+            total={totalCount}
+            columns={groupColumns}
+            rows={groups}
+            rowKey={(g) => g.gpProductId}
+            rowClass={(_, i) => rowTone(i)}
+            onRowClick={(_, i) => setSelectedIndex(i)}
+            loading={loading}
+            error={loadError}
+            empty={emptyText}
+            sumLabel="모델 합계"
+            below={storeSummary}
+          />
         ) : (
-          <table className="w-full border-collapse">
-            <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_var(--color-line)]">
-              {groupByModel ? (
-                <tr>
-                  <th className={th}>No</th>
-                  <th className={th}>품명</th>
-                  <th className={th}>분류</th>
-                  <th className={th}>재질</th>
-                  <th className={th}>순도</th>
-                  <th className={thNum}>수량</th>
-                  <th className={thNum}>중량합(g)</th>
-                  <th className={thNum}>순중량합(g)</th>
-                </tr>
-              ) : (
-                <tr>
-                  <th className={th}>No</th>
-                  <th className={th}>시리얼</th>
-                  <th className={th}>품명</th>
-                  <th className={th}>분류</th>
-                  <th className={th}>재질</th>
-                  <th className={th}>순도</th>
-                  <th className={th}>스톤(메인/보조)</th>
-                  <th className={thNum}>실중량(g)</th>
-                  <th className={thNum}>순중량(g)</th>
-                  <th className={thNum}>매입공임</th>
-                  <th className={thNum}>원가(공임 제외)</th>
-                  <th className={thNum}>소비자가(TAG)</th>
-                  <th className={th}>매입구분</th>
-                  <th className={th}>입고처</th>
-                  <th className={th}>입고일</th>
-                  <th className={th}>상태</th>
-                </tr>
-              )}
-            </thead>
-            <tbody>
-              {groupByModel
-                ? groups.map((g, i) => (
-                    <tr
-                      key={g.gpProductId}
-                      data-row-index={i}
-                      onClick={() => setSelectedIndex(i)}
-                      className={`border-b border-line/70 cursor-default ${
-                        i === selectedIndex ? "bg-primary/5" : "hover:bg-surface"
-                      }`}
-                    >
-                      <td className={tdNum}>{i + 1}</td>
-                      <td className={`${td} font-semibold`}>{g.productName}</td>
-                      <td className={td}>{GP_CATEGORY_LABEL[g.category]}</td>
-                      <td className={td}>{GP_METAL_LABEL[g.metalType]}</td>
-                      <td className={td}>{g.purityCode}</td>
-                      <td className={`${tdNum} font-bold`}>{g.count}</td>
-                      <td className={tdNum}>{gram(g.weightSum)}</td>
-                      <td className={tdNum}>{gram(g.pureGramSum)}</td>
-                    </tr>
-                  ))
-                : rows.map((r, i) => (
-                    <tr
-                      key={r.id}
-                      data-row-index={i}
-                      onClick={() => setSelectedIndex(i)}
-                      onDoubleClick={() => openDetail(r.serial)}
-                      className={`border-b border-line/70 cursor-default ${
-                        r.serial === highlightSerial
-                          ? "bg-emerald-50"
-                          : i === selectedIndex
-                            ? "bg-primary/5"
-                            : "hover:bg-surface"
-                      }`}
-                    >
-                      <td className={tdNum}>{i + 1}</td>
-                      <td className={`${td} font-mono text-[12px]`}>{r.serial}</td>
-                      <td className={`${td} font-semibold`}>{r.productName}</td>
-                      <td className={td}>{GP_CATEGORY_LABEL[r.category]}</td>
-                      <td className={td}>{GP_METAL_LABEL[r.metalType]}</td>
-                      <td className={td}>{r.purityCode === "UNKNOWN" ? "미상" : r.purityCode}</td>
-                      <td className={td}>
-                        {[r.mainStoneName, r.subStoneName].filter(Boolean).join(" / ") || "—"}
-                      </td>
-                      <td className={tdNum}>{gram(r.weightG)}</td>
-                      <td className={tdNum}>{gram(r.pureGram)}</td>
-                      <td className={tdNum}>{krw(r.acquiredLaborFee)}</td>
-                      <td className={tdNum}>{krw(r.acquiredUnitCost)}</td>
-                      <td className={`${tdNum} font-semibold text-ink`}>
-                        {r.tagPriceSource === "SPOT"
-                          ? krw(r.linkedTagPrice)
-                          : r.tagPriceSource === "FIXED"
-                            ? krw(r.tagPrice)
-                            : "—"}
-                        {r.tagPriceSource === "SPOT" ? (
-                          <span className="ml-1 text-[10px] text-caption font-semibold">시세</span>
-                        ) : null}
-                      </td>
-                      <td className={td}>{r.acquireType ? GP_ACQUIRE_LABEL[r.acquireType] : "—"}</td>
-                      <td className={td}>{r.supplierName ?? (r.source === "WHOLESALE" ? "본사(도매)" : "—")}</td>
-                      <td className={td}>{kstDate(r.receivedAt)}</td>
-                      <td className={td}>
-                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-semibold ${statusChip[r.status]}`}>
-                          {GP_STATUS_LABEL[r.status]}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* 하단 고정 합계줄 — 필터와 무관한 매장 전체 기준 */}
-      <div className="gp-sumbar shrink-0 min-h-9 px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface text-[12px]">
-        {summary ? (
-          <>
-            <span>
-              재고 <b className="tabular-nums">{summary.inStockCount.toLocaleString()}</b>
-            </span>
-            <span>
-              대여 <b className="tabular-nums">{summary.rentedCount.toLocaleString()}</b>
-            </span>
-            <span>
-              이달 판매 <b className="tabular-nums">{summary.soldThisMonthCount.toLocaleString()}</b>
-            </span>
-            <span className="ml-auto">
-              금 순중량 <b className="tabular-nums">{gram(summary.goldPureGramSum)}g</b>
-            </span>
-            <span>
-              은 순중량 <b className="tabular-nums">{gram(summary.silverPureGramSum)}g</b>
-            </span>
-            {/* 보유 금속가치 — 순금 총량 × 시세. 파는 값이 아니라 갖고 있는 금속의 값이다. */}
-            {summary.metalValueKrw !== null ? (
-              <span
-                title={
-                  `금 ${gram(summary.goldPureGramSum)}g × ${krw(summary.goldSpotKrwPerGram)}` +
-                  (summary.silverSpotKrwPerGram
-                    ? ` + 은 ${gram(summary.silverPureGramSum)}g × ${krw(summary.silverSpotKrwPerGram)}`
-                    : "") +
-                  (summary.spotAsOf ? ` · ${summary.spotAsOf} 시세` : "")
-                }
-                className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold"
-              >
-                금속가치 <b className="tabular-nums">{krw(summary.metalValueKrw)}</b>
-              </span>
-            ) : null}
-            {summary.unconvertibleCount > 0 ? (
-              <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold">
-                환산 불가 {summary.unconvertibleCount}건
-              </span>
-            ) : null}
-            {!groupByModel && data && (data.hasMore || moreError) ? (
+          <GpListPage
+            title="재고 목록"
+            filters={filtersNode}
+            search={searchNode}
+            total={totalCount}
+            columns={itemColumns}
+            rows={rows}
+            rowKey={(r) => r.id}
+            rowClass={(r, i) => rowTone(i, r.serial)}
+            onRowClick={(_, i) => setSelectedIndex(i)}
+            onRowDoubleClick={(r) => openDetail(r.serial)}
+            loading={loading}
+            error={loadError}
+            empty={emptyText}
+            sumLabel={data?.hasMore ? "표시한 줄 합계" : "합계"}
+            below={
               <>
-                <span className="text-caption tabular-nums">
-                  {rows.length.toLocaleString()} / {(data.total ?? 0).toLocaleString()} 표시
-                </span>
-                <button
-                  type="button"
-                  onClick={showMore}
-                  disabled={loadingMore}
-                  className="h-6 px-2 rounded border border-line bg-white font-semibold hover:bg-surface disabled:opacity-50"
-                >
-                  {loadingMore ? "불러오는 중…" : "더 보기"}
-                </button>
-                {moreError ? <span className="text-red-600">{moreError}</span> : null}
+                {moreBar}
+                {storeSummary}
               </>
-            ) : null}
-          </>
-        ) : (
-          <span className="text-caption">합계 계산 중…</span>
+            }
+          />
         )}
       </div>
 
@@ -776,6 +716,6 @@ export default function GpInventoryPage() {
           </aside>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
