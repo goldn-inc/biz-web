@@ -90,9 +90,9 @@ const GP_TREE: TreeGroup[] = [
     label: "대여관리",
     only: "W",
     children: [
-      { href: "/gp/rentals", label: "대여관리", planned: true },
-      { href: "/gp/rentals/status", label: "대여현황", planned: true },
-      { href: "/gp/rentals/sum", label: "누적대여", planned: true },
+      { href: "/gp/rentals", label: "대여관리" },
+      { href: "/gp/rentals/status", label: "대여현황" },
+      { href: "/gp/rentals/sum", label: "누적대여" },
     ],
   },
   {

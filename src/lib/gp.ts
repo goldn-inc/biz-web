@@ -1244,3 +1244,35 @@ export type GpInboundPartyRow = {
   ceoName: string | null;
   phone: string | null;
 };
+
+/** 대여 줄(6단계, 골드펜 대여관리). */
+export type GpRentalLine = {
+  lineId: string;
+  rentalId: string;
+  rentalNo: number;
+  lineNo: number;
+  rentedOn: string;
+  partyId: string;
+  partyName: string;
+  itemId: string;
+  serial: string;
+  modelName: string;
+  metalType: string;
+  purityCode: string;
+  weightG: number | null;
+  pureGram: number | null;
+  laborKrw: number | null;
+  returnedOn: string | null;
+  memo: string | null;
+};
+export type GpRentalStatusRow = {
+  partyId: string;
+  partyName: string;
+  managerName: string | null;
+  phone: string | null;
+  count: number;
+  pureGram: number;
+  laborKrw: number;
+  firstRentedOn: string;
+  lastRentedOn: string;
+};
