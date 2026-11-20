@@ -58,6 +58,13 @@ export default function GpInventoryPage() {
   const [category, setCategory] = useState<GpCategory | "">("");
   const [acquireType, setAcquireType] = useState<GpAcquireType | "">("");
   const [supplierId, setSupplierId] = useState("");
+  const [shelf, setShelf] = useState("");
+  /** 매대 코드표(SHELF, 사용 중) — 거르개와 일괄 변경에 쓴다. */
+  const [shelves, setShelves] = useState<string[]>([]);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [bulkShelf, setBulkShelf] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [groupByModel, setGroupByModel] = useState(false);
@@ -101,7 +108,7 @@ export default function GpInventoryPage() {
   const tableRef = useRef<HTMLDivElement>(null);
 
   /** 필터 축만 모은 키 — 필터가 바뀌면 「더 보기」로 이어 붙인 것을 버리고 처음부터 받는다. */
-  const filterKey = [status, metal, purity, category, acquireType, supplierId, q, groupByModel].join(
+  const filterKey = [status, metal, purity, category, acquireType, supplierId, shelf, q, groupByModel].join(
     "|",
   );
 
@@ -124,6 +131,7 @@ export default function GpInventoryPage() {
       if (category) params.set("category", category);
       if (acquireType) params.set("acquireType", acquireType);
       if (supplierId) params.set("supplierId", supplierId);
+      if (shelf) params.set("shelf", shelf);
       if (q) params.set("q", q);
       if (groupByModel) {
         params.set("groupByModel", "true");
@@ -133,7 +141,7 @@ export default function GpInventoryPage() {
       }
       return params;
     },
-    [status, metal, purity, category, acquireType, supplierId, q, groupByModel],
+    [status, metal, purity, category, acquireType, supplierId, shelf, q, groupByModel],
   );
   const loading = result?.key !== requestKey;
   const data = !loading ? result?.data : undefined;
@@ -210,6 +218,9 @@ export default function GpInventoryPage() {
 
   /** 폼 드롭다운 데이터 — 화면 진입·등록 후에만 갱신하면 충분하다. */
   const loadFormData = useCallback(() => {
+    void bizApiFetch<{ kinds: Array<{ kind: string; rows: Array<{ code: string; isActive: boolean }> }> }>("/biz/gp/codes", { token })
+      .then((r) => setShelves((r.kinds.find((k) => k.kind === "SHELF")?.rows ?? []).filter((x) => x.isActive).map((x) => x.code)))
+      .catch(() => setShelves([]));
     void bizApiFetch<{ suppliers: GpSupplier[] }>("/biz/gp/suppliers", { token })
       .then((r) => setSuppliers(r.suppliers))
       .catch(() => setSuppliers(null));
@@ -339,6 +350,7 @@ export default function GpInventoryPage() {
     if (category) params.set("category", category);
     if (acquireType) params.set("acquireType", acquireType);
     if (supplierId) params.set("supplierId", supplierId);
+    if (shelf) params.set("shelf", shelf);
     if (q) params.set("q", q);
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
     const stamp = kst.toISOString().slice(0, 10).replaceAll("-", "");
@@ -349,7 +361,7 @@ export default function GpInventoryPage() {
         setExportError(error instanceof BizApiError ? error.message : "CSV를 내려받지 못했습니다."),
       )
       .finally(() => setExporting(false));
-  }, [groupByModel, groups, status, metal, purity, category, acquireType, supplierId, q, token]);
+  }, [groupByModel, groups, status, metal, purity, category, acquireType, supplierId, shelf, q, token]);
 
   const statusChip = useMemo(
     () => ({
@@ -369,6 +381,7 @@ export default function GpInventoryPage() {
     { key: "cat", head: "분류", cell: (r) => GP_CATEGORY_LABEL[r.category] },
     { key: "metal", head: "재질", cell: (r) => GP_METAL_LABEL[r.metalType] },
     { key: "purity", head: "순도", cell: (r) => (r.purityCode === "UNKNOWN" ? "미상" : r.purityCode) },
+    { key: "shelf", head: "매대", align: "c", cell: (r) => r.shelfCode ?? "" },
     { key: "stone", head: "메인/보조", group: "스톤", cell: (r) => [r.mainStoneName, r.subStoneName].filter(Boolean).join(" / ") || "—" },
     { key: "w", head: "실중량", group: "중량(g)", align: "r", cell: (r) => gram(r.weightG), text: (r) => r.weightG, sum: (rs) => gramSum(rs, (r) => r.weightG) },
     { key: "pure", head: "순중량", group: "중량(g)", align: "r", cell: (r) => gram(r.pureGram), text: (r) => r.pureGram, sum: (rs) => gramSum(rs, (r) => r.pureGram) },
@@ -460,6 +473,15 @@ export default function GpInventoryPage() {
           {(suppliers ?? []).map((s) => (
             <option key={s.id} value={s.id}>
               입고처: {s.name}
+            </option>
+          ))}
+        </select>
+        <select aria-label="매대" value={shelf} onChange={(e) => setShelf(e.target.value)} className={dd}>
+          <option value="">매대: 전체</option>
+          <option value="-">매대: 미지정</option>
+          {shelves.map((c) => (
+            <option key={c} value={c}>
+              매대: {c}
             </option>
           ))}
         </select>
@@ -571,6 +593,45 @@ export default function GpInventoryPage() {
         {moreError ? <span className="text-red-600">{moreError}</span> : null}
       </div>
     ) : null;
+  /** 체크한 개체 매대 한 번에 바꾸기 — 빈 값이면 매대 비움. */
+  const applyShelf = () => {
+    const serials = rows.filter((r) => checked.has(r.id)).map((r) => r.serial);
+    if (!serials.length) return;
+    setBulkBusy(true);
+    setBulkMsg(null);
+    void bizApiFetch<{ updated: number }>("/biz/gp/items/shelf", { method: "POST", token, body: { serials, shelfCode: bulkShelf || null } })
+      .then((r) => {
+        setBulkMsg({ ok: true, text: `${r.updated}개 매대를 ${bulkShelf || "미지정"}(으)로 바꿨습니다.` });
+        setChecked(new Set());
+        refresh();
+      })
+      .catch((e) => setBulkMsg({ ok: false, text: e instanceof BizApiError ? e.message : "매대를 바꾸지 못했습니다." }))
+      .finally(() => setBulkBusy(false));
+  };
+  /* 거르개가 바뀌어 화면에서 사라진 줄은 세지 않는다 — 보이는 줄 가운데 체크한 것만 바꾼다. */
+  const checkedVisible = rows.filter((r) => checked.has(r.id)).length;
+  const bulkBar = (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+      <b>체크된 {checkedVisible}개</b>
+      <select aria-label="바꿀 매대" value={bulkShelf} onChange={(e) => setBulkShelf(e.target.value)} className={dd}>
+        <option value="">(매대 비움)</option>
+        {shelves.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        disabled={bulkBusy || checkedVisible === 0}
+        onClick={applyShelf}
+        className="h-8 px-3 rounded-md border border-line text-primary font-semibold hover:bg-primary/5 disabled:opacity-40"
+      >
+        매대 변경
+      </button>
+      {bulkMsg ? <span className={bulkMsg.ok ? "text-emerald-700" : "text-red-600"}>{bulkMsg.text}</span> : null}
+    </div>
+  );
   const emptyText = "조건에 맞는 재고가 없습니다. 직접등록(N)으로 첫 개체를 올리거나 발주·입고에서 도매 물건을 스캔하세요.";
   /* 헤더 건수는 필터에 걸린 전체 수 기준 — 불러온 줄 수(200)가 아니다. */
   const totalCount = loading ? null : groupByModel ? groups.length : (data?.total ?? rows.length);
@@ -607,12 +668,15 @@ export default function GpInventoryPage() {
             rowClass={(r, i) => rowTone(i, r.serial)}
             onRowClick={(_, i) => setSelectedIndex(i)}
             onRowDoubleClick={(r) => openDetail(r.serial)}
+            checked={checked}
+            onChecked={setChecked}
             loading={loading}
             error={loadError}
             empty={emptyText}
             sumLabel={data?.hasMore ? "표시한 줄 합계" : "합계"}
             below={
               <>
+                {bulkBar}
                 {moreBar}
                 {storeSummary}
               </>

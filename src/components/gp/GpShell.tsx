@@ -23,7 +23,7 @@ type TreeGroup = { label: string; children: TreeLeaf[]; only?: View };
 const GP_TREE: TreeGroup[] = [
   {
     label: "시세관리",
-    children: [{ href: "/gp/spot", label: "시세관리", planned: true }],
+    children: [{ href: "/gp/spot", label: "시세관리" }],
   },
   {
     label: "고객관리",
@@ -65,9 +65,9 @@ const GP_TREE: TreeGroup[] = [
     label: "재고관리",
     children: [
       { href: "/gp/inventory", label: "재고 목록" },
-      { href: "/gp/inventory/sum", label: "누적재고", planned: true },
-      { href: "/gp/inventory/deleted", label: "삭제재고", planned: true },
-      { href: "/gp/inventory/returned", label: "반납재고", planned: true },
+      { href: "/gp/inventory/sum", label: "누적재고" },
+      { href: "/gp/inventory/deleted", label: "삭제재고" },
+      { href: "/gp/inventory/returned", label: "반납재고" },
       { href: "/gp/stocktake", label: "재고조사" },
       { href: "/gp/inventory/inbound-parties", label: "입고거래처", planned: true },
       { href: "/gp/inventory/arrived-customers", label: "입고고객", only: "R" },

@@ -176,6 +176,8 @@ export type GpItem = {
   status: GpItemStatus;
   receivedAt: string | null;
   soldAt: string | null;
+  /** 매대(코드표 SHELF 코드), 미지정 null. */
+  shelfCode: string | null;
 };
 
 export type GpItemGroup = {
@@ -1076,3 +1078,24 @@ export function ageOn(birthDate: string, onDate: string): number {
 export function kstToday(): string {
   return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 }
+
+/** 재고 하위 보기 한 줄(누적·삭제·반납, 3단계). 반납재고는 반납 이력마다 한 줄이라 rowKey 로 구분. */
+export type GpStockLedgerRow = GpItem & { rowKey: string; eventAt: string | null; rentedAt: string | null };
+export type GpStockLedgerResponse = {
+  items: GpStockLedgerRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  byPurity: Array<{ purityCode: string; count: number; weightG: number; pureGram: number }>;
+};
+
+/** 매장 시세관리 한 줄(골드펜) — 금 g당 원, 앞시세 VAT 별도. */
+export type GpSpotNotice = {
+  id: string;
+  notedOn: string;
+  frontKrwPerGram: number;
+  backKrwPerGram: number | null;
+  memo: string | null;
+  writerName: string;
+  createdAt: string;
+};
