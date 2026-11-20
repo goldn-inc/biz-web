@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useGpView } from "@/lib/gpView";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
 import { bizApiFetch, BizApiError } from "@/lib/api";
@@ -54,7 +56,26 @@ type ReturnDraft = {
  * 하단 합계: 골드펜 「거래구분별 금액 합계」 대응(매출·결제수단·원가·마진).
  */
 export default function GpSalesHistoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <GpSalesHistoryInner />
+    </Suspense>
+  );
+}
+
+/**
+ * 판매 내역 본문 — 도매 화면이면 도매 판매(거래처), 소매 화면이면 소매·현금 판매. 주소의 supplierId 로 거래처 하나만.
+ * @returns 판매 내역 화면
+ */
+function GpSalesHistoryInner() {
   const { token, account } = useBizSession();
+  const { view } = useGpView(account.gpMode);
+  const params = useSearchParams();
+  const [kind, setKind] = useState<"RETAIL" | "WHOLESALE">(() =>
+    params.get("saleKind") === "WHOLESALE" || (params.get("saleKind") !== "RETAIL" && view === "W") ? "WHOLESALE" : "RETAIL",
+  );
+  const [supplierId, setSupplierId] = useState(() => params.get("supplierId") ?? "");
+  const ws = kind === "WHOLESALE";
 
   const [from, setFrom] = useState(kstMonthStartStr);
   const [to, setTo] = useState(() => kstDateStr(new Date()));
@@ -77,7 +98,7 @@ export default function GpSalesHistoryPage() {
   const [statement, setStatement] = useState<GpSale | null>(null);
 
   /** 필터 축만 모은 키 — 이게 바뀌면 누적을 버리고 처음부터 다시 받는다. */
-  const filterKey = [from, to, showCanceled ? "ALL" : "COMPLETED", reload].join("|");
+  const filterKey = [from, to, showCanceled ? "ALL" : "COMPLETED", kind, supplierId, reload].join("|");
 
   const buildParams = useCallback(
     (offset: number) => {
@@ -85,11 +106,13 @@ export default function GpSalesHistoryPage() {
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       params.set("status", showCanceled ? "ALL" : "COMPLETED");
+      params.set("saleKind", kind);
+      if (ws && supplierId) params.set("supplierId", supplierId);
       params.set("limit", String(PAGE_SIZE));
       if (offset > 0) params.set("offset", String(offset));
       return params;
     },
-    [from, to, showCanceled],
+    [from, to, showCanceled, kind, ws, supplierId],
   );
 
   useEffect(() => {
@@ -163,6 +186,8 @@ export default function GpSalesHistoryPage() {
   /** 체크 상태가 바뀔 때마다 환불 3칸을 현금→이체→카드 순으로 다시 프리필. */
   const refillRefund = useCallback((draft: ReturnDraft, checked: Record<string, boolean>) => {
     const sale = draft.sale;
+    // 도매는 판매 때 받은 돈이 없다 — 반품은 미수에서 빠지기만 하고 환불은 미수현황의 환불 줄로.
+    if (sale.saleKind === "WHOLESALE") return { ...draft, checked, refundCash: "0", refundTransfer: "0", refundCard: "0" };
     const total = sale.lines
       .filter((l) => checked[l.id])
       .reduce((sum, l) => sum + l.salePrice, 0);
@@ -270,7 +295,8 @@ export default function GpSalesHistoryPage() {
   ]);
   const isSub = (r: SaleGridRow): r is Extract<SaleGridRow, { kind: "sub" }> => r.kind === "sub";
   const lineOf = (r: SaleGridRow) => (r.kind === "line" ? r.line : null);
-  const columns: Array<GpColumn<SaleGridRow>> = [
+  const subPrice = (sale: GpSale) => (ws ? sale.lines.reduce((a, l) => a + (l.returned ? 0 : l.salePrice), 0) : sale.totalAmount);
+  const baseColumns: Array<GpColumn<SaleGridRow>> = [
     {
       key: "no",
       head: "판매번호",
@@ -309,8 +335,8 @@ export default function GpSalesHistoryPage() {
       key: "pure",
       head: "순중량(g)",
       align: "r",
-      cell: (r) => (lineOf(r) ? gram(lineOf(r)?.pureGram ?? null) : ""),
-      text: (r) => lineOf(r)?.pureGram ?? "",
+      cell: (r) => (lineOf(r) ? gram(lineOf(r)?.wholesale?.pureGram ?? lineOf(r)?.pureGram ?? null) : ""),
+      text: (r) => lineOf(r)?.wholesale?.pureGram ?? lineOf(r)?.pureGram ?? "",
     },
     {
       key: "cost",
@@ -318,20 +344,48 @@ export default function GpSalesHistoryPage() {
       align: "r",
       cell: (r) => (lineOf(r) ? krw(lineOf(r)?.acquiredCost ?? null) : ""),
       text: (r) => lineOf(r)?.acquiredCost ?? "",
-      sum: () => (summary ? krw(summary.costTotal) : ""),
+      sum: (rs) => (ws ? krw(rs.reduce((a, r) => a + (lineOf(r)?.returned ? 0 : (lineOf(r)?.acquiredCost ?? 0)), 0)) : summary ? krw(summary.costTotal) : ""),
     },
     {
       key: "price",
       head: "판매가",
       align: "r",
-      cell: (r) => (isSub(r) ? <b>{krw(r.sale.totalAmount)}</b> : <span className="font-semibold">{krw(lineOf(r)?.salePrice ?? null)}</span>),
-      text: (r) => (isSub(r) ? r.sale.totalAmount : (lineOf(r)?.salePrice ?? "")),
-      sum: () => (summary ? <b>{krw(summary.salesTotal)}</b> : ""),
+      // 도매 소계는 반품 줄을 뺀 남은 줄 합(옆 공임·금값·부가세 소계와 같은 기준). 소매는 판매 총액 그대로.
+      cell: (r) => (isSub(r) ? <b>{krw(subPrice(r.sale))}</b> : <span className="font-semibold">{krw(lineOf(r)?.salePrice ?? null)}</span>),
+      text: (r) => (isSub(r) ? subPrice(r.sale) : (lineOf(r)?.salePrice ?? "")),
+      sum: (rs) => (ws ? <b>{krw(rs.reduce((a, r) => a + (isSub(r) ? 0 : lineOf(r)?.returned ? 0 : (lineOf(r)?.salePrice ?? 0)), 0))}</b> : summary ? <b>{krw(summary.salesTotal)}</b> : ""),
     },
+  ];
+  const retailMoney: Array<GpColumn<SaleGridRow>> = [
     { key: "cash", head: "현금", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.cashAmount) : ""), text: (r) => (isSub(r) ? r.sale.cashAmount : ""), sum: () => (summary ? krw(summary.cashTotal) : "") },
     { key: "transfer", head: "이체", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.transferAmount) : ""), text: (r) => (isSub(r) ? r.sale.transferAmount : ""), sum: () => (summary ? krw(summary.transferTotal) : "") },
     { key: "card", head: "카드", group: "받은 돈", align: "r", cell: (r) => (isSub(r) ? krw(r.sale.cardAmount) : ""), text: (r) => (isSub(r) ? r.sale.cardAmount : ""), sum: () => (summary ? krw(summary.cardTotal) : "") },
-    {
+  ];
+  /** 도매 줄 돈 칸 — 줄은 그 줄 값, 소계 줄은 그 판매의 남은 줄 합. 반품 줄은 합에서 뺀다. */
+  const wsOf = (r: SaleGridRow, f: (w: NonNullable<GpSaleLine["wholesale"]>) => number): number | null => {
+    if (isSub(r)) return r.sale.lines.reduce((a, l) => a + (l.returned || !l.wholesale ? 0 : f(l.wholesale)), 0);
+    const w = lineOf(r)?.wholesale;
+    return w ? f(w) : null;
+  };
+  const wsMoney: Array<GpColumn<SaleGridRow>> = (
+    [
+      ["labor", "공임", (w) => w.laborKrw],
+      ["goldKrw", "금값", (w) => w.goldKrw],
+      ["vat", "부가세", (w) => w.vatKrw],
+    ] as Array<[string, string, (w: NonNullable<GpSaleLine["wholesale"]>) => number]>
+  ).map(([key, head, f]) => ({
+    key,
+    head,
+    group: "도매",
+    align: "r" as const,
+    cell: (r: SaleGridRow) => {
+      const v = wsOf(r, f);
+      return v == null ? "" : isSub(r) ? <b>{krw(v)}</b> : krw(v);
+    },
+    text: (r: SaleGridRow) => wsOf(r, f) ?? "",
+    sum: (rs: SaleGridRow[]) => krw(rs.reduce((a, r) => a + (isSub(r) ? (wsOf(r, f) ?? 0) : 0), 0)),
+  }));
+  const memoColumn: GpColumn<SaleGridRow> = {
       key: "memo",
       head: "비고",
       cell: (r) => {
@@ -340,6 +394,7 @@ export default function GpSalesHistoryPage() {
         const returnable = sale.lines.some((l) => !l.returned) && sale.status !== "CANCELED";
         return (
           <span className="flex items-center gap-1">
+            {sale.supplierName ? <span className="text-[12px] font-semibold mr-1">{sale.supplierName}</span> : null}
             {sale.buyerMemo ? <span className="text-[12px] text-caption mr-1">고객: {sale.buyerMemo}</span> : null}
             {returnable ? (
               <button
@@ -360,10 +415,10 @@ export default function GpSalesHistoryPage() {
           </span>
         );
       },
-      // 고객 메모는 손님 이름이 들어갈 수 있어 엑셀로 내보내지 않는다.
-      text: () => "",
-    },
-  ];
+      // 고객 메모는 손님 이름이 들어갈 수 있어 엑셀로 내보내지 않는다. 도매는 거래처 이름만.
+      text: (r) => (isSub(r) ? (r.sale.supplierName ?? "") : ""),
+  };
+  const columns: Array<GpColumn<SaleGridRow>> = [...baseColumns, ...(ws ? wsMoney : retailMoney), memoColumn];
 
   const periodSummary = summary ? (
     <div className="gp-sumbar mt-2 min-h-9 px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-line bg-surface text-[12px]">
@@ -434,6 +489,25 @@ export default function GpSalesHistoryPage() {
               <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-primary" />
               <span className="font-semibold">취소·반품 포함</span>
             </label>
+            {account.gpMode !== "RETAIL" ? (
+              <select
+                aria-label="판매 종류"
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as "RETAIL" | "WHOLESALE");
+                  setSupplierId("");
+                }}
+                className={dd}
+              >
+                <option value="WHOLESALE">도매 판매(거래처)</option>
+                <option value="RETAIL">현금·소매 판매</option>
+              </select>
+            ) : null}
+            {ws && supplierId ? (
+              <button type="button" onClick={() => setSupplierId("")} className="h-8 px-2 rounded-md border border-primary/40 text-primary text-[12px]">
+                거래처 하나만 보는 중 ✕
+              </button>
+            ) : null}
             <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
@@ -466,12 +540,12 @@ export default function GpSalesHistoryPage() {
             ? `불러온 ${loaded.sales.length.toLocaleString()}건 안에는 없습니다.${loaded.hasMore ? " 「더 보기」로 더 불러오면 나올 수 있습니다." : ""}`
             : "기간 내 판매가 없습니다. 판매 등록에서 첫 판매를 올리세요."
         }
-        sumLabel={q.trim() ? "기간 합계(검색과 무관)" : "기간 합계"}
+        sumLabel={ws ? "불러온 도매 판매 합계(반품 줄 제외)" : q.trim() ? "기간 합계(검색과 무관)" : "기간 합계"}
         xlsName="판매내역"
         below={
           <>
             {moreBar}
-            {periodSummary}
+            {ws ? null : periodSummary}
           </>
         }
       />
@@ -532,6 +606,11 @@ export default function GpSalesHistoryPage() {
               ))}
             </div>
 
+            {returnDraft.sale.saleKind === "WHOLESALE" ? (
+              <p className="mb-2 text-[12px] text-caption">
+                도매 반품은 환불을 받지 않습니다. 고른 줄의 순금·금액이 이 거래처 미수에서 빠지고, 돌려줄 돈·금은 미수현황에서 환불 줄로 적습니다.
+              </p>
+            ) : (
             <div className="grid grid-cols-3 gap-2 mb-2">
               {(
                 [
@@ -553,6 +632,7 @@ export default function GpSalesHistoryPage() {
                 </div>
               ))}
             </div>
+            )}
             <div className="mb-2">
               <div className="text-[12px] font-bold text-caption">사유</div>
               <input

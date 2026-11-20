@@ -8,6 +8,7 @@ import { CustomerPicker } from "@/components/gp/CustomerPicker";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import { gram, krw, type GpItemDetail, type GpMetalType, type GpStaffRow } from "@/lib/gp";
 import { useGpView } from "@/lib/gpView";
+import { WholesaleSaleForm } from "@/components/gp/WholesaleSaleForm";
 
 const CARD_COMPANIES = ["BC", "KB", "신한", "삼성", "현대", "롯데", "하나", "NH", "기타"];
 
@@ -82,8 +83,43 @@ function tagPriceOf(item: GpItemDetail): string {
 export default function GpSalesNewPage() {
   return (
     <Suspense fallback={null}>
-      <GpSalesNewInner />
+      <GpSalesNewSwitch />
     </Suspense>
+  );
+}
+
+/**
+ * 도매 화면이면 「도매 판매(거래처) | 현금 판매」 두 갈래, 소매 화면은 지금 판매 등록 그대로(11-20 4단계).
+ * @returns 판매 등록 화면
+ */
+function GpSalesNewSwitch() {
+  const { token, account } = useBizSession();
+  const { view } = useGpView(account.gpMode);
+  const [kind, setKind] = useState<"WHOLESALE" | "CASH">("WHOLESALE");
+  if (view === "R") return <GpSalesNewInner />;
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="px-4 pt-2 flex gap-1 bg-white" role="tablist" aria-label="판매 종류">
+        {(
+          [
+            ["WHOLESALE", "도매 판매(거래처)"],
+            ["CASH", "현금 판매(거래처 없이)"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={kind === k}
+            onClick={() => setKind(k)}
+            className={`h-8 px-4 rounded-t-md border border-b-0 text-[13px] ${kind === k ? "border-line bg-white font-bold text-primary" : "border-transparent text-body hover:bg-surface"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {kind === "WHOLESALE" ? <WholesaleSaleForm token={token} /> : <GpSalesNewInner />}
+    </div>
   );
 }
 

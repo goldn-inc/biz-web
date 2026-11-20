@@ -78,7 +78,7 @@ const GP_TREE: TreeGroup[] = [
     children: [
       { href: "/gp/sales/new", label: "판매 등록" },
       { href: "/gp/sales", label: "판매 내역" },
-      { href: "/gp/sales/receivables", label: "미수현황", only: "W", planned: true },
+      { href: "/gp/sales/receivables", label: "미수현황", only: "W" },
       { href: "/gp/sales/returns", label: "반품하기", only: "R" },
       { href: "/gp/sales/balances", label: "고객잔금", only: "R" },
       { href: "/gp/buybacks", label: "고금 매입", only: "R" },

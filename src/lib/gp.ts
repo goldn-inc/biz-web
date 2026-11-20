@@ -407,10 +407,11 @@ export type GpStatsStaleResponse = {
 
 // ── 2차(§8) — 카다로그·거래처·판매 내역·반품·재고조사 통계 ─────────────
 
-export type GpSupplierType = "PURCHASE" | "REFERRER" | "ETC";
+export type GpSupplierType = "PURCHASE" | "SALES" | "REFERRER" | "ETC";
 
 export const GP_SUPPLIER_TYPE_LABEL: Record<GpSupplierType, string> = {
   PURCHASE: "매입처",
+  SALES: "판매처",
   REFERRER: "소개처",
   ETC: "기타",
 };
@@ -433,6 +434,15 @@ export type GpSupplierRow = {
   orderLeadDays: number | null;
   memo: string | null;
   isActive: boolean;
+  /** 골드펜 거래처 칸(4단계) — 도매 판매 전표 머리 기본값. */
+  bizType: string | null;
+  bizItem: string | null;
+  dealType: "WEIGHT" | "PRICE" | null;
+  laborGrade: number | null;
+  vatRate: number | null;
+  payLimitDays: number | null;
+  defaultMaterial: string | null;
+  applyPastSale: boolean;
 };
 
 /** 카다로그 목록 행(§8.4) — 카드 그리드의 축. */
@@ -583,6 +593,8 @@ export type GpSaleLine = {
   weightG: number | null;
   acquiredCost: number | null;
   returned: boolean;
+  /** 도매 줄 값(4단계) — 소매 줄은 null. */
+  wholesale?: GpWholesaleLineValues | null;
 };
 
 export type GpSaleReturn = {
@@ -605,6 +617,14 @@ export type GpSale = {
   cardAmount: number;
   buyerMemo: string | null;
   memo: string | null;
+  /** 도매(4단계) — 소매·현금 판매는 RETAIL. */
+  saleKind?: "RETAIL" | "WHOLESALE";
+  supplierId?: string | null;
+  supplierName?: string | null;
+  tradedOn?: string | null;
+  dealType?: "WEIGHT" | "PRICE" | null;
+  haeri?: number | null;
+  vatRate?: number | null;
   lines: GpSaleLine[];
   returns: GpSaleReturn[];
 };
@@ -1097,5 +1117,65 @@ export type GpSpotNotice = {
   backKrwPerGram: number | null;
   memo: string | null;
   writerName: string;
+  createdAt: string;
+};
+
+/** 도매 판매 줄 저장값(4단계) — 소매 줄은 null. */
+export type GpWholesaleLineValues = {
+  qty: number;
+  purityPct: number | null;
+  totalGram: number | null;
+  stoneGram: number | null;
+  goldGram: number | null;
+  haeriApplied: number | null;
+  pureGram: number;
+  duePureGram: number;
+  isUnitPriced: boolean;
+  laborBase: number;
+  laborExtra: number;
+  laborCenter: number;
+  laborSub: number;
+  goldPricePerG: number | null;
+  laborKrw: number;
+  goldKrw: number;
+  supplyKrw: number;
+  vatKrw: number;
+};
+
+/** 미수현황 한 줄(거래처별, 저장 안 함 — 판매 − 결제·DC + 환불). */
+export type GpReceivableRow = {
+  supplierId: string;
+  supplierName: string;
+  managerName: string | null;
+  phone: string | null;
+  salePureGram: number;
+  saleKrw: number;
+  paidPureGram: number;
+  paidKrw: number;
+  refundPureGram: number;
+  refundKrw: number;
+  duePureGram: number;
+  dueKrw: number;
+  lastSaleOn: string | null;
+  payLimitDays: number | null;
+  overdue: boolean;
+};
+
+export type GpPartyPaymentKind = "PAYMENT" | "DC" | "REFUND";
+export const GP_PARTY_PAYMENT_LABEL: Record<GpPartyPaymentKind, string> = { PAYMENT: "결제", DC: "DC", REFUND: "환불" };
+
+/** 거래처 결제·DC·환불 한 줄. */
+export type GpPartyPayment = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  paidOn: string;
+  kind: GpPartyPaymentKind;
+  pureGram: number;
+  krw: number;
+  memo: string | null;
+  saleId: string | null;
+  canceledAt: string | null;
+  cancelReason: string | null;
   createdAt: string;
 };

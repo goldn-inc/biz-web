@@ -28,6 +28,14 @@ type FormState = {
   orderLeadDays: string;
   memo: string;
   isActive: boolean;
+  bizType: string;
+  bizItem: string;
+  dealType: "" | "WEIGHT" | "PRICE";
+  laborGrade: string;
+  vatRate: string;
+  payLimitDays: string;
+  defaultMaterial: string;
+  applyPastSale: boolean;
 };
 
 const EMPTY_FORM: FormState = {
@@ -46,6 +54,14 @@ const EMPTY_FORM: FormState = {
   orderLeadDays: "",
   memo: "",
   isActive: true,
+  bizType: "",
+  bizItem: "",
+  dealType: "",
+  laborGrade: "",
+  vatRate: "",
+  payLimitDays: "",
+  defaultMaterial: "",
+  applyPastSale: false,
 };
 
 function toForm(s: GpSupplierRow): FormState {
@@ -65,6 +81,14 @@ function toForm(s: GpSupplierRow): FormState {
     orderLeadDays: s.orderLeadDays != null ? String(s.orderLeadDays) : "",
     memo: s.memo ?? "",
     isActive: s.isActive,
+    bizType: s.bizType ?? "",
+    bizItem: s.bizItem ?? "",
+    dealType: s.dealType ?? "",
+    laborGrade: s.laborGrade != null ? String(s.laborGrade) : "",
+    vatRate: s.vatRate != null ? String(s.vatRate) : "",
+    payLimitDays: s.payLimitDays != null ? String(s.payLimitDays) : "",
+    defaultMaterial: s.defaultMaterial ?? "",
+    applyPastSale: s.applyPastSale,
   };
 }
 
@@ -143,6 +167,14 @@ export default function GpSuppliersPage() {
       managerPhone: f.managerPhone.trim() || undefined,
       hallmarkFactor: hallmark,
       orderLeadDays: leadDays,
+      bizType: f.bizType.trim() || undefined,
+      bizItem: f.bizItem.trim() || undefined,
+      dealType: f.dealType || undefined,
+      laborGrade: f.laborGrade ? Number(f.laborGrade) : undefined,
+      vatRate: f.vatRate.trim() ? Number(f.vatRate) : undefined,
+      payLimitDays: f.payLimitDays.trim() ? Number(f.payLimitDays) : undefined,
+      defaultMaterial: f.defaultMaterial || undefined,
+      applyPastSale: f.applyPastSale,
       memo: f.memo.trim() || undefined,
       ...(editing.id ? { isActive: f.isActive } : {}),
     };
@@ -194,6 +226,9 @@ export default function GpSuppliersPage() {
     { key: "mgrPhone", head: "연락처", group: "담당", cell: (s) => s.managerPhone ?? "—" },
     { key: "hm", head: "매입해리", align: "r", cell: (s) => (s.hallmarkFactor != null ? s.hallmarkFactor.toFixed(2) : "—") },
     { key: "lead", head: "주문소요일", align: "r", cell: (s) => (s.orderLeadDays != null ? `${s.orderLeadDays}일` : "—") },
+    { key: "deal", head: "거래형태", align: "c", cell: (s) => (s.dealType === "WEIGHT" ? "중량" : s.dealType === "PRICE" ? "시세" : "—") },
+    { key: "vat", head: "VAT", align: "r", cell: (s) => (s.vatRate != null ? `${s.vatRate}%` : "—") },
+    { key: "limit", head: "결제제한", align: "r", cell: (s) => (s.payLimitDays != null ? `${s.payLimitDays}일` : "—") },
     {
       key: "state",
       head: "상태",
@@ -382,6 +417,78 @@ export default function GpSuppliersPage() {
                   className={field}
                 />
               </div>
+              <div className="col-span-2 mt-1 pt-2 border-t border-line text-[12px] font-bold text-caption">
+                도매 판매 기본값(판매 등록 창 머리에 미리 채워짐)
+              </div>
+              {(
+                [
+                  ["업태", "bizType", "text"],
+                  ["종목", "bizItem", "text"],
+                  ["부가세율(%)", "vatRate", "decimal"],
+                  ["결제제한일(마지막 판매 뒤 며칠)", "payLimitDays", "numeric"],
+                ] as const
+              ).map(([lbl, key, mode]) => (
+                <div key={key}>
+                  <div className={label}>{lbl}</div>
+                  <input
+                    value={editing.form[key]}
+                    onChange={(e) => setEditing((c) => c && { ...c, form: { ...c.form, [key]: e.target.value } })}
+                    inputMode={mode}
+                    className={field}
+                  />
+                </div>
+              ))}
+              <div>
+                <div className={label}>거래형태</div>
+                <select
+                  value={editing.form.dealType}
+                  onChange={(e) => setEditing((c) => c && { ...c, form: { ...c.form, dealType: e.target.value as FormState["dealType"] } })}
+                  className={field}
+                >
+                  <option value="">—</option>
+                  <option value="WEIGHT">중량 거래(순금은 금으로)</option>
+                  <option value="PRICE">시세 거래</option>
+                </select>
+              </div>
+              <div>
+                <div className={label}>공임 등급</div>
+                <select
+                  value={editing.form.laborGrade}
+                  onChange={(e) => setEditing((c) => c && { ...c, form: { ...c.form, laborGrade: e.target.value } })}
+                  className={field}
+                >
+                  <option value="">—</option>
+                  {[1, 2, 3, 4].map((g) => (
+                    <option key={g} value={g}>
+                      {g}등급
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <div className={label}>주문 재질</div>
+                <select
+                  value={editing.form.defaultMaterial}
+                  onChange={(e) => setEditing((c) => c && { ...c, form: { ...c.form, defaultMaterial: e.target.value } })}
+                  className={field}
+                >
+                  <option value="">—</option>
+                  {["24K", "18K", "14K", "10K", "925"].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="flex items-center gap-1.5 cursor-pointer select-none self-end h-8">
+                <input
+                  type="checkbox"
+                  checked={editing.form.applyPastSale}
+                  onChange={(e) => setEditing((c) => c && { ...c, form: { ...c.form, applyPastSale: e.target.checked } })}
+                  className="accent-primary"
+                />
+                <span className="font-semibold text-[13px]">과거 판매 내역 적용</span>
+              </label>
               <div className="col-span-2">
                 <div className={label}>비고</div>
                 <textarea
