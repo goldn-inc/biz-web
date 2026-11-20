@@ -352,6 +352,10 @@ export type GpStoneRow = {
   memo: string | null;
   isActive: boolean;
   productCount: number;
+  /** 골드펜 스톤관리 칸 — 모델 스톤 줄에서 고르면 복사된다(11-20). */
+  weightEachGram?: number | null;
+  buyUnitPrice?: number | null;
+  salePrices?: Array<number | null>;
 };
 
 /** 기간×차원 판매 집계 행(§9.2) — 반품 제외, COMPLETED 만. */
@@ -529,6 +533,40 @@ export type GpCatalogProductDetail = GpCatalogProduct & {
   soldCount: number;
   totalItemCount: number;
   createdAt: string;
+  /** 골드펜 등록 칸(11-20). */
+  makerNo?: string | null;
+  setNo?: string | null;
+  setKind?: string | null;
+  priceMode?: "WEIGHT" | "UNIT";
+  isPublic?: boolean;
+  registeredOn?: string | null;
+  laborRows?: GpLaborRow[];
+  stones?: GpProductStone[];
+};
+
+/** 공임 줄(골드펜 기본·추가1·추가2). 추가 줄은 기본에 더하는 금액. */
+export type GpLaborRow = {
+  kind: "기본" | "추가1" | "추가2";
+  color: string | null;
+  buy: number | null;
+  sale: Array<number | null>;
+  note: string | null;
+};
+
+/** 모델 스톤 줄. legacy 면 줄 표가 비어 메인·보조 칸에서 만든 줄(옛 모델). */
+export type GpProductStone = {
+  stoneId: string;
+  stoneName: string;
+  isMain: boolean;
+  countApplies: boolean;
+  stoneCount: number;
+  deduct: boolean;
+  weightEachGram: number | null;
+  buyUnitPrice: number | null;
+  laborApplies: boolean;
+  salePrices: Array<number | null>;
+  note: string | null;
+  legacy: boolean;
 };
 
 export type GpSaleLine = {

@@ -9,6 +9,19 @@ import { bizApiFetch, bizApiUpload, BizApiError } from "@/lib/api";
 import { Pager } from "@/components/gp/frame/Pager";
 import { HqCatalogPanel } from "@/components/gp/catalog/HqCatalogPanel";
 import { VariantTable } from "@/components/gp/catalog/VariantTable";
+import { GpCatalogMultiRegister } from "@/components/gp/catalog/GpCatalogMultiRegister";
+import {
+  LaborRowsEditor,
+  StoneRowsEditor,
+  emptyLaborRows,
+  emptyStoneRows,
+  laborPayload,
+  laborRowsOf,
+  stoneRowsOf,
+  stonesPayload,
+  type LaborRowForm,
+  type StoneRowForm,
+} from "@/components/gp/catalog/GpCatalogRegisterParts";
 import {
   GP_CATEGORY_LABEL,
   GP_METAL_LABEL,
@@ -34,7 +47,6 @@ const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
 const CARD_PAGE = 21;
 const LIST_PAGE = 21;
 const NEW_SUPPLIER = "__new__";
-const NEW_STONE = "__new__";
 
 /** 스톤 표기 — 이관 카다로그는 사전 이름 없이 알값만 오므로 금액이라도 보여준다. */
 function stoneText(p: GpCatalogProduct): string | null {
@@ -52,24 +64,33 @@ type FormState = {
   metalType: GpMetalType;
   purityCode: string;
   defaultWeightGram: string;
-  defaultLaborFeeKrw: string;
   defaultTagPrice: string;
+  /** 모델번호(매장 품번). 비우면 자동 채번. */
   code: string;
   hallmarkFactor: string;
+  /** 제조사(매입처). */
   supplierSel: string;
   newSupplierName: string;
-  // §9 — 메인/보조 스톤 + 스톤 공임
-  mainStoneSel: string;
-  newMainStoneName: string;
-  mainStoneFee: string;
-  subStoneSel: string;
-  newSubStoneName: string;
-  subStoneFee: string;
+  // 골드펜 모델 정보(11-20)
+  makerNo: string;
+  setNo: string;
+  setKind: string;
+  priceMode: "WEIGHT" | "UNIT";
+  isPublic: boolean;
+  registeredOn: string;
+  /** 공임 3줄 — 기본 줄 판매 1등급이 기본공임(TAG가·판매 기본값)이 된다. */
+  laborRows: LaborRowForm[];
+  /** 스톤 10줄 — 메인·보조 스톤 칸은 서버가 이 줄에서 요약한다. */
+  stoneRows: StoneRowForm[];
+  /** 수정 창에서 스톤 줄을 건드렸나. 안 건드렸으면 저장 때 스톤 줄을 보내지 않는다. */
+  stonesTouched: boolean;
   /** 등록 순서(=노출 순서), 첫 장이 대표 사진. */
   images: UploadedImage[];
   memo: string;
   isActive: boolean;
 };
+
+const todayKst = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 function emptyForm(): FormState {
   return {
@@ -78,43 +99,47 @@ function emptyForm(): FormState {
     metalType: "GOLD",
     purityCode: "24K",
     defaultWeightGram: "",
-    defaultLaborFeeKrw: "",
     defaultTagPrice: "",
     code: "",
     hallmarkFactor: "",
     supplierSel: "",
     newSupplierName: "",
-    mainStoneSel: "",
-    newMainStoneName: "",
-    mainStoneFee: "",
-    subStoneSel: "",
-    newSubStoneName: "",
-    subStoneFee: "",
+    makerNo: "",
+    setNo: "",
+    setKind: "",
+    priceMode: "WEIGHT",
+    isPublic: true,
+    registeredOn: todayKst(),
+    laborRows: emptyLaborRows(),
+    stoneRows: emptyStoneRows(),
+    stonesTouched: false,
     images: [],
     memo: "",
     isActive: true,
   };
 }
 
-function toForm(p: GpCatalogProduct): FormState {
+function toForm(p: GpCatalogProductDetail): FormState {
   return {
     name: p.name,
     category: p.category,
     metalType: p.metalType,
     purityCode: p.purityCode,
     defaultWeightGram: p.defaultWeightGram != null ? String(p.defaultWeightGram) : "",
-    defaultLaborFeeKrw: p.defaultLaborFeeKrw != null ? String(p.defaultLaborFeeKrw) : "",
     defaultTagPrice: p.defaultTagPrice != null ? String(p.defaultTagPrice) : "",
     code: p.code ?? "",
     hallmarkFactor: p.hallmarkFactor != null ? String(p.hallmarkFactor) : "",
     supplierSel: p.supplierId ?? "",
     newSupplierName: "",
-    mainStoneSel: p.mainStoneId ?? "",
-    newMainStoneName: "",
-    mainStoneFee: p.mainStoneFee != null ? String(p.mainStoneFee) : "",
-    subStoneSel: p.subStoneId ?? "",
-    newSubStoneName: "",
-    subStoneFee: p.subStoneFee != null ? String(p.subStoneFee) : "",
+    makerNo: p.makerNo ?? "",
+    setNo: p.setNo ?? "",
+    setKind: p.setKind ?? "",
+    priceMode: p.priceMode ?? "WEIGHT",
+    isPublic: p.isPublic ?? true,
+    registeredOn: p.registeredOn ?? "",
+    laborRows: laborRowsOf(p),
+    stoneRows: stoneRowsOf(p),
+    stonesTouched: false,
     images: p.imageKeys.map((key, i) => ({ key, url: p.imageUrls[i] })),
     memo: p.memo ?? "",
     isActive: p.isActive,
@@ -156,6 +181,9 @@ export default function GpCatalogPage() {
   const [suppliers, setSuppliers] = useState<GpSupplier[] | null>([]);
   const [stones, setStones] = useState<GpStoneRow[] | null>([]);
   const [editing, setEditing] = useState<{ id: string | null; form: FormState } | null>(null);
+  /** 골드펜 멀티등록(20줄 격자) 창. */
+  const [multiOpen, setMultiOpen] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -266,6 +294,14 @@ export default function GpCatalogPage() {
       setSaveError("품명을 입력하세요.");
       return;
     }
+    if (!editing.id && (!f.supplierSel || (f.supplierSel === NEW_SUPPLIER && !f.newSupplierName.trim()))) {
+      setSaveError("제조사를 고르세요.");
+      return;
+    }
+    if (!editing.id && !f.laborRows[0].buy.trim() && !f.laborRows[0].sale[0].trim()) {
+      setSaveError("기본 공임(구매 공임 또는 판매 1등급)을 넣으세요.");
+      return;
+    }
     const num = (v: string) => (v.trim() ? Number(v) : undefined);
     const body = {
       name: f.name.trim(),
@@ -273,7 +309,6 @@ export default function GpCatalogPage() {
       metalType: f.metalType,
       purityCode: f.purityCode,
       defaultWeightGram: num(f.defaultWeightGram),
-      defaultLaborFeeKrw: num(f.defaultLaborFeeKrw),
       defaultTagPrice: num(f.defaultTagPrice),
       ...(f.code.trim() ? { code: f.code.trim() } : {}),
       ...(f.hallmarkFactor.trim() ? { hallmarkFactor: Number(f.hallmarkFactor) } : {}),
@@ -281,19 +316,16 @@ export default function GpCatalogPage() {
       ...(f.supplierSel === NEW_SUPPLIER && f.newSupplierName.trim()
         ? { newSupplierName: f.newSupplierName.trim() }
         : {}),
-      // §9 — 스톤: 선택/인라인 생성/해제(수정에서 「없음」)
-      ...(f.mainStoneSel && f.mainStoneSel !== NEW_STONE ? { mainStoneId: f.mainStoneSel } : {}),
-      ...(f.mainStoneSel === NEW_STONE && f.newMainStoneName.trim()
-        ? { newMainStoneName: f.newMainStoneName.trim() }
-        : {}),
-      ...(editing.id && !f.mainStoneSel ? { clearMainStone: true } : {}),
-      mainStoneFee: f.mainStoneSel ? num(f.mainStoneFee) : undefined,
-      ...(f.subStoneSel && f.subStoneSel !== NEW_STONE ? { subStoneId: f.subStoneSel } : {}),
-      ...(f.subStoneSel === NEW_STONE && f.newSubStoneName.trim()
-        ? { newSubStoneName: f.newSubStoneName.trim() }
-        : {}),
-      ...(editing.id && !f.subStoneSel ? { clearSubStone: true } : {}),
-      subStoneFee: f.subStoneSel ? num(f.subStoneFee) : undefined,
+      makerNo: f.makerNo.trim(),
+      setNo: f.setNo.trim(),
+      setKind: f.setKind.trim(),
+      priceMode: f.priceMode,
+      isPublic: f.isPublic,
+      ...(f.registeredOn ? { registeredOn: f.registeredOn } : {}),
+      laborRows: laborPayload(f.laborRows),
+      // 스톤 줄을 보내면 서버가 메인·보조 스톤 칸과 스톤 공임을 줄에서 요약한다.
+      // 수정은 스톤 줄을 건드렸을 때만 보낸다 — 스톤 이름 없이 금액만 있는 옛(이관) 모델의 공임이 지워지지 않게.
+      ...(!editing.id || f.stonesTouched ? { stones: stonesPayload(f.stoneRows) } : {}),
       imageKeys: f.images.map((i) => i.key),
       memo: f.memo.trim() || undefined,
       ...(editing.id ? { isActive: f.isActive } : {}),
@@ -318,6 +350,9 @@ export default function GpCatalogPage() {
   }, [editing, token]);
 
   const purityOptions = editing ? GP_PURITIES_BY_METAL[editing.form.metalType] : [];
+  /** 등록 창 칸 하나를 바꾼다. */
+  const setF = (patch: Partial<FormState>) =>
+    setEditing((c) => c && { ...c, form: { ...c.form, ...patch } });
   const viewPhotos = viewing ? catalogPhotos(viewing) : [];
 
   const th = "px-2 py-1.5 text-left font-bold text-[12px] text-caption whitespace-nowrap";
@@ -520,6 +555,13 @@ export default function GpCatalogPage() {
           >
             단독등록
           </button>
+          <button
+            type="button"
+            onClick={() => setMultiOpen(true)}
+            className="h-8 px-3 rounded-md border border-primary text-primary font-bold hover:bg-primary/5"
+          >
+            멀티등록
+          </button>
           <div className="ml-auto flex rounded-md border border-line overflow-hidden">
             {(
               [
@@ -547,6 +589,11 @@ export default function GpCatalogPage() {
         <p className="m-0 text-center text-[12px] text-caption tabular-nums">
           {rows === null ? "불러오는 중…" : `총 ${shown.length.toLocaleString()} 건 : 총 ${pages.toLocaleString()} 페이지`}
         </p>
+        {flash ? (
+          <p role="status" className="m-0 text-center text-[12px] text-ok font-semibold">
+            {flash}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex-1 overflow-auto bg-white p-3">
@@ -752,67 +799,100 @@ export default function GpCatalogPage() {
         </>
       )}
 
+      {multiOpen ? (
+        <div
+          className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
+          onMouseDown={() => setMultiOpen(false)}
+        >
+          <div
+            className="w-[min(1600px,97vw)] max-h-[92vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
+            onMouseDown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gp-multi-title"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <h2 id="gp-multi-title" className="font-bold text-[15px]">멀티등록</h2>
+              <button type="button" aria-label="닫기" onClick={() => setMultiOpen(false)} className="text-caption hover:text-ink px-1">
+                ✕
+              </button>
+            </div>
+            <GpCatalogMultiRegister
+              token={token}
+              suppliers={suppliers}
+              onClose={() => setMultiOpen(false)}
+              onDone={(n) => {
+                setMultiOpen(false);
+                setFlash(`모델 ${n.toLocaleString("ko-KR")}개를 등록했습니다.`);
+                setReload((x) => x + 1);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+
       {editing ? (
         <div
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setEditing(null)}
         >
           <div
-            className="w-[560px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
+            className="w-[min(1180px,96vw)] max-h-[92vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gp-reg-title"
           >
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-[14px]">
-                {editing.id ? "모델 수정" : "모델 등록"}
+            <div className="flex items-center justify-between mb-2">
+              <h2 id="gp-reg-title" className="font-bold text-[15px]">
+                {editing.id ? "카다로그 수정" : "카다로그 등록"}
               </h2>
               <button
                 type="button"
+                aria-label="닫기"
                 onClick={() => setEditing(null)}
                 className="text-caption hover:text-ink px-1"
               >
                 ✕
               </button>
             </div>
+            <p className="m-0 mb-2 text-[12px] text-danger">* 표시는 필수입니다.</p>
 
-            <div className="flex gap-3">
-              {/* 사진 — 골드펜 카다로그의 본체(§8.4). 프록시 업로드, 최대 MAX_IMAGES 장(첫 장이 대표) */}
-              <div className="w-40 shrink-0 flex flex-col gap-1.5">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {editing.form.images.map((img, i) => (
-                    <div
-                      key={img.key}
-                      className="relative w-[74px] h-[74px] rounded-md border border-line bg-surface overflow-hidden"
-                    >
-                      <img src={img.url} alt="" className="w-full h-full object-cover" />
-                      {i === 0 ? (
-                        <span className="absolute bottom-0 left-0 right-0 py-0.5 text-center text-[9px] font-bold text-white bg-black/60">
-                          대표
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        aria-label="사진 삭제"
-                        onClick={() => removeImage(img.key)}
-                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-ink text-white grid place-items-center text-[10px] leading-none"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                  {editing.form.images.length < MAX_IMAGES ? (
+            <section className="border border-line rounded-md mb-3">
+              <h3 className="m-0 px-3 py-1.5 bg-surface border-b border-line text-[12.5px] font-bold text-center">제품 사진</h3>
+              <div className="p-3 flex flex-wrap items-center gap-2">
+                {editing.form.images.map((img, i) => (
+                  <div
+                    key={img.key}
+                    className="relative w-[120px] h-[90px] rounded-md border border-line bg-surface overflow-hidden"
+                  >
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    {i === 0 ? (
+                      <span className="absolute bottom-0 left-0 right-0 py-0.5 text-center text-[10px] font-bold text-white bg-black/60">
+                        대표
+                      </span>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={uploading}
-                      className="w-[74px] h-[74px] rounded-md border border-dashed border-line bg-surface flex items-center justify-center hover:border-primary disabled:opacity-50"
+                      aria-label="사진 삭제"
+                      onClick={() => removeImage(img.key)}
+                      className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-ink text-white grid place-items-center text-[11px] leading-none"
                     >
-                      <span className="text-caption text-[11px]">
-                        {uploading ? "업로드 중…" : "+ 추가"}
-                      </span>
+                      ✕
                     </button>
-                  ) : null}
-                </div>
-                <span className="text-[11px] text-caption">
+                  </div>
+                ))}
+                {editing.form.images.length < MAX_IMAGES ? (
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className="w-[120px] h-[90px] rounded-md border border-dashed border-line bg-surface flex items-center justify-center hover:border-primary disabled:opacity-50"
+                  >
+                    <span className="text-caption text-[12px]">{uploading ? "올리는 중…" : "+ 사진 추가"}</span>
+                  </button>
+                ) : null}
+                <span className="text-[11.5px] text-caption">
                   {editing.form.images.length}/{MAX_IMAGES}장 · 첫 장이 대표 사진
                 </span>
                 <input
@@ -827,33 +907,65 @@ export default function GpCatalogPage() {
                   }}
                 />
               </div>
+            </section>
 
-              <div className="flex-1 grid grid-cols-2 gap-x-3 gap-y-2">
-                <div className="col-span-2">
-                  <div className={label}>품명 *</div>
-                  <input
-                    autoFocus
-                    value={editing.form.name}
-                    onChange={(e) =>
-                      setEditing((c) => c && { ...c, form: { ...c.form, name: e.target.value } })
-                    }
-                    className={field}
-                  />
+            <section className="border border-line rounded-md mb-3">
+              <h3 className="m-0 px-3 py-1.5 bg-surface border-b border-line text-[12.5px] font-bold text-center">모델 정보</h3>
+              <div className="p-3 grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2">
+                <div>
+                  <div className={label}><span className="text-danger">*</span>제조사</div>
+                  <select
+                    value={editing.form.supplierSel}
+                    onChange={(e) => setF({ supplierSel: e.target.value })}
+                    className={dd + " w-full"}
+                    aria-label="제조사"
+                  >
+                    <option value="">미지정</option>
+                    {(suppliers ?? []).map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {sp.name}
+                      </option>
+                    ))}
+                    {/* 조회 실패 상태에서는 신규 생성 경로를 열지 않는다 — 중복 매입처가 생긴다. */}
+                    {suppliers !== null ? <option value={NEW_SUPPLIER}>+ 새 제조사…</option> : null}
+                  </select>
+                  {editing.form.supplierSel === NEW_SUPPLIER ? (
+                    <input
+                      value={editing.form.newSupplierName}
+                      onChange={(e) => setF({ newSupplierName: e.target.value })}
+                      placeholder="새 제조사 이름"
+                      aria-label="새 제조사 이름"
+                      className={field + " mt-1"}
+                    />
+                  ) : null}
                 </div>
                 <div>
-                  <div className={label}>분류</div>
+                  <div className={label}>제조번호</div>
+                  <input value={editing.form.makerNo} onChange={(e) => setF({ makerNo: e.target.value })} className={field} aria-label="제조번호" />
+                </div>
+                <div>
+                  <div className={label} title="비우면 재질·순도로 자동 채번(GD14-0001)">모델번호</div>
+                  <input value={editing.form.code} onChange={(e) => setF({ code: e.target.value })} placeholder="비우면 자동 채번" className={field} aria-label="모델번호" />
+                </div>
+                <div>
+                  <div className={label}>세트(관련)번호</div>
+                  <input value={editing.form.setNo} onChange={(e) => setF({ setNo: e.target.value })} className={field} aria-label="세트(관련)번호" />
+                </div>
+                <div className="col-span-2">
+                  <div className={label}><span className="text-danger">*</span>품명</div>
+                  <input autoFocus value={editing.form.name} onChange={(e) => setF({ name: e.target.value })} className={field} aria-label="품명" />
+                </div>
+                <div>
+                  <div className={label}>세트구분</div>
+                  <input value={editing.form.setKind} onChange={(e) => setF({ setKind: e.target.value })} placeholder="NONE" className={field} aria-label="세트구분" />
+                </div>
+                <div>
+                  <div className={label}><span className="text-danger">*</span>분류구분</div>
                   <select
                     value={editing.form.category}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) =>
-                          c && {
-                            ...c,
-                            form: { ...c.form, category: e.target.value as GpCategory },
-                          },
-                      )
-                    }
+                    onChange={(e) => setF({ category: e.target.value as GpCategory })}
                     className={dd + " w-full"}
+                    aria-label="분류구분"
                   >
                     {(Object.keys(GP_CATEGORY_LABEL) as GpCategory[]).map((c) => (
                       <option key={c} value={c}>
@@ -863,41 +975,29 @@ export default function GpCatalogPage() {
                   </select>
                 </div>
                 <div>
-                  <div className={label}>재질 / 순도</div>
+                  <div className={label}><span className="text-danger">*</span>표준재질</div>
                   <div className="flex gap-1.5">
                     <select
                       value={editing.form.metalType}
                       onChange={(e) => {
                         const nextMetal = e.target.value as GpMetalType;
-                        setEditing(
-                          (c) =>
-                            c && {
-                              ...c,
-                              form: {
-                                ...c.form,
-                                metalType: nextMetal,
-                                purityCode: GP_PURITIES_BY_METAL[nextMetal][0],
-                              },
-                            },
-                        );
+                        setF({ metalType: nextMetal, purityCode: GP_PURITIES_BY_METAL[nextMetal][0] });
                       }}
                       className={dd + " flex-1"}
+                      aria-label="재질"
                     >
                       <option value="GOLD">금</option>
                       <option value="SILVER">은</option>
                     </select>
                     <select
                       value={editing.form.purityCode}
-                      onChange={(e) =>
-                        setEditing(
-                          (c) => c && { ...c, form: { ...c.form, purityCode: e.target.value } },
-                        )
-                      }
+                      onChange={(e) => setF({ purityCode: e.target.value })}
                       className={dd + " flex-1"}
+                      aria-label="순도"
                     >
-                      {purityOptions.map((p) => (
-                        <option key={p} value={p}>
-                          {p === "UNKNOWN" ? "미상" : p}
+                      {purityOptions.map((pc) => (
+                        <option key={pc} value={pc}>
+                          {pc === "UNKNOWN" ? "미상" : pc}
                         </option>
                       ))}
                     </select>
@@ -905,207 +1005,80 @@ export default function GpCatalogPage() {
                 </div>
                 <div>
                   <div className={label}>표준중량(g)</div>
-                  <input
-                    value={editing.form.defaultWeightGram}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) =>
-                          c && { ...c, form: { ...c.form, defaultWeightGram: e.target.value } },
-                      )
-                    }
-                    inputMode="decimal"
-                    className={field}
-                  />
+                  <input value={editing.form.defaultWeightGram} onChange={(e) => setF({ defaultWeightGram: e.target.value })} inputMode="decimal" className={field} aria-label="표준중량" />
                 </div>
                 <div>
-                  <div className={label}>기본공임(원)</div>
-                  <input
-                    value={editing.form.defaultLaborFeeKrw}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) =>
-                          c && { ...c, form: { ...c.form, defaultLaborFeeKrw: e.target.value } },
-                      )
-                    }
-                    inputMode="numeric"
-                    className={field}
-                  />
-                </div>
-                <div>
-                  <div
-                    className={label}
-                    title="중량·공임이 있으면 시세연동가가 우선한다. 이 값은 계산이 안 될 때의 고정가."
-                  >
-                    소비자가(TAG가, 원) — 고정
-                  </div>
-                  <input
-                    value={editing.form.defaultTagPrice}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) => c && { ...c, form: { ...c.form, defaultTagPrice: e.target.value } },
-                      )
-                    }
-                    inputMode="numeric"
-                    className={field}
-                  />
-                </div>
-                <div>
-                  <div className={label} title="비우면 재질 기준(설정 화면)을 따른다">
-                    상품 해리
-                  </div>
-                  <input
-                    value={editing.form.hallmarkFactor}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) => c && { ...c, form: { ...c.form, hallmarkFactor: e.target.value } },
-                      )
-                    }
-                    placeholder="재질 기준 사용"
-                    inputMode="decimal"
-                    className={field}
-                  />
-                </div>
-                <div>
-                  <div className={label} title="비우면 재질·순도로 자동 채번(GD14-0001)">
-                    품번
-                  </div>
-                  <input
-                    value={editing.form.code}
-                    onChange={(e) =>
-                      setEditing((c) => c && { ...c, form: { ...c.form, code: e.target.value } })
-                    }
-                    placeholder="자동 채번"
-                    className={field}
-                  />
-                </div>
-                <div>
-                  <div className={label}>매입처</div>
-                  <select
-                    value={editing.form.supplierSel}
-                    onChange={(e) =>
-                      setEditing(
-                        (c) => c && { ...c, form: { ...c.form, supplierSel: e.target.value } },
-                      )
-                    }
-                    className={dd + " w-full"}
-                  >
-                    <option value="">미지정</option>
-                    {(suppliers ?? []).map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                    {/* 조회 실패 상태에서는 신규 생성 경로를 열지 않는다 — 중복 매입처가 생긴다. */}
-                    {suppliers !== null ? <option value={NEW_SUPPLIER}>+ 새 매입처…</option> : null}
+                  <div className={label}>중량/단가 구분</div>
+                  <select value={editing.form.priceMode} onChange={(e) => setF({ priceMode: e.target.value === "UNIT" ? "UNIT" : "WEIGHT" })} className={dd + " w-full"} aria-label="중량/단가 구분">
+                    <option value="WEIGHT">N: 중량상품</option>
+                    <option value="UNIT">Y: 단가상품</option>
                   </select>
                 </div>
-                {editing.form.supplierSel === NEW_SUPPLIER ? (
-                  <div className="col-span-2">
-                    <div className={label}>새 매입처 이름</div>
-                    <input
-                      value={editing.form.newSupplierName}
-                      onChange={(e) =>
-                        setEditing(
-                          (c) =>
-                            c && { ...c, form: { ...c.form, newSupplierName: e.target.value } },
-                        )
-                      }
-                      className={field}
-                    />
-                  </div>
-                ) : null}
-                {/* §9 — 메인/보조 스톤 + 스톤 공임(골드펜 매입단가 기본/메인/보조 분해) */}
-                {(
-                  [
-                    ["메인스톤", "mainStoneSel", "newMainStoneName", "mainStoneFee"],
-                    ["보조스톤", "subStoneSel", "newSubStoneName", "subStoneFee"],
-                  ] as const
-                ).map(([lbl, selKey, newKey, feeKey]) => (
-                  <div key={selKey} className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-2">
-                    <div>
-                      <div className={label}>{lbl}</div>
-                      <select
-                        value={editing.form[selKey]}
-                        onChange={(e) =>
-                          setEditing(
-                            (c) => c && { ...c, form: { ...c.form, [selKey]: e.target.value } },
-                          )
-                        }
-                        className={dd + " w-full"}
-                      >
-                        <option value="">없음</option>
-                        {(stones ?? []).map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                        {stones !== null ? <option value={NEW_STONE}>+ 새 스톤…</option> : null}
-                      </select>
-                    </div>
-                    {editing.form[selKey] ? (
-                      <div>
-                        <div className={label}>{lbl} 공임(원)</div>
-                        <input
-                          value={editing.form[feeKey]}
-                          onChange={(e) =>
-                            setEditing(
-                              (c) => c && { ...c, form: { ...c.form, [feeKey]: e.target.value } },
-                            )
-                          }
-                          inputMode="numeric"
-                          className={field}
-                        />
-                      </div>
-                    ) : (
-                      <div />
-                    )}
-                    {editing.form[selKey] === NEW_STONE ? (
-                      <div className="col-span-2">
-                        <div className={label}>새 {lbl} 이름 (예: 랩다이아/조각/3.0)</div>
-                        <input
-                          value={editing.form[newKey]}
-                          onChange={(e) =>
-                            setEditing(
-                              (c) => c && { ...c, form: { ...c.form, [newKey]: e.target.value } },
-                            )
-                          }
-                          className={field}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-                <div className="col-span-2">
-                  <div className={label}>메모</div>
-                  <textarea
-                    value={editing.form.memo}
-                    onChange={(e) =>
-                      setEditing((c) => c && { ...c, form: { ...c.form, memo: e.target.value } })
-                    }
-                    rows={8}
-                    placeholder="주문 시 유의사항·스톤 스펙·규격 등 (골드펜 「비고사항」이 여기로 들어온다)"
-                    className="px-2 py-1.5 rounded-md border border-line bg-white w-full resize-y min-h-[64px] font-mono text-[12px] leading-relaxed"
-                  />
+                <div>
+                  <div className={label}>외부공개 구분</div>
+                  <select value={editing.form.isPublic ? "Y" : "N"} onChange={(e) => setF({ isPublic: e.target.value === "Y" })} className={dd + " w-full"} aria-label="외부공개 구분">
+                    <option value="Y">Y: 공개</option>
+                    <option value="N">N: 비공개</option>
+                  </select>
                 </div>
-                {editing.id ? (
-                  <label className="col-span-2 flex items-center gap-1.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={editing.form.isActive}
-                      onChange={(e) =>
-                        setEditing(
-                          (c) => c && { ...c, form: { ...c.form, isActive: e.target.checked } },
-                        )
-                      }
-                      className="accent-primary"
-                    />
-                    <span className="font-semibold">활성 (해제 = 단종 처리)</span>
-                  </label>
-                ) : null}
+                <div>
+                  <div className={label}>단종 구분</div>
+                  <select value={editing.form.isActive ? "N" : "Y"} onChange={(e) => setF({ isActive: e.target.value !== "Y" })} className={dd + " w-full"} aria-label="단종 구분" disabled={!editing.id}>
+                    <option value="N">N: 정상상품</option>
+                    <option value="Y">Y: 단종상품</option>
+                  </select>
+                </div>
+                <div>
+                  <div className={label}>등록일</div>
+                  <input type="date" value={editing.form.registeredOn} onChange={(e) => setF({ registeredOn: e.target.value })} className={field} aria-label="등록일" />
+                </div>
+                <div>
+                  <div className={label} title="중량·공임이 있으면 시세연동가가 우선한다. 이 값은 계산이 안 될 때의 고정가.">소비자가(TAG가) 고정</div>
+                  <input value={editing.form.defaultTagPrice} onChange={(e) => setF({ defaultTagPrice: e.target.value })} inputMode="numeric" className={field} aria-label="소비자가 고정" />
+                </div>
+                <div>
+                  <div className={label} title="비우면 재질 기준(설정 화면)을 따른다">상품 해리</div>
+                  <input value={editing.form.hallmarkFactor} onChange={(e) => setF({ hallmarkFactor: e.target.value })} placeholder="재질 기준 사용" inputMode="decimal" className={field} aria-label="상품 해리" />
+                </div>
               </div>
-            </div>
+            </section>
 
-            {saveError ? <div className="mt-2 text-red-600 text-[12px]">{saveError}</div> : null}
+            <section className="border border-line rounded-md mb-3">
+              <h3 className="m-0 px-3 py-1.5 bg-surface border-b border-line text-[12.5px] font-bold text-center">공임 정보</h3>
+              <div className="p-3 flex flex-col gap-2">
+                <p className="m-0 text-[12px] text-danger">
+                  추가공임 입력 시에는 기본공임에 추가되는 금액만 입력합니다. 예를 들어 기본공임 10,000원에 500원이 더해지면 500, 빠지면 -500.
+                </p>
+                <LaborRowsEditor rows={editing.form.laborRows} onChange={(laborRows) => setF({ laborRows })} />
+                <p className="m-0 text-[11.5px] text-caption">기본 줄 판매 1등급이 이 모델의 기본공임(소비자가 계산·판매 기본값)이 됩니다.</p>
+              </div>
+            </section>
+
+            <section className="border border-line rounded-md mb-3">
+              <h3 className="m-0 px-3 py-1.5 bg-surface border-b border-line text-[12.5px] font-bold text-center">스톤 정보</h3>
+              <div className="p-3">
+                <StoneRowsEditor rows={editing.form.stoneRows} stones={stones} onChange={(stoneRows) => setF({ stoneRows, stonesTouched: true })} />
+                <p className="m-0 mt-1 text-[11.5px] text-caption">
+                  스톤 공임 = 알수 × 판매단가 1등급(공임적용 N 줄은 뺍니다). 메인 Y 줄은 메인 스톤, 나머지는 보조 스톤으로 묶습니다.
+                </p>
+              </div>
+            </section>
+
+            <section className="border border-line rounded-md">
+              <h3 className="m-0 px-3 py-1.5 bg-surface border-b border-line text-[12.5px] font-bold text-center">비고</h3>
+              <div className="p-3">
+                <textarea
+                  value={editing.form.memo}
+                  onChange={(e) => setF({ memo: e.target.value })}
+                  rows={5}
+                  aria-label="비고"
+                  placeholder="주문 시 유의사항·스톤 스펙·규격 등 (골드펜 비고사항)"
+                  className="px-2 py-1.5 rounded-md border border-line bg-white w-full resize-y min-h-[64px] font-mono text-[12px] leading-relaxed"
+                />
+              </div>
+            </section>
+
+            {saveError ? <div role="alert" className="mt-2 text-danger text-[12px]">{saveError}</div> : null}
 
             <div className="mt-3 flex justify-end gap-1.5">
               <button
