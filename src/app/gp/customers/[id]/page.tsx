@@ -99,7 +99,7 @@ export default function GpCustomerCardPage() {
     void Promise.all([
       bizApiFetch<GpCustomerRow>(`/biz/gp/customers/${q}`, { token }),
       bizApiFetch<Balance>(`/biz/gp/customer-balances/${q}`, { token }).catch(() => null),
-      bizApiFetch<{ lines: GpRetailOrderLine[] }>(`/biz/gp/orders?customerId=${q}&pageSize=200`, { token }),
+      bizApiFetch<{ lines: GpRetailOrderLine[] }>(`/biz/gp/orders?customerId=${q}&kind=ALL&pageSize=200`, { token }),
       bizApiFetch<{ sales: SaleRow[] }>(`/biz/gp/sales?customerId=${q}&status=ALL&limit=200`, { token }),
       bizApiFetch<{ payments: PaymentRow[] }>(`/biz/gp/customer-payments?customerId=${q}`, { token }),
       bizApiFetch<{ consults: GpConsultRow[] }>(`/biz/gp/consults?customerId=${q}&pageSize=100`, { token }),

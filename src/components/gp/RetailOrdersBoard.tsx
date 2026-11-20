@@ -70,7 +70,7 @@ function monthRange(month: string): [string, string] {
   return [`${month}-01`, `${month}-${String(last).padStart(2, "0")}`];
 }
 
-type Props = { view: GpRetailView; title: string };
+type Props = { view: GpRetailView; title: string; kind?: "ORDER" | "REPAIR" };
 
 /**
  * 소매 주문 공통 화면 — 주문 목록·발주예정·입고예정·고객방문예정(입고고객)·삭제주문이 view 만 바꿔 쓴다.
@@ -78,7 +78,7 @@ type Props = { view: GpRetailView; title: string };
  * @param props view(목록 종류)·제목
  * @returns 주문 화면
  */
-export function RetailOrdersBoard({ view, title }: Props) {
+export function RetailOrdersBoard({ view, title, kind = "ORDER" }: Props) {
   const { token } = useBizSession();
   const dateMeta = VIEW_DATE[view];
   const isDue = view === "due-order" || view === "due-in" || view === "due-visit";
@@ -119,7 +119,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    const params = new URLSearchParams({ view });
+    const params = new URLSearchParams({ view, kind });
     let path = "/biz/gp/orders";
     if (mode === "calendar" && isDue) {
       const [f, t] = monthRange(month);
@@ -147,7 +147,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [token, view, mode, isDue, month, page, from, to, stage, reload]);
+  }, [token, view, kind, mode, isDue, month, page, from, to, stage, reload]);
 
   const rows = useMemo(() => data?.lines ?? [], [data]);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
@@ -238,7 +238,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
       </button>
       {view === "all" ? (
         <button type="button" onClick={() => setCreating(true)} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">
-          주문 등록
+          {kind === "REPAIR" ? "수리 접수" : "주문 등록"}
         </button>
       ) : null}
     </div>
@@ -358,7 +358,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
           </button>
         ) : (
           <>
-            {!r.gpItemId && r.stage !== "CANCELED" && r.stage !== "DELIVERED" ? (
+            {kind === "ORDER" && !r.gpItemId && r.stage !== "CANCELED" && r.stage !== "DELIVERED" ? (
               <button type="button" onClick={() => setStocking(r)} className="h-7 px-2 rounded-md border border-line hover:bg-surface">
                 재고등록
               </button>
@@ -486,6 +486,7 @@ export function RetailOrdersBoard({ view, title }: Props) {
       {creating ? (
         <OrderCreateModal
           token={token}
+          kind={kind}
           suppliers={suppliers}
           onClose={() => setCreating(false)}
           onSaved={(n) => {
@@ -565,11 +566,13 @@ const EMPTY_LINE: LineForm = {
  */
 function OrderCreateModal({
   token,
+  kind,
   suppliers,
   onClose,
   onSaved,
 }: {
   token: string;
+  kind: "ORDER" | "REPAIR";
   suppliers: GpSupplierRow[];
   onClose: () => void;
   onSaved: (orderNo: number) => void;
@@ -597,6 +600,7 @@ function OrderCreateModal({
     }
     const body = {
       customerId: customer.id,
+      kind,
       receivedOn,
       dueOrderOn: dueOrderOn || undefined,
       memo: memo.trim() || undefined,

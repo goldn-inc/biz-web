@@ -978,6 +978,8 @@ export type GpRetailOrderLine = {
   photoUrl: string | null;
   deletedAt: string | null;
   deleteReason: string | null;
+  /** 주문 | 수리(5단계). */
+  kind?: "ORDER" | "REPAIR";
 };
 
 /** 고금 매입 — 신분증 종류. 주민등록증은 번호를 받지 않고 발급일만. */
@@ -1178,4 +1180,67 @@ export type GpPartyPayment = {
   canceledAt: string | null;
   cancelReason: string | null;
   createdAt: string;
+};
+
+/** 도매 주문·수리 줄(5단계, 골드펜 주문관리·수리관리). */
+export type GpOrderStage = "RECEIVED" | "ORDERED" | "ARRIVED" | "DELIVERED" | "CANCELED";
+export const GP_ORDER_STAGE_LABEL: Record<GpOrderStage, string> = {
+  RECEIVED: "접수",
+  ORDERED: "발주",
+  ARRIVED: "입고",
+  DELIVERED: "출고",
+  CANCELED: "취소",
+};
+export type GpOrderLine = {
+  lineId: string;
+  orderId: string;
+  orderNo: number;
+  lineNo: number;
+  kind: "ORDER" | "REPAIR";
+  stage: GpOrderStage;
+  receivedOn: string;
+  dueOutOn: string | null;
+  grade: string | null;
+  partyId: string;
+  partyName: string;
+  makerId: string | null;
+  makerName: string | null;
+  makerNo: string | null;
+  gpProductId: string | null;
+  modelName: string | null;
+  photoUrl: string | null;
+  material: string | null;
+  color: string | null;
+  stoneMain: string | null;
+  stoneSub: string | null;
+  size: string | null;
+  qty: number;
+  itemText: string | null;
+  symptom: string | null;
+  memo: string | null;
+  orderedOn: string | null;
+  arrivedOn: string | null;
+  shippedOn: string | null;
+  weightG: number | null;
+  costKrw: number | null;
+  gpItemId: string | null;
+  itemSerial: string | null;
+  itemStatus: string | null;
+  readyMade: boolean;
+  saleLineId: string | null;
+  deletedAt: string | null;
+  deleteReason: string | null;
+};
+export type GpInboundPartyRow = {
+  kind: "ORDER" | "REPAIR";
+  orderId: string;
+  orderNo: number;
+  arrivedOn: string | null;
+  qty: number;
+  partyId: string;
+  partyName: string;
+  managerName: string | null;
+  managerPhone: string | null;
+  ceoName: string | null;
+  phone: string | null;
 };
