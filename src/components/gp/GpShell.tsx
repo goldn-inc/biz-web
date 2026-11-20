@@ -18,7 +18,13 @@ import { useBizSession } from "@/components/shell/BizSessionProvider";
 type TreeLeaf = { href: string; label: string; planned?: boolean; external?: boolean; only?: View };
 type TreeGroup = { label: string; children: TreeLeaf[]; only?: View };
 
+// 골드펜 골드앤 계정 왼쪽 메뉴 순서(11-20, 계획 bizweb-gp-goldpen-full-parity-plan.md D16). 소매(쥬얼리츠)만 있는 묶음은 only: "R".
+// 아직 없는 화면은 planned(준비 중) — 단계마다 하나씩 연다.
 const GP_TREE: TreeGroup[] = [
+  {
+    label: "시세관리",
+    children: [{ href: "/gp/spot", label: "시세관리", planned: true }],
+  },
   {
     label: "고객관리",
     only: "R",
@@ -31,21 +37,39 @@ const GP_TREE: TreeGroup[] = [
     ],
   },
   {
-    label: "주문관리",
-    only: "R",
+    label: "카다로그",
     children: [
-      { href: "/gp/orders", label: "주문 목록" },
-      { href: "/gp/orders/due-order", label: "발주예정" },
-      { href: "/gp/orders/due-in", label: "입고예정" },
-      { href: "/gp/orders/due-visit", label: "고객방문예정" },
-      { href: "/gp/orders/deleted", label: "삭제주문" },
+      { href: "/gp/catalog", label: "카다로그" },
+      { href: "/gp/stones", label: "스톤관리" },
     ],
+  },
+  {
+    label: "주문관리",
+    children: [
+      { href: "/gp/orders", label: "주문 목록", only: "R" },
+      { href: "/gp/orders/due-order", label: "발주예정", only: "R" },
+      { href: "/gp/orders/due-in", label: "입고예정", only: "R" },
+      { href: "/gp/orders/due-visit", label: "고객방문예정", only: "R" },
+      { href: "/gp/orders/deleted", label: "삭제주문", only: "R" },
+      { href: "/gp/wholesale-orders", label: "주문관리", only: "W", planned: true },
+      { href: "/gp/receiving", label: "발주·입고", only: "W" },
+      { href: "/gp/wholesale-orders/today", label: "출고예정", only: "W", planned: true },
+      { href: "/gp/wholesale-orders/deleted", label: "삭제관리", only: "W", planned: true },
+    ],
+  },
+  {
+    label: "수리관리",
+    children: [{ href: "/gp/repairs", label: "수리관리", planned: true }],
   },
   {
     label: "재고관리",
     children: [
       { href: "/gp/inventory", label: "재고 목록" },
+      { href: "/gp/inventory/sum", label: "누적재고", planned: true },
+      { href: "/gp/inventory/deleted", label: "삭제재고", planned: true },
+      { href: "/gp/inventory/returned", label: "반납재고", planned: true },
       { href: "/gp/stocktake", label: "재고조사" },
+      { href: "/gp/inventory/inbound-parties", label: "입고거래처", planned: true },
       { href: "/gp/inventory/arrived-customers", label: "입고고객", only: "R" },
     ],
   },
@@ -54,6 +78,7 @@ const GP_TREE: TreeGroup[] = [
     children: [
       { href: "/gp/sales/new", label: "판매 등록" },
       { href: "/gp/sales", label: "판매 내역" },
+      { href: "/gp/sales/receivables", label: "미수현황", only: "W", planned: true },
       { href: "/gp/sales/returns", label: "반품하기", only: "R" },
       { href: "/gp/sales/balances", label: "고객잔금", only: "R" },
       { href: "/gp/buybacks", label: "고금 매입", only: "R" },
@@ -62,29 +87,29 @@ const GP_TREE: TreeGroup[] = [
     ],
   },
   {
-    label: "금·현금 시재",
-    children: [{ href: "/gp/ledger", label: "시재 원장" }],
-  },
-  {
-    label: "발주관리",
+    label: "대여관리",
     only: "W",
     children: [
-      { href: "/gp/receiving", label: "발주·입고" },
+      { href: "/gp/rentals", label: "대여관리", planned: true },
+      { href: "/gp/rentals/status", label: "대여현황", planned: true },
+      { href: "/gp/rentals/sum", label: "누적대여", planned: true },
     ],
   },
   {
-    label: "카다로그",
-    children: [
-      { href: "/gp/catalog", label: "모델 관리" },
-      { href: "/gp/stones", label: "스톤 관리" },
-    ],
+    label: "거래처",
+    children: [{ href: "/gp/suppliers", label: "거래처" }],
   },
   {
-    label: "거래처관리",
-    children: [
-      { href: "/gp/suppliers", label: "거래처" },
-      { href: "/gp/purchases", label: "매입 등록", only: "W" },
-    ],
+    label: "금&현금",
+    children: [{ href: "/gp/ledger", label: "금&현금" }],
+  },
+  {
+    label: "매입관리",
+    children: [{ href: "/gp/purchases", label: "매입관리", only: "W" }],
+  },
+  {
+    label: "세금관리",
+    children: [{ href: "/gp/tax", label: "세금관리", planned: true }],
   },
   {
     label: "문자관리",
@@ -98,8 +123,12 @@ const GP_TREE: TreeGroup[] = [
   {
     label: "기초관리",
     children: [
+      { href: "/gp/settings/codes", label: "코드표" },
       { href: "/gp/settings", label: "개시 잔액·재질 기준" },
-      { href: "/gp/staff", label: "매장 직원" },
+      { href: "/gp/staff", label: "사원" },
+      { href: "/gp/perms", label: "권한관리", planned: true },
+      { href: "/gp/workplace", label: "근무처·사업자", planned: true },
+      { href: "/gp/logins", label: "접속관리", planned: true },
       { href: "/gp/import", label: "초기 재고 이관" },
       { href: "/gp/import/catalog", label: "카다로그 이관" },
     ],
