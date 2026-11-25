@@ -8,6 +8,7 @@ import {
   getBizSessionSnapshot,
   getHydratedServerSnapshot,
   getHydratedSnapshot,
+  isBizAccount,
   saveBizSession,
   subscribeBizSession,
   type BizAccount,
@@ -61,7 +62,7 @@ export function BizSessionProvider({ children }: { children: React.ReactNode }) 
     let cancelled = false;
     void bizApiFetch<BizAccount>("/biz/auth/me", { token })
       .then((me) => {
-        if (!cancelled) saveBizSession(token, me);
+        if (!cancelled && isBizAccount(me)) saveBizSession(token, me);
       })
       .catch(() => {
         // 갱신 실패는 저장 스냅샷으로 계속 진행한다(가용성 우선). 실제 권한은 서버가 재검증한다.

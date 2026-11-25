@@ -98,6 +98,17 @@ export function rowsToCsv<T>(columns: Array<GpColumn<T>>, rows: T[]): string {
   return [head.join(","), ...body].join("\r\n");
 }
 
+/**
+ * 값이 빈 칸은 「—」 로 그린다(목록마다 공백과 「—」 가 섞이지 않게). 머리글 없는 단추 칸은 그대로 둔다.
+ * @param node 칸 내용
+ * @param head 칸 머리글
+ * @returns 그릴 내용
+ */
+const shownCell = (node: ReactNode, head: ReactNode): ReactNode => {
+  if (!head) return node;
+  return node === "" || node === null || node === undefined ? <span className="text-caption">—</span> : node;
+};
+
 const alignClass = (a?: "l" | "r" | "c") => (a === "r" ? "text-right tabular-nums" : a === "c" ? "text-center" : "text-left");
 const th = "px-2 py-1.5 font-semibold text-[12px] text-caption bg-surface border border-line whitespace-nowrap";
 const td = "px-2 py-1.5 border border-line whitespace-nowrap";
@@ -247,7 +258,7 @@ export function GpListPage<T>(props: Props<T>) {
                       ) : null}
                       {columns.map((c) => (
                         <td key={c.key} className={`${td} ${alignClass(c.align)}`}>
-                          {c.cell(r, i)}
+                          {shownCell(c.cell(r, i), c.head)}
                         </td>
                       ))}
                     </tr>

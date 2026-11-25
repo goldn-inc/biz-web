@@ -726,29 +726,29 @@ export function gram(value: number | null): string {
   return value.toLocaleString("ko-KR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
+/**
+ * ISO 시각을 KST 「YYYY-MM-DD」 로. 날짜만 있는 칸(접수일·대여일)과 같은 모양으로 맞춘다.
+ * @param iso ISO 시각 또는 null
+ * @returns KST 날짜 글자, 값이 없으면 「—」
+ */
 export function kstDate(iso: string | null): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "2-digit",
-    month: "2-digit",
-    day: "2-digit",
-  });
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "—";
+  return new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
 }
 
+/**
+ * ISO 시각을 KST 「YYYY-MM-DD HH:mm」 으로.
+ * @param iso ISO 시각 또는 null
+ * @returns KST 표시 글자, 값이 없으면 「—」
+ */
 export function kstDateTime(iso: string | null): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  return d.toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "2-digit",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "—";
+  const d = new Date(t + 9 * 3600_000).toISOString();
+  return `${d.slice(0, 10)} ${d.slice(11, 16)}`;
 }
 
 /** 매장 직원(소매 1차) — 로그인 없는 이름표. 고객 담당자·판매자 드롭다운의 원천. */

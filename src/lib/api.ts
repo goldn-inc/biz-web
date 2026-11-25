@@ -59,6 +59,27 @@ type FetchOptions = {
 };
 
 /**
+ * 응답 본문 읽기. 빈 본문과 JSON 이 아닌 본문은 null 이고, 읽다가 끊긴 본문은 연결 실패로 던진다.
+ * 끊긴 본문을 null 로 돌려주면 호출부가 「빈 성공」으로 알고 저장한다(새로고침 중 계정이 null 로 저장돼 화면이 죽음).
+ * @param response fetch 응답
+ * @returns 파싱한 본문 또는 null
+ */
+async function readBody(response: Response): Promise<unknown> {
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    throw new BizApiError(0, "서버에 연결할 수 없습니다. 네트워크 상태를 확인해주세요.");
+  }
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * multipart 업로드(카탈로그 이미지 등) — Content-Type 을 지정하지 않아 브라우저가
  * boundary 포함 multipart/form-data 를 자동 설정하게 둔다.
  */
@@ -77,7 +98,7 @@ export async function bizApiUpload<T>(
   } catch {
     throw new BizApiError(0, "서버에 연결할 수 없습니다. 네트워크 상태를 확인해주세요.");
   }
-  const data: unknown = await response.json().catch(() => null);
+  const data = await readBody(response);
   if (!response.ok) {
     if (response.status === 401) handleUnauthorized(path, token);
     const body = data !== null && typeof data === "object" ? (data as Record<string, unknown>) : {};
@@ -146,7 +167,7 @@ export async function bizApiFetch<T>(path: string, options: FetchOptions = {}): 
     throw new BizApiError(0, "서버에 연결할 수 없습니다. 네트워크 상태를 확인해주세요.");
   }
 
-  const data: unknown = await response.json().catch(() => null);
+  const data = await readBody(response);
   if (!response.ok) {
     if (response.status === 401) handleUnauthorized(path, token);
     const body = data !== null && typeof data === "object" ? (data as Record<string, unknown>) : {};

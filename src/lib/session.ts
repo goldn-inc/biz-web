@@ -27,10 +27,24 @@ export function loadBizSession(): { token: string; account: BizAccount } | null 
   const rawAccount = sessionStorage.getItem(ACCOUNT_KEY);
   if (!token || !rawAccount) return null;
   try {
-    return { token, account: JSON.parse(rawAccount) as BizAccount };
+    const account: unknown = JSON.parse(rawAccount);
+    // "null" 처럼 계정 모양이 아닌 값이 남아 있으면 로그인 안 한 것으로 본다(다시 로그인하면 덮어씀)
+    if (!isBizAccount(account)) return null;
+    return { token, account };
   } catch {
     return null;
   }
+}
+
+/**
+ * 저장하거나 읽은 값이 계정 모양인지 확인한다.
+ * @param value 확인할 값
+ * @returns 계정 모양이면 true
+ */
+export function isBizAccount(value: unknown): value is BizAccount {
+  if (value === null || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.id === "string" && typeof v.storeId === "string" && typeof v.loginId === "string";
 }
 
 type BizSessionValue = { token: string; account: BizAccount };
