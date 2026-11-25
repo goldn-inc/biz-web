@@ -126,6 +126,10 @@ export function DirectRegisterModal({
       setError("품명을 입력해 주세요.");
       return;
     }
+    if (payCash && acquireType === "USED_BUY" && retailOpen) {
+      setError("손님 물건을 현금으로 사는 것은 고금 매입 전표로 등록해 주세요.");
+      return;
+    }
     if (payCash && cashPaid.trim() === "" && cost.trim() === "") {
       setError("현금 지급 기입에는 지급액 또는 매입원가가 필요합니다.");
       return;
@@ -433,7 +437,8 @@ export function DirectRegisterModal({
               <Link href="/gp/buybacks/new" className="text-primary font-bold hover:underline">
                 고금 매입 전표
               </Link>
-              로 적으세요. 판 사람·신분 확인·매입 장부가 함께 남습니다.
+              로 적으세요. 판 사람·신분 확인·매입 장부가 함께 남습니다. 현금 지급은 여기서 등록할 수
+              없습니다.
             </div>
           ) : null}
           {payCash ? (
