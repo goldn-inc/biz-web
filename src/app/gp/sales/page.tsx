@@ -556,7 +556,7 @@ function GpSalesHistoryInner() {
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setReturnDraft(null)}
         >
-          <div
+          <div role="dialog" aria-modal="true"
             className="w-[520px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
@@ -679,7 +679,7 @@ function GpSalesHistoryInner() {
             #gp-statement-print, #gp-statement-print * { visibility: visible !important; }
             #gp-statement-print { position: fixed; inset: 0; overflow: visible; }
           }`}</style>
-          <div
+          <div role="dialog" aria-modal="true" aria-label="거래명세서"
             className="w-[640px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl"
             onMouseDown={(e) => e.stopPropagation()}
           >

@@ -365,7 +365,7 @@ export default function GpStocktakePage() {
             if (e.target === e.currentTarget) setConfirmOpen(false);
           }}
         >
-          <div className="w-[420px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
+          <div role="dialog" aria-modal="true" className="w-[420px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
             <h2 className="font-bold text-[14px] mb-2">재고조사 확정</h2>
             <ul className="mb-3 flex flex-col gap-1 text-[13px]">
               <li>

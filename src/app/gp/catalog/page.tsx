@@ -1106,7 +1106,7 @@ export default function GpCatalogPage() {
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setViewingId(null)}
         >
-          <div
+          <div role="dialog" aria-modal="true" aria-label="카다로그 상세"
             className="w-[860px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl"
             onMouseDown={(e) => e.stopPropagation()}
           >

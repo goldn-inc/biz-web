@@ -793,7 +793,7 @@ function ProductDetailModal({
       className="fixed inset-0 z-40 bg-black/30 flex items-center justify-center p-4"
       onMouseDown={onClose}
     >
-      <div
+      <div role="dialog" aria-modal="true"
         className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-md border border-line shadow-xl"
         onMouseDown={(e) => e.stopPropagation()}
       >

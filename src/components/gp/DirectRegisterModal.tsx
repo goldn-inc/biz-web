@@ -187,7 +187,7 @@ export function DirectRegisterModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-[420px] max-h-[90vh] overflow-y-auto rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
+      <div role="dialog" aria-modal="true" className="w-[420px] max-h-[90vh] overflow-y-auto rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-bold text-[14px]">재고 직접등록</h2>
           <button type="button" onClick={onClose} className="text-caption hover:text-ink px-1">

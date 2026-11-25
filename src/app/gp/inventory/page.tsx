@@ -707,7 +707,7 @@ export default function GpInventoryPage() {
 
       {detail ? (
         <div className="fixed inset-0 z-40" onMouseDown={() => setDetail(null)}>
-          <aside
+          <aside role="dialog" aria-modal="true"
             className="absolute right-0 top-0 h-full w-[360px] bg-white border-l border-line shadow-xl p-4 overflow-y-auto"
             onMouseDown={(e) => e.stopPropagation()}
           >

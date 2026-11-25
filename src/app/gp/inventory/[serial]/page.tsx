@@ -205,7 +205,7 @@ export default function GpItemDetailPage() {
         <div className="p-4 flex gap-4 items-start">
           {/* 개체 카드 */}
           <div className="w-[380px] shrink-0 rounded-lg border border-line p-4">
-            <dl className="grid grid-cols-[96px_1fr] gap-y-1.5 text-[13px]">
+            <dl className="grid grid-cols-[128px_1fr] gap-y-1.5 text-[13px]">
               {(
                 [
                   ["품명", data.productName],
@@ -337,7 +337,7 @@ export default function GpItemDetailPage() {
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setVoidOpen(false)}
         >
-          <div
+          <div role="dialog" aria-modal="true"
             className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
@@ -382,7 +382,7 @@ export default function GpItemDetailPage() {
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setEditOpen(false)}
         >
-          <div
+          <div role="dialog" aria-modal="true"
             className="w-[440px] bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >

@@ -324,7 +324,7 @@ function ManualEntryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-[360px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
+      <div role="dialog" aria-modal="true" className="w-[360px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
         <h2 className="font-bold text-[14px] mb-3">
           수동 {direction === "IN" ? "입금(입고)" : "출금(출고)"}
         </h2>

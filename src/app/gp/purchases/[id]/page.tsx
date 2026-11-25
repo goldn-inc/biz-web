@@ -239,7 +239,7 @@ export default function GpPurchaseDetailPage() {
 
       {target ? (
         <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-6">
-          <div className="w-[520px] max-w-full rounded-xl bg-white p-5 shadow-xl">
+          <div role="dialog" aria-modal="true" className="w-[520px] max-w-full rounded-xl bg-white p-5 shadow-xl">
             <h2 className="text-[15px] font-bold">
               재고 만들기 — {target.line.lineNo}번 라인
             </h2>

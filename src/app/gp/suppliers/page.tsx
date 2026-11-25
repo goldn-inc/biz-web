@@ -308,7 +308,7 @@ export default function GpSuppliersPage() {
           className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center"
           onMouseDown={() => setEditing(null)}
         >
-          <div
+          <div role="dialog" aria-modal="true"
             className="w-[560px] max-h-[90vh] overflow-y-auto bg-white rounded-lg border border-line shadow-xl p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >

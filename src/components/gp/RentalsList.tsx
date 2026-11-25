@@ -218,6 +218,8 @@ export function RentalsList({ view }: { view: "OPEN" | "ALL" }) {
           <div role="dialog" aria-modal="true" aria-label="대여 등록" className="w-[420px] bg-white rounded-lg border border-line shadow-xl p-4 text-[13px]" onMouseDown={(e) => e.stopPropagation()}>
             <h2 className="font-bold text-[14px] mb-2">대여 등록</h2>
             <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-bold text-caption">거래처 *</span>
               <select aria-label="빌려 가는 거래처" value={form.partyId} onChange={(e) => setForm({ ...form, partyId: e.target.value })} className={dd}>
                 <option value="">거래처 고르기 *</option>
                 {parties.map((s) => (
@@ -226,16 +228,26 @@ export function RentalsList({ view }: { view: "OPEN" | "ALL" }) {
                   </option>
                 ))}
               </select>
-              <input type="date" aria-label="대여일" value={form.rentedOn} onChange={(e) => setForm({ ...form, rentedOn: e.target.value })} className={dd} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-bold text-caption">대여일</span>
+                <input type="date" aria-label="대여일" value={form.rentedOn} onChange={(e) => setForm({ ...form, rentedOn: e.target.value })} className={dd} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-bold text-caption">재고 시리얼 *</span>
               <textarea
                 aria-label="시리얼"
                 value={form.serials}
                 onChange={(e) => setForm({ ...form, serials: e.target.value })}
                 rows={5}
-                placeholder="재고 시리얼 — 줄바꿈·쉼표로 여러 개(최대 50)"
+                placeholder="줄바꿈이나 쉼표로 여러 개(최대 50)"
                 className="px-2 py-1.5 rounded-md border border-line font-mono text-[12px]"
               />
-              <input aria-label="메모" value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} placeholder="메모" className={dd} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-bold text-caption">메모</span>
+                <input aria-label="메모" value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} className={dd} />
+              </label>
               {formError ? <p role="alert" className="m-0 text-red-600 text-[12px] font-semibold">{formError}</p> : null}
               <div className="flex justify-end gap-1.5">
                 <button type="button" onClick={() => setOpening(false)} className="h-8 px-3 rounded-md border border-line hover:bg-surface">
