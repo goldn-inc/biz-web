@@ -95,9 +95,15 @@ function calc(l: Line): { supply: number; vat: number; total: number; pure: numb
   const vat = Math.round((supply * Number(l.vatRate)) / 100);
   const factor = l.materialCode ? PURE_FACTOR[l.materialCode] : undefined;
   const pure = g !== null && g > 0 && factor ? Math.round(g * factor * 1000) / 1000 : null;
+  const qtyIn = num(l.qty);
   let problem: string | null = null;
-  if (g !== null && g > 0 && !l.materialCode) problem = "중량을 넣은 줄은 재질을 골라 주세요.";
-  else if ([g, num(l.qty), unit, supplyIn].some((x) => x !== null && x < 0)) problem = "음수는 넣을 수 없습니다.";
+  // 서버 DTO 검사(정수·상한·소수 3자리)를 화면에서 먼저 — 서버 검증 문구는 영어 원문이라 그대로 보이면 안 된다.
+  if ([l.gram, l.qty, l.unitPrice, l.supplyKrw].some((v) => v.trim() !== "" && num(v) === null)) problem = "숫자만 넣어 주세요.";
+  else if (g !== null && g > 0 && !l.materialCode) problem = "중량을 넣은 줄은 재질을 골라 주세요.";
+  else if ([g, qtyIn, unit, supplyIn].some((x) => x !== null && x < 0)) problem = "음수는 넣을 수 없습니다.";
+  else if (g !== null && (g > 99999 || !/^\d+(\.\d{1,3})?$/.test(l.gram.replace(/,/g, "").trim()))) problem = "중량은 99,999g 까지, 소수 셋째 자리까지 넣어 주세요.";
+  else if (qtyIn !== null && (!Number.isInteger(qtyIn) || qtyIn < 1 || qtyIn > 100000)) problem = "수량은 1~100,000 사이 정수로 넣어 주세요.";
+  else if ([unit, supplyIn].some((x) => x !== null && (!Number.isInteger(x) || x > 10_000_000_000))) problem = "단가·공급가는 원 단위 정수(100억 원까지)로 넣어 주세요.";
   else if (supply + vat <= 0 && pure === null) problem = "금액이나 중량을 넣어 주세요.";
   return { supply, vat, total: supply + vat, pure, problem };
 }
@@ -176,6 +182,10 @@ export default function GpLedgerNewPage() {
       setError("적힌 줄이 없습니다.");
       return;
     }
+    if (!bookedOn) {
+      setError("등록일을 넣어 주세요.");
+      return;
+    }
     if (bookedOn > today) {
       setError("오늘 뒤 날짜로는 등록할 수 없습니다.");
       return;
@@ -217,6 +227,9 @@ export default function GpLedgerNewPage() {
       });
       router.replace("/gp/ledger");
     } catch (e) {
+      // 서버가 거절(4xx)했으면 아무것도 저장되지 않았다 — 고쳐 다시 보낼 때 새 열쇠를 써야 고친 내용이 「이미 저장됨」으로 버려지지 않는다.
+      // 연결이 끊긴 경우는 첫 요청이 저장됐을 수 있으니 같은 열쇠로 다시 보내 두 번 들어가지 않게 둔다.
+      if (e instanceof BizApiError && e.status >= 400 && e.status < 500) requestId.current = crypto.randomUUID();
       // 서버의 「N번 줄」은 보낸 줄 순서라 화면 줄 번호로 바꿔 보인다.
       const msg = e instanceof BizApiError ? e.message : "저장하지 못했습니다.";
       setError(msg.replace(/^(\d+)번 줄/, (_, n: string) => `${sent[Number(n) - 1]?.row ?? n}번 줄`));

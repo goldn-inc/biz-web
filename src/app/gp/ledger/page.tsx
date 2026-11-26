@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
-import { GP_CASH_TYPE_LABEL, GP_METAL_TYPE_ENTRY_LABEL, GP_PURITY_CODES, gram, krw } from "@/lib/gp";
+import { GP_CASH_TYPE_LABEL, GP_METAL_TYPE_ENTRY_LABEL, GP_PURITY_CODES, gram, krw, type GpSupplier } from "@/lib/gp";
 
 type Tab = "CASH" | "GOLD" | "SILVER";
 type CashLedger = { balance: number; hasOpening: boolean };
@@ -67,6 +67,24 @@ type BoardRow = {
 type CodeKinds = { kinds: Array<{ kind: string; rows: Array<{ code: string; label: string | null; isActive: boolean }> }> };
 
 const PAGE_SIZE = 50;
+
+type BulkField = "bookedOn" | "supplierId" | "bankCode" | "incomeAccount" | "expenseAccount";
+/** 일괄 변경 창 문장의 목적어(조사 포함). */
+const BULK_OBJECT: Record<BulkField, string> = {
+  bookedOn: "등록일을",
+  supplierId: "거래처를",
+  bankCode: "통장을",
+  incomeAccount: "입고계정을",
+  expenseAccount: "출고계정을",
+};
+/** 일괄 변경 다섯(계획 7-6). 원장(돈·중량)은 그대로, 분류만 바뀐다. */
+const BULK_FIELDS: ReadonlyArray<readonly [BulkField, string]> = [
+  ["bookedOn", "등록일 변경"],
+  ["supplierId", "거래처 변경"],
+  ["bankCode", "통장 변경"],
+  ["incomeAccount", "입고계정 변경"],
+  ["expenseAccount", "출고계정 변경"],
+];
 const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
 const td = "px-2 py-1.5 border border-line whitespace-nowrap";
 
@@ -215,12 +233,21 @@ export default function GpLedgerPage() {
   const [error, setError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState<"IN" | "OUT" | null>(null);
   const [cancelTarget, setCancelTarget] = useState<LedgerRow | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+  const [bulkField, setBulkField] = useState<BulkField | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [suppliers, setSuppliers] = useState<GpSupplier[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     void bizApiFetch<CodeKinds>("/biz/gp/codes", { token })
       .then((r) => {
         if (!cancelled) setCodes(r.kinds);
+      })
+      .catch(() => undefined);
+    void bizApiFetch<{ suppliers: GpSupplier[] }>("/biz/gp/suppliers", { token })
+      .then((r) => {
+        if (!cancelled) setSuppliers(r.suppliers);
       })
       .catch(() => undefined);
     return () => {
@@ -260,6 +287,7 @@ export default function GpLedgerPage() {
       .then((r) => {
         if (cancelled) return;
         setData(r);
+        setChecked(new Set());
         setError(null);
       })
       .catch((e: unknown) => {
@@ -343,7 +371,7 @@ export default function GpLedgerPage() {
   const sums = data?.sums;
   const sumRow = (label: string, s: LedgerSum, tone: string) => (
     <tr key={label} className={`font-semibold ${tone}`}>
-      <td colSpan={9} className={`${td} text-right`}>
+      <td colSpan={10} className={`${td} text-right`}>
         {label}
       </td>
       <td className={`${td} text-right tabular-nums`}>{gram(s.pureGram)}</td>
@@ -469,6 +497,10 @@ export default function GpLedgerPage() {
         rows={data?.rows ?? []}
         rowKey={(r) => r.key}
         rowClass={(r) => (r.canceled ? "line-through text-caption" : "")}
+        checked={checked}
+        onChecked={setChecked}
+        bulk={BULK_FIELDS.map(([field, label]) => ({ label, onClick: () => setBulkField(field) }))}
+        flash={flash}
         loading={!data && !error}
         error={error}
         empty="기간 안에 기입된 줄이 없습니다."
@@ -497,6 +529,21 @@ export default function GpLedgerPage() {
           onClose={() => setManualOpen(null)}
           onDone={() => {
             setManualOpen(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      ) : null}
+      {bulkField ? (
+        <BulkModal
+          token={token}
+          field={bulkField}
+          keys={[...checked]}
+          codes={codes}
+          suppliers={suppliers}
+          onClose={() => setBulkField(null)}
+          onDone={(msg) => {
+            setBulkField(null);
+            setFlash(msg);
             setReload((n) => n + 1);
           }}
         />
@@ -741,6 +788,123 @@ function CancelEntryModal({
             className="h-8 px-4 rounded-md bg-red-600 hover:bg-red-500 text-white font-bold disabled:opacity-50"
           >
             {busy ? "취소 중…" : "줄 취소"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 일괄 변경 창(계획 7-6) — 체크한 줄의 분류 하나를 바꾼다. 돈·중량·재질은 바뀌지 않는다.
+ * 입고계정은 입고 줄에만, 출고계정은 출고 줄에만 걸리고, 취소된 줄은 건너뛴다(건너뛴 수를 알린다).
+ * @param props 토큰·바꿀 칸·고른 줄 열쇠·코드표·거래처·닫기·끝난 뒤(결과 문구)
+ * @returns 확인 창
+ */
+function BulkModal({
+  token,
+  field,
+  keys,
+  codes,
+  suppliers,
+  onClose,
+  onDone,
+}: {
+  token: string;
+  field: BulkField;
+  keys: string[];
+  codes: CodeKinds["kinds"];
+  suppliers: GpSupplier[];
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [value, setValue] = useState(field === "bankCode" ? "시재" : field === "bookedOn" ? kstDay() : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const label = BULK_FIELDS.find(([f]) => f === field)?.[1] ?? "일괄 변경";
+  const rowsOf = (kind: string) => codes.find((k) => k.kind === kind)?.rows ?? [];
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await bizApiFetch<{ changed: number; skipped: number; created: number }>("/biz/gp/ledger/entries/bulk", {
+        method: "POST",
+        token,
+        body: { keys, field, value: value || null },
+      });
+      onDone(`${label}: ${r.changed}줄 바꿈${r.skipped ? `, ${r.skipped}줄 건너뜀(취소된 줄·다른 구분)` : ""}`);
+    } catch (e) {
+      setError(e instanceof BizApiError ? e.message : "바꾸지 못했습니다.");
+      setBusy(false);
+    }
+  }
+
+  const ctl = "h-8 px-2 rounded-md border border-line bg-white w-full";
+  const options = (kind: string) =>
+    rowsOf(kind).map((r) => (
+      <option key={r.code} value={r.code}>
+        {r.label ?? r.code}
+      </option>
+    ));
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/30 grid place-items-center"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-label={label} className="w-[380px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
+        <h2 className="font-bold text-[14px] m-0 mb-2">{label}</h2>
+        <p className="m-0 mb-3 text-body">
+          고른 {keys.length}줄의 {BULK_OBJECT[field]} 바꿉니다. 금액·중량은 그대로입니다.
+          {field === "incomeAccount" ? " 입고 줄에만 걸립니다." : field === "expenseAccount" ? " 출고 줄에만 걸립니다." : ""}
+          {field === "bookedOn" ? " 시재 표에서도 이 날짜로 옮겨 셉니다(잔액 합은 그대로)." : ""}
+        </p>
+        {field === "bookedOn" ? (
+          <input type="date" aria-label="새 등록일" value={value} max={kstDay()} onChange={(e) => setValue(e.target.value)} className={ctl} />
+        ) : field === "supplierId" ? (
+          <select aria-label="새 거래처" value={value} onChange={(e) => setValue(e.target.value)} className={ctl}>
+            <option value="">거래처 비우기</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        ) : field === "bankCode" ? (
+          <select aria-label="새 통장" value={value} onChange={(e) => setValue(e.target.value)} className={ctl}>
+            <option value="시재">시재</option>
+            {rowsOf("BANK")
+              .filter((r) => r.code !== "시재")
+              .map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label ?? r.code}
+                </option>
+              ))}
+          </select>
+        ) : (
+          <select aria-label="새 계정" value={value} onChange={(e) => setValue(e.target.value)} className={ctl}>
+            <option value="">계정 비우기</option>
+            {options(field === "incomeAccount" ? "INCOME_ACCT" : "EXPENSE_ACCT")}
+          </select>
+        )}
+        {field === "bookedOn" ? <p className="m-0 mt-1 text-[11px] text-caption">날짜를 지우고 바꾸면 원장 날짜로 되돌립니다.</p> : null}
+        {error ? <div className="mt-2 text-red-600 text-[12px] font-semibold">{error}</div> : null}
+        <div className="mt-3 flex justify-end gap-1.5">
+          <button type="button" onClick={onClose} className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface">
+            닫기
+          </button>
+          <button type="button" onClick={() => void submit()} disabled={busy} className="h-8 px-4 rounded-md bg-primary hover:bg-primary-light text-white font-bold disabled:opacity-50">
+            {busy ? "바꾸는 중…" : "바꾸기"}
           </button>
         </div>
       </div>
