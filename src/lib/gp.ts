@@ -81,22 +81,69 @@ export type GpMaterialStandard = {
   isCustom: boolean;
 };
 
-export type GpPurchaseLineKind = "PURCHASE" | "PAYMENT" | "RETURN";
+/** 골드펜 매입관리 「구분」 6종(서버 gp-purchase-kind.util 과 같은 값·순서). */
+export type GpPurchaseLineKind = "PURCHASE" | "BUY_PAID" | "PAYMENT" | "TRANSFER" | "RETURN" | "DC";
 
 export const GP_PURCHASE_KIND_LABEL: Record<GpPurchaseLineKind, string> = {
   PURCHASE: "매입",
+  BUY_PAID: "매입후결제",
   PAYMENT: "결제",
+  TRANSFER: "결통",
   RETURN: "반품",
+  DC: "DC",
 };
+
+/** 「매입 합계」 쪽 구분(매입·매입후결제). 나머지는 「결제&반품&DC 합계」 쪽. */
+export const isPurchaseBuyKind = (k: GpPurchaseLineKind): boolean => k === "PURCHASE" || k === "BUY_PAID";
+/** 헤더 기본세율이 자동으로 붙는지 — 결제·결통은 이미 세금이 든 돈이라 안 붙는다(서버 takesDefaultTax). */
+export const purchaseTakesDefaultTax = (k: GpPurchaseLineKind): boolean => k !== "PAYMENT" && k !== "TRANSFER";
+/** 재고를 만들 수 있는 구분(서버 createsStock). */
+export const purchaseCreatesStock = (k: GpPurchaseLineKind): boolean => isPurchaseBuyKind(k);
 
 /** 요약 한 칸 — 순금중량과 금액을 같이 본다. */
 export type GpPurchaseAmount = { pureGram: number; amount: number };
 
 export type GpPurchaseSummary = {
   before: GpPurchaseAmount;
+  /** 매입·매입후결제. */
   purchase: GpPurchaseAmount;
+  /** 그 가운데 매입후결제 — 산 날 갚아 미결에 남지 않는 몫. */
+  paidOnPurchase: GpPurchaseAmount;
+  /** 결제·결통·반품·DC. */
   settled: GpPurchaseAmount;
   after: GpPurchaseAmount;
+};
+
+/** 매입관리 줄 목록 한 줄(GET /biz/gp/purchases/lines). */
+export type GpPurchaseLineListRow = {
+  lineId: string;
+  purchaseId: string;
+  purchaseNo: string;
+  purchaseDate: string;
+  supplierId: string;
+  supplierName: string | null;
+  lineNo: number;
+  kind: GpPurchaseLineKind;
+  note: string | null;
+  purityCode: string | null;
+  actualWeightG: number | null;
+  hallmarkFactor: number | null;
+  pureGram: number | null;
+  quantity: number;
+  unitPrice: number | null;
+  supplyAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+};
+
+export type GpPurchaseLineList = {
+  rows: GpPurchaseLineListRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sums: { purchase: GpPurchaseAmount; settled: GpPurchaseAmount; net: GpPurchaseAmount };
+  /** 총 미결(to 까지, 매입처 거르개만 따름). 매입후결제는 0. */
+  outstanding: GpPurchaseAmount;
 };
 
 export type GpPurchaseLine = {

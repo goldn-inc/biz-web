@@ -10,12 +10,15 @@ import {
   GP_PURCHASE_KIND_LABEL,
   GP_PURITY_CODES,
   gram,
+  isPurchaseBuyKind,
   krw,
+  purchaseTakesDefaultTax,
   type GpMaterialStandard,
   type GpPurchaseDetail,
   type GpPurchaseLineKind,
+  type GpPurchaseLineList,
+  type GpPurchaseLineListRow,
   type GpPurchaseOutstanding,
-  type GpPurchaseRow,
   type GpSupplierRow,
 } from "@/lib/gp";
 
@@ -55,6 +58,20 @@ const th = "px-2 py-1.5 text-[12px] font-semibold text-caption text-left whitesp
 const thNum = `${th} text-right`;
 const cell = "h-8 w-full px-1.5 rounded border border-line bg-white text-[13px]";
 const cellNum = `${cell} text-right tabular-nums`;
+const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
+const sumTd = "px-2 py-1.5 border border-line whitespace-nowrap";
+const LIST_PAGE_SIZE = 50;
+/** 1돈 = 3.75g. */
+const DON_GRAM = 3.75;
+
+/**
+ * KST 날짜 글자(YYYY-MM-DD).
+ * @param offsetDays 오늘에서 더할 날 수
+ * @returns 날짜 글자
+ */
+function kstDay(offsetDays = 0): string {
+  return new Date(Date.now() + 9 * 3600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
+}
 
 /**
  * 매입 등록(골드펜 발주) — 거래처 원장.
@@ -67,7 +84,13 @@ export default function GpPurchasesPage() {
   const { token } = useBizSession();
 
   const [suppliers, setSuppliers] = useState<GpSupplierRow[]>([]);
-  const [rows, setRows] = useState<GpPurchaseRow[] | null>(null);
+  const [lineList, setLineList] = useState<GpPurchaseLineList | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [listKind, setListKind] = useState<"" | GpPurchaseLineKind>("");
+  const [listFrom, setListFrom] = useState(() => kstDay(-30));
+  const [listTo, setListTo] = useState(() => kstDay());
+  const [listPage, setListPage] = useState(0);
+  const [listReload, setListReload] = useState(0);
   const [detail, setDetail] = useState<GpPurchaseDetail | null>(null);
   const [fetchedOutstanding, setFetchedOutstanding] = useState<GpPurchaseOutstanding | null>(
     null,
@@ -92,12 +115,6 @@ export default function GpPurchasesPage() {
   const [outstandingError, setOutstandingError] = useState(false);
   const [outstandingReload, setOutstandingReload] = useState(0);
 
-  const loadList = useCallback(() => {
-    void bizApiFetch<{ purchases: GpPurchaseRow[] }>("/biz/gp/purchases?limit=50", { token })
-      .then((res) => setRows(res.purchases))
-      .catch(() => setMessage({ ok: false, text: "매입 목록을 불러오지 못했습니다." }));
-  }, [token]);
-
   useEffect(() => {
     void bizApiFetch<{ suppliers: GpSupplierRow[] }>("/biz/gp/suppliers", { token })
       .then((res) => setSuppliers(res.suppliers))
@@ -106,8 +123,29 @@ export default function GpPurchasesPage() {
     void bizApiFetch<{ standards: GpMaterialStandard[] }>("/biz/gp/materials", { token })
       .then((res) => setMaterialStandards(res.standards))
       .catch(() => setMessage({ ok: false, text: "재질 기준을 불러오지 못했습니다." }));
-    loadList();
-  }, [token, loadList]);
+  }, [token]);
+
+  /* 매입관리 줄 목록(골드펜 매입관리) — 거르개·쪽이 바뀌거나 저장하면 다시 받는다. */
+  useEffect(() => {
+    let cancelled = false;
+    const q = new URLSearchParams({ page: String(listPage + 1), pageSize: String(LIST_PAGE_SIZE) });
+    if (listFrom) q.set("from", listFrom);
+    if (listTo) q.set("to", listTo);
+    if (listSupplier) q.set("supplierId", listSupplier);
+    if (listKind) q.set("kind", listKind);
+    void bizApiFetch<GpPurchaseLineList>(`/biz/gp/purchases/lines?${q.toString()}`, { token })
+      .then((res) => {
+        if (cancelled) return;
+        setLineList(res);
+        setListError(null);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setListError(e instanceof BizApiError ? e.message : "매입 목록을 불러오지 못했습니다.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, listSupplier, listKind, listFrom, listTo, listPage, listReload]);
 
   /* 거래처를 고르면 그 거래처의 지금 미수를 불러온다(골드펜 「매입 전 미수」). */
   useEffect(() => {
@@ -182,6 +220,8 @@ export default function GpPurchasesPage() {
     let settledAmount = 0;
     let purchaseGram = 0;
     let settledGram = 0;
+    let paidAmount = 0;
+    let paidGram = 0;
 
     for (const { line } of filledLines) {
       const quantity = Number(line.quantity || "1");
@@ -194,9 +234,9 @@ export default function GpPurchasesPage() {
       const rate =
         line.taxRate !== ""
           ? Number(line.taxRate)
-          : line.kind === "PAYMENT"
-            ? 0
-            : Number(defaultTaxRate || "0");
+          : purchaseTakesDefaultTax(line.kind)
+            ? Number(defaultTaxRate || "0")
+            : 0;
       const total = supply + (rate ? Math.round((supply * rate) / 100) : 0);
 
       const weight = line.actualWeightG === "" ? null : Number(line.actualWeightG);
@@ -214,9 +254,14 @@ export default function GpPurchasesPage() {
       const coefficient = PRICING_FACTOR[line.purityCode] ?? null;
       const pureGram = weight != null && coefficient != null ? weight * coefficient * hallmark : 0;
 
-      if (line.kind === "PURCHASE") {
+      if (isPurchaseBuyKind(line.kind)) {
         purchaseAmount += total;
         purchaseGram += pureGram;
+        // 매입후결제는 「매입」에 보이지만 산 날 갚아 미결에는 남지 않는다(서버 purchaseOweSign 0).
+        if (line.kind === "BUY_PAID") {
+          paidAmount += total;
+          paidGram += pureGram;
+        }
       } else {
         settledAmount += total;
         settledGram += pureGram;
@@ -227,10 +272,11 @@ export default function GpPurchasesPage() {
     return {
       before,
       purchase: { amount: purchaseAmount, pureGram: purchaseGram },
+      paid: { amount: paidAmount, pureGram: paidGram },
       settled: { amount: settledAmount, pureGram: settledGram },
       after: {
-        amount: before.amount + purchaseAmount - settledAmount,
-        pureGram: before.pureGram + purchaseGram - settledGram,
+        amount: before.amount + purchaseAmount - paidAmount - settledAmount,
+        pureGram: before.pureGram + purchaseGram - paidGram - settledGram,
       },
     };
   }, [filledLines, defaultHallmark, defaultTaxRate, outstanding, standardHallmarkOf]);
@@ -274,7 +320,7 @@ export default function GpPurchasesPage() {
       setDetail(created);
       setLines(Array.from({ length: GRID_ROWS }, () => emptyLine()));
       setMemo("");
-      loadList();
+      setListReload((n) => n + 1);
       setMessage({ ok: true, text: `저장됐습니다 — 거래번호 ${created.purchaseNo}` });
     } catch (e) {
       setMessage({
@@ -286,24 +332,56 @@ export default function GpPurchasesPage() {
     }
   }
 
-  const listRows = (rows ?? []).filter((r) => !listSupplier || r.supplierId === listSupplier);
-  const listColumns: Array<GpColumn<GpPurchaseRow>> = [
+  const money = (v: number | null) => (v === null ? "" : v.toLocaleString("ko-KR"));
+  const listColumns: Array<GpColumn<GpPurchaseLineListRow>> = [
+    { key: "on", head: "등록일", cell: (r) => <span className="tabular-nums">{r.purchaseDate}</span>, text: (r) => r.purchaseDate },
     {
       key: "no",
       head: "거래번호",
       cell: (r) => (
-        <Link href={`/gp/purchases/${r.id}`} className="text-primary font-semibold hover:underline tabular-nums">
+        <Link href={`/gp/purchases/${r.purchaseId}`} className="text-primary font-semibold hover:underline tabular-nums">
           {r.purchaseNo}
         </Link>
       ),
       text: (r) => r.purchaseNo,
     },
-    { key: "on", head: "매입일", cell: (r) => r.purchaseDate },
-    { key: "sup", head: "매입처", cell: (r) => r.supplierName ?? "—" },
-    { key: "buy", head: "매입", group: "금액(원)", align: "r", cell: (r) => krw(r.purchaseAmount), text: (r) => r.purchaseAmount, sum: (rs) => krw(rs.reduce((a, r) => a + r.purchaseAmount, 0)) },
-    { key: "settled", head: "결제·반품", group: "금액(원)", align: "r", cell: (r) => krw(r.settledAmount), text: (r) => r.settledAmount, sum: (rs) => krw(rs.reduce((a, r) => a + r.settledAmount, 0)) },
-    { key: "memo", head: "메모", cell: (r) => <span className="text-caption">{r.memo ?? "—"}</span>, text: (r) => r.memo ?? "" },
+    { key: "sup", head: "매입처", cell: (r) => r.supplierName ?? "" },
+    {
+      key: "kind",
+      head: "구분",
+      align: "c",
+      cell: (r) => (
+        <span className={`font-semibold ${isPurchaseBuyKind(r.kind) ? "text-emerald-700" : "text-red-600"}`}>
+          {GP_PURCHASE_KIND_LABEL[r.kind]}
+        </span>
+      ),
+      text: (r) => GP_PURCHASE_KIND_LABEL[r.kind],
+    },
+    { key: "note", head: "비고", cell: (r) => <span className="inline-block max-w-[220px] truncate align-bottom">{r.note ?? ""}</span>, text: (r) => r.note ?? "" },
+    { key: "mat", head: "재질", group: "중량", align: "c", cell: (r) => r.purityCode ?? "" },
+    { key: "wt", head: "실중량", group: "중량", align: "r", cell: (r) => (r.actualWeightG === null ? "" : gram(r.actualWeightG)), text: (r) => r.actualWeightG ?? "" },
+    { key: "hm", head: "함량", group: "중량", align: "r", cell: (r) => (r.hallmarkFactor === null ? "" : r.hallmarkFactor.toFixed(2)), text: (r) => r.hallmarkFactor ?? "" },
+    { key: "pure", head: "순금", group: "중량", align: "r", cell: (r) => (r.pureGram === null ? "" : gram(r.pureGram)), text: (r) => r.pureGram ?? "" },
+    { key: "qty", head: "수량", align: "r", cell: (r) => money(r.quantity), text: (r) => r.quantity },
+    { key: "unit", head: "단가", align: "r", cell: (r) => money(r.unitPrice), text: (r) => r.unitPrice ?? "" },
+    { key: "supply", head: "공급가", align: "r", cell: (r) => money(r.supplyAmount), text: (r) => r.supplyAmount },
+    { key: "tax", head: "세액", align: "r", cell: (r) => money(r.taxAmount), text: (r) => r.taxAmount },
+    { key: "total", head: "합계금액", align: "r", cell: (r) => <b>{money(r.totalAmount)}</b>, text: (r) => r.totalAmount },
   ];
+  const sums = lineList?.sums;
+  /** 합계 줄 — 칸: No + 등록일~함량(8) | 순금 | 수량~세액(4) | 합계금액. 체크 칸 없음. */
+  const listSumRow = (label: string, v: { amount: number; pureGram: number }, tone: string) => (
+    <tr key={label} className={`font-semibold ${tone}`}>
+      <td colSpan={9} className={`${sumTd} text-right`}>
+        {label}
+      </td>
+      <td className={`${sumTd} text-right tabular-nums`}>{gram(v.pureGram)}</td>
+      <td colSpan={4} className={`${sumTd} text-right text-[12px] text-caption`}>
+        금액
+      </td>
+      <td className={`${sumTd} text-right tabular-nums`}>{money(v.amount)}</td>
+    </tr>
+  );
 
   return (
     <div className="flex-1 overflow-auto bg-ground">
@@ -311,7 +389,7 @@ export default function GpPurchasesPage() {
         <h1 className="text-xl font-bold tracking-tight mb-1">매입 등록</h1>
         <p className="text-caption text-[12px] mb-4 leading-relaxed">
           거래처 원장입니다 — 여기서 <b>재고는 만들어지지 않습니다</b>(재고 등록은 직접등록·이관
-          화면). 미수는 매입 라인에서 결제·반품 라인을 뺀 값으로 계산합니다.
+          화면). 미수는 매입 줄에서 결제·결통·반품·DC 줄을 뺀 값입니다. 매입후결제는 산 날 갚은 매입이라 미수에 남지 않습니다.
         </p>
 
         {/* 머리 칸 상자 */}
@@ -524,19 +602,22 @@ export default function GpPurchasesPage() {
                 <tbody>
                   {(
                     [
-                      ["매입 전 미수", preview.before],
-                      ["매입", preview.purchase],
-                      ["결제 및 반품", preview.settled],
-                      ["매입 후 미수", preview.after],
+                      ["매입 전 미수", preview.before, true],
+                      ["매입", preview.purchase, false],
+                      ...(preview.paid.amount || preview.paid.pureGram
+                        ? ([["그 가운데 매입후결제", preview.paid, false]] as const)
+                        : []),
+                      ["결제·결통·반품·DC", preview.settled, false],
+                      ["매입 후 미수", preview.after, true],
                     ] as const
-                  ).map(([label, value], i) => (
+                  ).map(([label, value, owedRow]) => (
                     <tr
                       key={label}
-                      className={i === 3 ? "border-t border-line font-bold" : "border-t border-line/50"}
+                      className={label === "매입 후 미수" ? "border-t border-line font-bold" : "border-t border-line/50"}
                     >
                       <td className="py-1.5">{label}</td>
                       {/* 미수를 못 읽었으면 미수가 섞인 두 행(전·후)은 숫자로 단정하지 않는다. */}
-                      {outstandingError && (i === 0 || i === 3) ? (
+                      {outstandingError && owedRow ? (
                         <>
                           <td className="py-1.5 text-right tabular-nums text-caption">—</td>
                           <td className="py-1.5 text-right tabular-nums text-caption">—</td>
@@ -574,7 +655,7 @@ export default function GpPurchasesPage() {
               <div className="mt-3 rounded-lg border border-line p-3 text-[12px]">
                 <div className="font-bold mb-1">방금 저장 — {detail.purchaseNo}</div>
                 <div className="text-caption">
-                  매입 {krw(detail.summary.purchase.amount)} · 결제·반품{" "}
+                  매입 {krw(detail.summary.purchase.amount)} · 결제·결통·반품·DC{" "}
                   {krw(detail.summary.settled.amount)}
                 </div>
                 <div className="font-bold mt-1">
@@ -586,28 +667,108 @@ export default function GpPurchasesPage() {
           </aside>
         </div>
 
-        {/* 최근 전표 */}
+        {/* 매입관리 목록(골드펜 매입관리) */}
         <section className="mt-8 flex flex-col rounded-lg border border-line overflow-hidden">
           <GpListPage
-            title={<span className="text-[15px]">최근 매입 전표</span>}
+            title={<span className="text-[15px]">매입관리</span>}
             filters={
-              <select value={listSupplier} onChange={(e) => setListSupplier(e.target.value)} className="h-8 px-2 rounded-md border border-line bg-white text-[13px]" aria-label="목록 매입처">
-                <option value="">매입처 전체</option>
-                {suppliers.map((sp) => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.name}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select value={listSupplier} onChange={(e) => { setListSupplier(e.target.value); setListPage(0); }} className={dd} aria-label="목록 매입처">
+                  <option value="">매입처 전체</option>
+                  {suppliers.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name}
+                    </option>
+                  ))}
+                </select>
+                <select value={listKind} onChange={(e) => { setListKind(e.target.value as "" | GpPurchaseLineKind); setListPage(0); }} className={dd} aria-label="목록 구분">
+                  <option value="">구분 전체</option>
+                  {(Object.keys(GP_PURCHASE_KIND_LABEL) as GpPurchaseLineKind[]).map((k) => (
+                    <option key={k} value={k}>
+                      {GP_PURCHASE_KIND_LABEL[k]}
+                    </option>
+                  ))}
+                </select>
+              </>
             }
-            total={rows ? listRows.length : null}
+            search={
+              <>
+                <input type="date" aria-label="목록 시작일" value={listFrom} onChange={(e) => { setListFrom(e.target.value); setListPage(0); }} className={dd} />
+                <span className="text-caption">~</span>
+                <input type="date" aria-label="목록 종료일" value={listTo} onChange={(e) => { setListTo(e.target.value); setListPage(0); }} className={dd} />
+                {(
+                  [
+                    ["오늘", 0],
+                    ["1주", 7],
+                    ["1달", 30],
+                  ] as const
+                ).map(([lbl, days]) => (
+                  <button
+                    key={lbl}
+                    type="button"
+                    onClick={() => {
+                      setListFrom(kstDay(-days));
+                      setListTo(kstDay());
+                      setListPage(0);
+                    }}
+                    className="h-8 px-2 rounded-md border border-line text-[12px] text-body hover:bg-surface"
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </>
+            }
+            total={lineList?.total ?? null}
             columns={listColumns}
-            rows={listRows}
-            rowKey={(r) => r.id}
-            loading={!rows}
-            empty="등록된 매입 전표가 없습니다."
-            sumLabel={listSupplier ? "이 매입처 합계(최근 50건 중)" : "최근 50건 합계"}
-            xlsName="매입전표"
+            rows={lineList?.rows ?? []}
+            rowKey={(r) => r.lineId}
+            loading={!lineList && !listError}
+            error={listError}
+            empty="기간 안에 매입 줄이 없습니다."
+            extraSumRows={
+              sums && (lineList?.rows.length ?? 0) > 0 ? (
+                <>
+                  {listSumRow("매입 합계", sums.purchase, "bg-emerald-50 text-emerald-800")}
+                  {listSumRow("결제&반품&DC 합계", sums.settled, "bg-red-50 text-red-700")}
+                  {listSumRow("매입-결제 합계", sums.net, "bg-warn/10")}
+                </>
+              ) : null
+            }
+            xlsName="매입관리"
+            page={listPage}
+            pages={lineList ? Math.max(1, Math.ceil(lineList.total / LIST_PAGE_SIZE)) : 0}
+            onPage={setListPage}
+            startNo={listPage * LIST_PAGE_SIZE + 1}
+            below={
+              lineList ? (
+                <section className="mt-4" aria-label="총 미결">
+                  <h2 className="m-0 mb-1.5 text-[14px] font-bold">
+                    총 미결{" "}
+                    <span className="text-[12px] font-normal text-caption">
+                      {listTo ? `${listTo}까지` : "전체"} · {listSupplier ? suppliers.find((sp) => sp.id === listSupplier)?.name ?? "" : "매입처 전체"} · 매입후결제는 산 날 갚아 0
+                    </span>
+                  </h2>
+                  <table className="border-collapse text-[13px] min-w-[480px]">
+                    <thead>
+                      <tr>
+                        {["순금량(g)", "순금(돈)", "금액(원)"].map((h) => (
+                          <th key={h} className="px-2 py-1.5 font-semibold text-[12px] text-caption bg-surface border border-line whitespace-nowrap">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="font-bold">
+                        <td className={`${sumTd} text-right tabular-nums`}>{gram(lineList.outstanding.pureGram)}</td>
+                        <td className={`${sumTd} text-right tabular-nums`}>{(lineList.outstanding.pureGram / DON_GRAM).toFixed(2)}</td>
+                        <td className={`${sumTd} text-right tabular-nums`}>{money(lineList.outstanding.amount)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </section>
+              ) : null
+            }
           />
         </section>
       </div>

@@ -9,6 +9,7 @@ import {
   GP_PURCHASE_KIND_LABEL,
   gram,
   krw,
+  purchaseCreatesStock,
   type GpCatalogProduct,
   type GpPurchaseDetail,
   type GpPurchaseLine,
@@ -163,7 +164,11 @@ export default function GpPurchaseDetailPage() {
           [
             ["매입 전 미수", detail.summary.before],
             ["매입", detail.summary.purchase],
-            ["결제 및 반품", detail.summary.settled],
+            // 매입후결제는 산 날 갚아 미결에 남지 않는다 — 있을 때만 보여 「전 + 매입 − 결제 ≠ 후」로 헷갈리지 않게.
+            ...(detail.summary.paidOnPurchase?.amount || detail.summary.paidOnPurchase?.pureGram
+              ? ([["그 가운데 매입후결제", detail.summary.paidOnPurchase]] as const)
+              : []),
+            ["결제·결통·반품·DC", detail.summary.settled],
             ["매입 후 미수", detail.summary.after],
           ] as const
         ).map(([label, value]) => (
@@ -220,7 +225,7 @@ export default function GpPurchaseDetailPage() {
                   <span className="text-[12px] font-semibold text-emerald-700">
                     {line.itemCount}건 생성됨
                   </span>
-                ) : line.kind === "PURCHASE" ? (
+                ) : purchaseCreatesStock(line.kind) ? (
                   <button
                     type="button"
                     onClick={() => openForm(line)}
