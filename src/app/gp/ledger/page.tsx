@@ -43,6 +43,8 @@ type LedgerRow = {
   vatKrw: number;
   amountKrw: number;
   canceled: boolean;
+  /** 금&현금 등록 창으로 넣은 줄만 취소할 수 있다(자동 줄은 원래 화면에서). */
+  cancelable: boolean;
 };
 type LedgerSum = { krw: number; pureGram: number };
 type LedgerPage = {
@@ -212,6 +214,7 @@ export default function GpLedgerPage() {
   const [silverData, setSilverData] = useState<MetalLedger | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState<"IN" | "OUT" | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<LedgerRow | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -320,6 +323,21 @@ export default function GpLedgerPage() {
     { key: "unit", head: "단가", align: "r", cell: (r) => (r.unitPrice === null ? "" : money(r.unitPrice)), text: (r) => r.unitPrice ?? "" },
     { key: "supply", head: "공급가", align: "r", cell: (r) => (r.cashEntryId || r.supplyKrw ? money(r.supplyKrw) : ""), text: (r) => r.supplyKrw },
     { key: "vat", head: "세액", align: "r", cell: (r) => (r.cashEntryId || r.vatKrw ? money(r.vatKrw) : ""), text: (r) => r.vatKrw },
+    {
+      key: "act",
+      head: "",
+      align: "c",
+      cell: (r) =>
+        r.cancelable ? (
+          <button
+            type="button"
+            onClick={() => setCancelTarget(r)}
+            className="h-6 px-2 rounded border border-line text-[11px] text-red-600 hover:bg-red-50 no-underline"
+          >
+            줄 취소
+          </button>
+        ) : null,
+    },
   ];
 
   const sums = data?.sums;
@@ -335,6 +353,7 @@ export default function GpLedgerPage() {
       <td colSpan={2} className={`${td} text-right tabular-nums`}>
         {money(s.krw)}
       </td>
+      <td className={td} />
     </tr>
   );
 
@@ -376,6 +395,12 @@ export default function GpLedgerPage() {
             </select>
             <span className="text-[11px] text-caption">원장은 고치지 않습니다. 틀리면 반대 기입으로 바로잡습니다.</span>
             <div className="ml-auto flex items-center gap-1.5">
+              <Link
+                href="/gp/ledger/new"
+                className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold inline-flex items-center"
+              >
+                금&현금 등록
+              </Link>
               <button
                 type="button"
                 onClick={() => setManualOpen("IN")}
@@ -472,6 +497,17 @@ export default function GpLedgerPage() {
           onClose={() => setManualOpen(null)}
           onDone={() => {
             setManualOpen(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      ) : null}
+      {cancelTarget ? (
+        <CancelEntryModal
+          token={token}
+          row={cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          onDone={() => {
+            setCancelTarget(null);
             setReload((n) => n + 1);
           }}
         />
@@ -614,6 +650,98 @@ function ManualEntryModal({
               {busy ? "기입 중…" : "기입"}
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 금&현금 줄 취소 확인 — 같은 크기 반대 기입을 넣고 줄에 취소 표시(원장은 고치지 않음). 사유는 선택.
+ * @param props 토큰·취소할 줄·닫기·끝난 뒤
+ * @returns 확인 창
+ */
+function CancelEntryModal({
+  token,
+  row,
+  onClose,
+  onDone,
+}: {
+  token: string;
+  row: LedgerRow;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function submit() {
+    if (!row.tagId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await bizApiFetch(`/biz/gp/ledger/entries/${row.tagId}/cancel`, {
+        method: "POST",
+        token,
+        body: { reason: reason.trim() || undefined },
+      });
+      onDone();
+    } catch (e) {
+      setError(e instanceof BizApiError ? e.message : "취소하지 못했습니다.");
+      setBusy(false);
+    }
+  }
+
+  const what = [
+    row.amountKrw ? `${row.amountKrw.toLocaleString("ko-KR")}원` : null,
+    row.metalEntryId ? `순금 ${gram(row.pureGram)}g` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/30 grid place-items-center"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-label="줄 취소" className="w-[380px] rounded-lg bg-white border border-line shadow-xl p-4 text-[13px]">
+        <h2 className="font-bold text-[14px] m-0 mb-2">줄 취소</h2>
+        <p className="m-0 mb-3 text-body">
+          {row.bookedOn} {row.io === "IN" ? "입고" : "출고"} {what}
+          {row.memo ? ` (${row.memo})` : ""}. 같은 크기로 반대 기입하고 줄을 취소로 표시합니다. 되돌릴 수 없습니다.
+        </p>
+        <div className="text-[12px] font-semibold text-body">사유(선택)</div>
+        <input
+          aria-label="취소 사유"
+          value={reason}
+          maxLength={300}
+          onChange={(e) => setReason(e.target.value)}
+          className="h-8 px-2 rounded-md border border-line bg-white w-full"
+          autoFocus
+        />
+        {error ? <div className="mt-2 text-red-600 text-[12px] font-semibold">{error}</div> : null}
+        <div className="mt-3 flex justify-end gap-1.5">
+          <button type="button" onClick={onClose} className="h-8 px-3 rounded-md border border-line text-body hover:bg-surface">
+            닫기
+          </button>
+          <button
+            type="button"
+            onClick={() => void submit()}
+            disabled={busy}
+            className="h-8 px-4 rounded-md bg-red-600 hover:bg-red-500 text-white font-bold disabled:opacity-50"
+          >
+            {busy ? "취소 중…" : "줄 취소"}
+          </button>
         </div>
       </div>
     </div>

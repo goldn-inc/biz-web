@@ -101,7 +101,10 @@ const GP_TREE: TreeGroup[] = [
   },
   {
     label: "금&현금",
-    children: [{ href: "/gp/ledger", label: "금&현금" }],
+    children: [
+      { href: "/gp/ledger", label: "금&현금" },
+      { href: "/gp/ledger/new", label: "금&현금 등록" },
+    ],
   },
   {
     label: "매입관리",
