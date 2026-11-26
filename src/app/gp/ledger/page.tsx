@@ -1,29 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useBizSession } from "@/components/shell/BizSessionProvider";
 import { bizApiFetch, BizApiError } from "@/lib/api";
 import { GpListPage, type GpColumn } from "@/components/gp/frame/GpListPage";
-import { GP_CASH_TYPE_LABEL, GP_METAL_TYPE_ENTRY_LABEL, gram, krw, kstDateTime } from "@/lib/gp";
+import { GP_CASH_TYPE_LABEL, GP_METAL_TYPE_ENTRY_LABEL, GP_PURITY_CODES, gram, krw } from "@/lib/gp";
 
-type CashEntry = {
-  id: string;
-  entryType: string;
-  amount: number;
-  memo: string | null;
-  createdAt: string;
-  runningBalance: number;
-};
-type CashLedger = { balance: number; hasOpening: boolean; entries: CashEntry[] };
-type MetalEntry = {
-  id: string;
-  entryType: string;
-  pureGram: number;
-  memo: string | null;
-  createdAt: string;
-  runningBalance: number;
-};
+type Tab = "CASH" | "GOLD" | "SILVER";
+type CashLedger = { balance: number; hasOpening: boolean };
 type MetalLedger = {
   metal: "GOLD" | "SILVER";
   balance: number;
@@ -33,32 +18,103 @@ type MetalLedger = {
   difference: number;
   hasOpening: boolean;
   unconvertibleCount: number;
-  entries: MetalEntry[];
 };
 
-type Tab = "CASH" | "GOLD" | "SILVER";
+/** 금&현금 목록 한 줄(GET /biz/gp/ledger/entries). 분류 없는 자동 줄은 tagId 가 null, 통장은 시재. */
+type LedgerRow = {
+  key: string;
+  tagId: string | null;
+  cashEntryId: string | null;
+  metalEntryId: string | null;
+  bookedOn: string;
+  io: "IN" | "OUT";
+  entryType: string;
+  bankCode: string;
+  accountCode: string | null;
+  supplierName: string | null;
+  memo: string | null;
+  metal: "GOLD" | "SILVER" | null;
+  materialCode: string | null;
+  gram: number | null;
+  pureGram: number;
+  qty: number | null;
+  unitPrice: number | null;
+  supplyKrw: number;
+  vatKrw: number;
+  amountKrw: number;
+  canceled: boolean;
+};
+type LedgerSum = { krw: number; pureGram: number };
+type LedgerPage = {
+  rows: LedgerRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sums: { in: LedgerSum; out: LedgerSum; net: LedgerSum };
+};
+type BoardRow = {
+  kind: "CASH" | "METAL";
+  bankCode: string | null;
+  metal: "GOLD" | "SILVER" | null;
+  materialCode: string | null;
+  prev: number;
+  in: number;
+  out: number;
+  today: number;
+};
+type CodeKinds = { kinds: Array<{ kind: string; rows: Array<{ code: string; label: string | null; isActive: boolean }> }> };
+
+const PAGE_SIZE = 50;
+const dd = "h-8 px-2 rounded-md border border-line bg-white text-[13px]";
+const td = "px-2 py-1.5 border border-line whitespace-nowrap";
+
+/**
+ * KST 날짜 글자(YYYY-MM-DD).
+ * @param offsetDays 오늘에서 더할 날 수(음수면 앞날)
+ * @returns KST 날짜
+ */
+function kstDay(offsetDays = 0): string {
+  return new Date(Date.now() + 9 * 3600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * 원장 종류의 한글 이름 — 계정이 비어 있는 자동 줄의 계정 칸에 쓴다.
+ * @param row 목록 줄
+ * @returns 한글 이름
+ */
+function typeLabel(row: LedgerRow): string {
+  return row.cashEntryId
+    ? (GP_CASH_TYPE_LABEL[row.entryType] ?? row.entryType)
+    : (GP_METAL_TYPE_ENTRY_LABEL[row.entryType] ?? row.entryType);
+}
+
+/**
+ * 재질 칸 글자. 금속 줄인데 재질을 모르면 「금 미지정」·「은 미지정」.
+ * @param materialCode 재질 코드
+ * @param metal 금속
+ * @returns 표시 글자(현금만 있는 줄은 빈 글자)
+ */
+function materialLabel(materialCode: string | null, metal: "GOLD" | "SILVER" | null): string {
+  if (materialCode) return materialCode;
+  if (!metal) return "";
+  return metal === "GOLD" ? "금 미지정" : "은 미지정";
+}
 
 /** 금·은 카드 — 원장 잔액(SSOT) 옆에 개체 합 대조를 상시 병기한다(§4.1 정합성 장치). */
 function MetalCard({ label, data }: { label: string; data: MetalLedger | null }) {
   const ok = data && Math.abs(data.difference) < 0.0005;
   return (
-    <div className="flex-1 border border-line rounded-lg p-3">
-      <div className="text-[12px] text-caption font-bold mb-1">{label} 순중량 잔액</div>
-      <div className="text-[18px] font-bold tabular-nums">
-        {data ? `${gram(data.balance)}g` : "—"}
-      </div>
+    <div className="flex-1 border border-line rounded-lg px-3 py-2">
+      <div className="text-[12px] text-caption font-bold">{label} 순중량 잔액</div>
+      <div className="text-[16px] font-bold tabular-nums">{data ? `${gram(data.balance)}g` : "—"}</div>
       {data ? (
-        <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
           <span className="text-caption tabular-nums">개체 합 {gram(data.itemSum)}g</span>
           {data.rentedPureGram ? (
-            <span className="text-caption tabular-nums">
-              (대여중 {gram(data.rentedPureGram)}g 포함)
-            </span>
+            <span className="text-caption tabular-nums">(대여중 {gram(data.rentedPureGram)}g 포함)</span>
           ) : null}
           {ok ? (
-            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
-              일치
-            </span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">일치</span>
           ) : (
             <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold">
               {data.difference > 0 ? "+" : ""}
@@ -66,9 +122,7 @@ function MetalCard({ label, data }: { label: string; data: MetalLedger | null })
             </span>
           )}
           {data.unconvertibleCount > 0 ? (
-            <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
-              환산 불가 {data.unconvertibleCount}건
-            </span>
+            <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">환산 불가 {data.unconvertibleCount}건</span>
           ) : null}
         </div>
       ) : null}
@@ -77,13 +131,82 @@ function MetalCard({ label, data }: { label: string; data: MetalLedger | null })
 }
 
 /**
- * GP 금·현금 시재(§5.4) — 상단 카드 3장(현금·금·은), 금·은 카드에 개체 합 대조 병기.
- * 행 수정·삭제 버튼 없음(반대 기입 안내). 원 단위/g 단위 표는 탭으로 분리.
+ * 시재 표(계획 D21) — 통장별 원, 재질별 순금 g 의 전일·당일 입고·당일 출고·당일 잔액.
+ * @param props 기준일·표 줄·기준일 바꾸기
+ * @returns 목록 아래 요약 표
+ */
+function LedgerBoard({ day, rows, onDay }: { day: string; rows: BoardRow[] | null; onDay: (d: string) => void }) {
+  const fmt = (r: BoardRow, v: number) => (r.kind === "CASH" ? v.toLocaleString("ko-KR") : gram(v));
+  return (
+    <section className="mt-4" aria-label="시재 표">
+      <div className="flex items-center gap-2 mb-1.5">
+        <h2 className="m-0 text-[14px] font-bold">시재</h2>
+        <input type="date" aria-label="시재 기준일" value={day} onChange={(e) => onDay(e.target.value)} className={dd} />
+        <span className="text-[11px] text-caption">
+          현금은 원, 금속은 순금 g. 금&현금으로 넣은 금은 개체가 없어 위 카드의 개체 합 차이에 그대로 남습니다.
+        </span>
+      </div>
+      <table className="border-collapse text-[13px] min-w-[720px]">
+        <thead>
+          <tr>
+            {["통장 및 재질 구분", "전일", "당일 입고", "당일 출고", "당일 잔액"].map((h) => (
+              <th key={h} className="px-2 py-1.5 font-semibold text-[12px] text-caption bg-surface border border-line whitespace-nowrap">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows === null ? (
+            <tr>
+              <td colSpan={5} className={`${td} text-center text-caption py-4`}>
+                불러오는 중…
+              </td>
+            </tr>
+          ) : rows.length === 0 ? (
+            <tr>
+              <td colSpan={5} className={`${td} text-center text-caption py-4`}>
+                기입된 줄이 없습니다.
+              </td>
+            </tr>
+          ) : (
+            rows.map((r) => (
+              <tr key={`${r.kind}-${r.bankCode ?? ""}-${r.metal ?? ""}-${r.materialCode ?? ""}`}>
+                <td className={`${td} font-semibold`}>
+                  {r.kind === "CASH" ? `통장 ${r.bankCode}` : `${r.metal === "GOLD" ? "금" : "은"} ${r.materialCode ?? "미지정"}`}
+                </td>
+                <td className={`${td} text-right tabular-nums`}>{fmt(r, r.prev)}</td>
+                <td className={`${td} text-right tabular-nums text-emerald-700`}>{fmt(r, r.in)}</td>
+                <td className={`${td} text-right tabular-nums text-red-600`}>{fmt(r, r.out)}</td>
+                <td className={`${td} text-right tabular-nums font-bold`}>{fmt(r, r.today)}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/**
+ * GP 금&현금(골드펜 금&현금) — 현금·금속 원장을 한 목록으로, 거르개·합계 3줄(입고·출고·입고−출고)·시재 표.
+ * 원장은 고치지 않는다(틀리면 반대 기입). 위 카드는 원장 잔액과 개체 합 대조.
+ * @returns 금&현금 화면
  */
 export default function GpLedgerPage() {
   const { token } = useBizSession();
-  const [tab, setTab] = useState<Tab>("CASH");
   const [reload, setReload] = useState(0);
+  const [from, setFrom] = useState(() => kstDay(-30));
+  const [to, setTo] = useState(() => kstDay());
+  const [io, setIo] = useState<"" | "IN" | "OUT">("");
+  const [bank, setBank] = useState("");
+  const [account, setAccount] = useState("");
+  const [material, setMaterial] = useState("");
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<LedgerPage | null>(null);
+  const [day, setDay] = useState(() => kstDay());
+  const [board, setBoard] = useState<BoardRow[] | null>(null);
+  const [codes, setCodes] = useState<CodeKinds["kinds"]>([]);
   const [cashData, setCashData] = useState<CashLedger | null>(null);
   const [goldData, setGoldData] = useState<MetalLedger | null>(null);
   const [silverData, setSilverData] = useState<MetalLedger | null>(null);
@@ -92,100 +215,166 @@ export default function GpLedgerPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const [cash, gold, silver] = await Promise.all([
-          bizApiFetch<CashLedger>("/biz/gp/ledger/cash", { token }),
-          bizApiFetch<MetalLedger>("/biz/gp/ledger/metal?metal=GOLD", { token }),
-          bizApiFetch<MetalLedger>("/biz/gp/ledger/metal?metal=SILVER", { token }),
-        ]);
-        if (!cancelled) {
-          setCashData(cash);
-          setGoldData(gold);
-          setSilverData(silver);
-          setError(null);
-        }
-      } catch (e) {
-        if (!cancelled)
-          setError(e instanceof BizApiError ? e.message : "시재를 불러오지 못했습니다.");
-      }
-    })();
+    void bizApiFetch<CodeKinds>("/biz/gp/codes", { token })
+      .then((r) => {
+        if (!cancelled) setCodes(r.kinds);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      bizApiFetch<CashLedger>("/biz/gp/ledger/cash?from=2100-01-01&to=2100-01-01", { token }),
+      bizApiFetch<MetalLedger>("/biz/gp/ledger/metal?metal=GOLD&from=2100-01-01&to=2100-01-01", { token }),
+      bizApiFetch<MetalLedger>("/biz/gp/ledger/metal?metal=SILVER&from=2100-01-01&to=2100-01-01", { token }),
+    ])
+      .then(([cash, gold, silver]) => {
+        if (cancelled) return;
+        setCashData(cash);
+        setGoldData(gold);
+        setSilverData(silver);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [token, reload]);
 
-  const hasAnyOpening =
-    (cashData?.hasOpening || goldData?.hasOpening || silverData?.hasOpening) ?? false;
-  const loaded = cashData && goldData && silverData;
+  useEffect(() => {
+    let cancelled = false;
+    const q = new URLSearchParams({ page: String(page + 1), pageSize: String(PAGE_SIZE) });
+    if (from) q.set("from", from);
+    if (to) q.set("to", to);
+    if (io) q.set("io", io);
+    if (bank) q.set("bankCode", bank);
+    if (account) q.set("accountCode", account);
+    if (material) q.set("material", material);
+    void bizApiFetch<LedgerPage>(`/biz/gp/ledger/entries?${q.toString()}`, { token })
+      .then((r) => {
+        if (cancelled) return;
+        setData(r);
+        setError(null);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof BizApiError ? e.message : "금&현금 목록을 불러오지 못했습니다.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reload, from, to, io, bank, account, material, page]);
 
-  const isCash = tab === "CASH";
-  const fmt = (v: number) => (isCash ? v.toLocaleString("ko-KR") : gram(v));
-  const unit = isCash ? "(원)" : "(g)";
-  const valueOf = (e: CashEntry | MetalEntry) => ("amount" in e ? e.amount : e.pureGram);
-  const activeEntries: (CashEntry | MetalEntry)[] =
-    tab === "CASH"
-      ? (cashData?.entries ?? [])
-      : ((tab === "GOLD" ? goldData : silverData)?.entries ?? []);
-  const sumIn = (rows: (CashEntry | MetalEntry)[]) => rows.reduce((a, e) => a + Math.max(valueOf(e), 0), 0);
-  const sumOut = (rows: (CashEntry | MetalEntry)[]) => rows.reduce((a, e) => a + Math.max(-valueOf(e), 0), 0);
-  const columns: Array<GpColumn<CashEntry | MetalEntry>> = [
-    { key: "at", head: "일시", cell: (e) => <span className="tabular-nums text-caption">{kstDateTime(e.createdAt)}</span>, text: (e) => kstDateTime(e.createdAt) },
+  useEffect(() => {
+    let cancelled = false;
+    void bizApiFetch<{ day: string; rows: BoardRow[] }>(`/biz/gp/ledger/board?day=${day}`, { token })
+      .then((r) => {
+        if (!cancelled) setBoard(r.rows);
+      })
+      .catch(() => {
+        if (!cancelled) setBoard([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reload, day]);
+
+  const codeRows = (kind: string) => codes.find((k) => k.kind === kind)?.rows ?? [];
+  const accountOptions = useMemo(
+    () => [
+      ...codes.find((k) => k.kind === "INCOME_ACCT")?.rows.map((r) => ({ code: r.code, label: `입고 ${r.label ?? r.code}` })) ?? [],
+      ...codes.find((k) => k.kind === "EXPENSE_ACCT")?.rows.map((r) => ({ code: r.code, label: `출고 ${r.label ?? r.code}` })) ?? [],
+    ],
+    [codes],
+  );
+  const hasAnyOpening = (cashData?.hasOpening || goldData?.hasOpening || silverData?.hasOpening) ?? false;
+  const resetPage = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(0);
+  };
+
+  const money = (v: number) => v.toLocaleString("ko-KR");
+  const columns: Array<GpColumn<LedgerRow>> = [
+    { key: "day", head: "등록일", cell: (r) => <span className="tabular-nums">{r.bookedOn}</span>, text: (r) => r.bookedOn },
     {
-      key: "type",
-      head: "유형",
-      cell: (e) => (
-        <span className="font-semibold">
-          {isCash ? (GP_CASH_TYPE_LABEL[e.entryType] ?? e.entryType) : (GP_METAL_TYPE_ENTRY_LABEL[e.entryType] ?? e.entryType)}
+      key: "io",
+      head: "구분",
+      align: "c",
+      cell: (r) => (
+        <span className={`font-semibold ${r.io === "IN" ? "text-emerald-700" : "text-red-600"}`}>
+          {r.io === "IN" ? "입고" : "출고"}
+          {r.canceled ? " (취소)" : ""}
         </span>
       ),
     },
-    { key: "memo", head: "적요", cell: (e) => e.memo ?? "—", text: (e) => e.memo ?? "" },
-    {
-      key: "in",
-      head: `입고${unit}`,
-      align: "r",
-      cell: (e) => (valueOf(e) > 0 ? <span className="text-emerald-700 font-semibold">{fmt(valueOf(e))}</span> : ""),
-      text: (e) => (valueOf(e) > 0 ? valueOf(e) : ""),
-      sum: (rows) => <span className="text-emerald-700">{fmt(sumIn(rows))}</span>,
-    },
-    {
-      key: "out",
-      head: `출고${unit}`,
-      align: "r",
-      cell: (e) => (valueOf(e) < 0 ? <span className="text-red-600 font-semibold">{fmt(-valueOf(e))}</span> : ""),
-      text: (e) => (valueOf(e) < 0 ? -valueOf(e) : ""),
-      sum: (rows) => <span className="text-red-600">{fmt(sumOut(rows))}</span>,
-    },
-    { key: "bal", head: `잔액${unit}`, align: "r", cell: (e) => fmt(e.runningBalance), text: (e) => e.runningBalance, sum: (rows) => fmt(sumIn(rows) - sumOut(rows)) },
+    { key: "bank", head: "통장구분", cell: (r) => r.bankCode },
+    { key: "acct", head: "계정구분", cell: (r) => r.accountCode ?? <span className="text-caption">{typeLabel(r)}</span>, text: (r) => r.accountCode ?? typeLabel(r) },
+    { key: "party", head: "거래처", cell: (r) => r.supplierName ?? "" },
+    { key: "memo", head: "내역", cell: (r) => <span className="inline-block max-w-[260px] truncate align-bottom">{r.memo ?? ""}</span>, text: (r) => r.memo ?? "" },
+    { key: "mat", head: "재질", align: "c", cell: (r) => materialLabel(r.materialCode, r.metal) },
+    { key: "gram", head: "실중량", group: "중량(g)", align: "r", cell: (r) => (r.gram === null ? "" : gram(r.gram)), text: (r) => r.gram ?? "" },
+    { key: "pure", head: "순금", group: "중량(g)", align: "r", cell: (r) => (r.metalEntryId ? gram(r.pureGram) : ""), text: (r) => (r.metalEntryId ? r.pureGram : "") },
+    { key: "qty", head: "수량", align: "r", cell: (r) => (r.qty === null ? "" : money(r.qty)), text: (r) => r.qty ?? "" },
+    { key: "unit", head: "단가", align: "r", cell: (r) => (r.unitPrice === null ? "" : money(r.unitPrice)), text: (r) => r.unitPrice ?? "" },
+    { key: "supply", head: "공급가", align: "r", cell: (r) => (r.cashEntryId || r.supplyKrw ? money(r.supplyKrw) : ""), text: (r) => r.supplyKrw },
+    { key: "vat", head: "세액", align: "r", cell: (r) => (r.cashEntryId || r.vatKrw ? money(r.vatKrw) : ""), text: (r) => r.vatKrw },
   ];
+
+  const sums = data?.sums;
+  const sumRow = (label: string, s: LedgerSum, tone: string) => (
+    <tr key={label} className={`font-semibold ${tone}`}>
+      <td colSpan={9} className={`${td} text-right`}>
+        {label}
+      </td>
+      <td className={`${td} text-right tabular-nums`}>{gram(s.pureGram)}</td>
+      <td colSpan={2} className={`${td} text-right text-[12px] text-caption`}>
+        금액
+      </td>
+      <td colSpan={2} className={`${td} text-right tabular-nums`}>
+        {money(s.krw)}
+      </td>
+    </tr>
+  );
 
   return (
     <>
       <GpListPage
-        title="금·현금 시재"
+        title="금&현금"
         filters={
           <>
-            {(
-              [
-                ["CASH", "현금"],
-                ["GOLD", "금"],
-                ["SILVER", "은"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                aria-pressed={tab === key}
-                className={`h-8 px-4 rounded-md border ${
-                  tab === key ? "border-primary bg-primary/5 font-bold text-primary" : "border-line text-body hover:bg-surface"
-                }`}
-              >
-                {label} 원장
-              </button>
-            ))}
-            <span className="text-[11px] text-caption">행 수정·삭제 없음 — 틀리면 반대 기입으로 바로잡습니다</span>
+            <select aria-label="입출구분" value={io} onChange={(e) => resetPage(setIo)(e.target.value as "" | "IN" | "OUT")} className={dd}>
+              <option value="">입출구분 전체</option>
+              <option value="IN">입고</option>
+              <option value="OUT">출고</option>
+            </select>
+            <select aria-label="통장구분" value={bank} onChange={(e) => resetPage(setBank)(e.target.value)} className={dd}>
+              <option value="">통장구분 전체</option>
+              {codeRows("BANK").map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label ?? r.code}
+                </option>
+              ))}
+            </select>
+            <select aria-label="계정구분" value={account} onChange={(e) => resetPage(setAccount)(e.target.value)} className={dd}>
+              <option value="">계정구분 전체</option>
+              {accountOptions.map((o) => (
+                <option key={o.label} value={o.code}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <select aria-label="재질구분" value={material} onChange={(e) => resetPage(setMaterial)(e.target.value)} className={dd}>
+              <option value="">재질구분 전체</option>
+              {GP_PURITY_CODES.filter((c) => c !== "UNKNOWN").map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="NONE">재질 미지정</option>
+            </select>
+            <span className="text-[11px] text-caption">원장은 고치지 않습니다. 틀리면 반대 기입으로 바로잡습니다.</span>
             <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
@@ -206,7 +395,32 @@ export default function GpLedgerPage() {
         }
         search={
           <div className="flex-1 flex flex-col gap-2">
-            {!hasAnyOpening && loaded ? (
+            <div className="flex items-center gap-1.5">
+              <input type="date" aria-label="시작일" value={from} onChange={(e) => resetPage(setFrom)(e.target.value)} className={dd} />
+              <span className="text-caption">~</span>
+              <input type="date" aria-label="종료일" value={to} onChange={(e) => resetPage(setTo)(e.target.value)} className={dd} />
+              {(
+                [
+                  ["오늘", 0],
+                  ["1주", 7],
+                  ["1달", 30],
+                ] as const
+              ).map(([lbl, days]) => (
+                <button
+                  key={lbl}
+                  type="button"
+                  onClick={() => {
+                    setFrom(kstDay(-days));
+                    setTo(kstDay());
+                    setPage(0);
+                  }}
+                  className="h-8 px-2 rounded-md border border-line text-[12px] text-body hover:bg-surface"
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            {!hasAnyOpening && cashData ? (
               <div className="px-3 py-2 rounded-md bg-amber-50 text-amber-800 text-[12px]">
                 개시 잔액이 아직 없습니다.{" "}
                 <Link href="/gp/settings" className="font-bold underline">
@@ -216,31 +430,45 @@ export default function GpLedgerPage() {
               </div>
             ) : null}
             <div className="flex gap-3">
-              <div className="flex-1 border border-line rounded-lg p-3">
-                <div className="text-[12px] text-caption font-bold mb-1">현금 잔액</div>
-                <div className="text-[18px] font-bold tabular-nums">{cashData ? krw(cashData.balance) : "—"}</div>
+              <div className="flex-1 border border-line rounded-lg px-3 py-2">
+                <div className="text-[12px] text-caption font-bold">현금 잔액</div>
+                <div className="text-[16px] font-bold tabular-nums">{cashData ? krw(cashData.balance) : "—"}</div>
               </div>
               <MetalCard label="금" data={goldData} />
               <MetalCard label="은" data={silverData} />
             </div>
           </div>
         }
-        total={loaded ? activeEntries.length : null}
+        total={data?.total ?? null}
         columns={columns}
-        rows={activeEntries}
-        rowKey={(e) => e.id}
-        loading={!loaded && !error}
+        rows={data?.rows ?? []}
+        rowKey={(r) => r.key}
+        rowClass={(r) => (r.canceled ? "line-through text-caption" : "")}
+        loading={!data && !error}
         error={error}
-        empty="기입된 행이 없습니다."
-        sumLabel="입고·출고 합계"
-        xlsName={`시재_${tab === "CASH" ? "현금" : tab === "GOLD" ? "금" : "은"}`}
+        empty="기간 안에 기입된 줄이 없습니다."
+        extraSumRows={
+          sums && (data?.rows.length ?? 0) > 0 ? (
+            <>
+              {sumRow("입고 리스트 합계", sums.in, "bg-emerald-50 text-emerald-800")}
+              {sumRow("출고 리스트 합계", sums.out, "bg-red-50 text-red-700")}
+              {sumRow("입고-출고 리스트 합계", sums.net, "bg-warn/10")}
+            </>
+          ) : null
+        }
+        xlsName="금현금"
+        page={page}
+        pages={data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 0}
+        onPage={setPage}
+        startNo={page * PAGE_SIZE + 1}
+        below={<LedgerBoard day={day} rows={board} onDay={setDay} />}
       />
 
       {manualOpen ? (
         <ManualEntryModal
           token={token}
           direction={manualOpen}
-          tab={tab}
+          tab="CASH"
           onClose={() => setManualOpen(null)}
           onDone={() => {
             setManualOpen(null);
