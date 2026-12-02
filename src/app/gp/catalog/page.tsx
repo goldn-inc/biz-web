@@ -10,6 +10,7 @@ import { Pager } from "@/components/gp/frame/Pager";
 import { HqCatalogPanel } from "@/components/gp/catalog/HqCatalogPanel";
 import { VariantTable } from "@/components/gp/catalog/VariantTable";
 import { GpCatalogMultiRegister } from "@/components/gp/catalog/GpCatalogMultiRegister";
+import { GpCatalogExportButtons } from "@/components/gp/catalog/GpCatalogExportButtons";
 import {
   LaborRowsEditor,
   StoneRowsEditor,
@@ -562,6 +563,22 @@ export default function GpCatalogPage() {
           >
             멀티등록
           </button>
+          <GpCatalogExportButtons
+            token={token}
+            filter={{
+              category,
+              metal,
+              includeInactive,
+              q,
+              stoneId: stoneFilter,
+              supplierId: supplierFilter,
+            }}
+            supplierName={
+              (suppliers ?? []).find((sp) => sp.id === supplierFilter)?.name ?? null
+            }
+            view={view}
+            total={rows === null ? null : shown.length}
+          />
           <div className="ml-auto flex rounded-md border border-line overflow-hidden">
             {(
               [
