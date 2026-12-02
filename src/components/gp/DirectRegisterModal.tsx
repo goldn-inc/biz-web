@@ -61,7 +61,7 @@ export function DirectRegisterModal({
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<GpCategory>("RING");
   const [metal, setMetal] = useState<GpMetalType>("GOLD");
-  const [purity, setPurity] = useState("24K");
+  const [purity, setPurity] = useState((initialProduct ?? productList[0])?.purityCode ?? "24K");
   const [weightG, setWeightG] = useState("");
   const [cost, setCost] = useState("");
   // §9.3 — 매입 유형 + 매입대금 현금 지급(체크 시 현금 원장 MANUAL_OUT 자동 기입)
@@ -249,6 +249,8 @@ export function DirectRegisterModal({
                 onChange={(e) => {
                   setGpProductId(e.target.value);
                   setVariantId("");
+                  const picked = productList.find((p) => p.id === e.target.value);
+                  if (picked) setPurity(picked.purityCode);
                 }}
                 className={field}
               >
