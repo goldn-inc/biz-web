@@ -364,7 +364,7 @@ export function RetailOrdersBoard({ view, title, kind = "ORDER" }: Props) {
               </button>
             ) : null}
             {r.gpItemId && r.itemStatus === "IN_STOCK" ? (
-              <Link href="/gp/sales/new" className="ml-1 h-7 px-2 inline-flex items-center rounded-md border border-line hover:bg-surface" title="판매 등록 화면에서 이 재고 번호로 판매합니다">
+              <Link href={`/gp/sales/new?kind=CASH&customerId=${encodeURIComponent(r.customerId)}&serial=${encodeURIComponent(r.itemSerial ?? "")}`} className="ml-1 h-7 px-2 inline-flex items-center rounded-md border border-line hover:bg-surface" title="판매 등록 화면에서 이 재고 번호로 판매합니다">
                 판매등록
               </Link>
             ) : null}

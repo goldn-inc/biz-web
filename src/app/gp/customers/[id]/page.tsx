@@ -202,7 +202,7 @@ export default function GpCustomerCardPage() {
           <Link href="/gp/orders" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
             주문 등록
           </Link>
-          <Link href="/gp/sales/new" className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
+          <Link href={`/gp/sales/new?kind=CASH&customerId=${encodeURIComponent(id)}`} className="h-8 px-3 inline-flex items-center rounded-md border border-line hover:bg-surface">
             판매 등록
           </Link>
           <button type="button" onClick={openEdit} className="h-8 px-3 rounded-md bg-primary hover:bg-primary-light text-white font-bold">

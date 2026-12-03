@@ -90,12 +90,16 @@ export default function GpSalesNewPage() {
 
 /**
  * 도매 화면이면 「도매 판매(거래처) | 현금 판매」 두 갈래, 소매 화면은 지금 판매 등록 그대로(11-20 4단계).
+ * 주소의 kind=CASH 또는 customerId(소매 주문·고객 상세에서 옴)면 현금 판매 쪽으로 연다.
  * @returns 판매 등록 화면
  */
 function GpSalesNewSwitch() {
   const { token, account } = useBizSession();
   const { view } = useGpView(account.gpMode);
-  const [kind, setKind] = useState<"WHOLESALE" | "CASH">("WHOLESALE");
+  const sp = useSearchParams();
+  const [kind, setKind] = useState<"WHOLESALE" | "CASH">(
+    sp.get("kind") === "CASH" || sp.get("customerId") ? "CASH" : "WHOLESALE",
+  );
   if (view === "R") return <GpSalesNewInner />;
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -118,18 +122,25 @@ function GpSalesNewSwitch() {
           </button>
         ))}
       </div>
-      {kind === "WHOLESALE" ? <WholesaleSaleForm token={token} /> : <GpSalesNewInner />}
+      {kind === "WHOLESALE" ? (
+        <WholesaleSaleForm token={token} presetSupplierId={sp.get("supplierId")} presetSerial={sp.get("serial")} />
+      ) : (
+        <GpSalesNewInner />
+      )}
     </div>
   );
 }
 
 /**
- * 판매 등록 본문 — 주소의 customerId(고금 매입 뒤 "이 손님 판매 등록")로 고객을 미리 고른다.
+ * 판매 등록 본문 — 주소의 customerId(고금 매입 뒤 "이 손님 판매 등록", 주문·고객 상세의 「판매등록」)로 고객을 미리 고르고,
+ * serial 이 있으면 그 재고를 한 줄 담는다.
  * @returns 판매 등록 화면
  */
 function GpSalesNewInner() {
   const { token, account } = useBizSession();
-  const presetCustomerId = useSearchParams().get("customerId");
+  const sp = useSearchParams();
+  const presetCustomerId = sp.get("customerId");
+  const presetSerial = sp.get("serial");
   const { view } = useGpView(account.gpMode);
   // 소매: 고객을 고르면 받은 돈 ≤ 판매 합(차액 = 고객잔금), 고금·기타·포인트·카드사·판매 직원 칸이 열린다.
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
@@ -256,6 +267,13 @@ function GpSalesNewInner() {
     },
     [token],
   );
+
+  const presetSerialDone = useRef(false);
+  useEffect(() => {
+    if (!presetSerial || presetSerialDone.current) return;
+    presetSerialDone.current = true;
+    void addBySerial(presetSerial);
+  }, [presetSerial, addBySerial]);
 
   /** 이 화면의 한 번의 「등록」에 대한 멱등 키 — 성공하면 새로 뽑는다. */
   const submitKeyRef = useRef<string>(crypto.randomUUID());

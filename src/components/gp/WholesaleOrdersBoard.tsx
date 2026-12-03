@@ -218,7 +218,7 @@ export function WholesaleOrdersBoard({ view, kind, title }: Props) {
               </button>
             ) : null}
             {r.kind === "ORDER" && r.gpItemId && r.itemStatus === "IN_STOCK" ? (
-              <Link href="/gp/sales/new" className={`${b} inline-flex items-center`} title={`도매 판매 등록에서 ${r.partyName} 에게 시리얼 ${r.itemSerial ?? ""} 로 팔면 이 줄이 출고됩니다`}>
+              <Link href={`/gp/sales/new?supplierId=${encodeURIComponent(r.partyId)}&serial=${encodeURIComponent(r.itemSerial ?? "")}`} className={`${b} inline-flex items-center`} title={`도매 판매 등록에서 ${r.partyName} 에게 시리얼 ${r.itemSerial ?? ""} 로 팔면 이 줄이 출고됩니다`}>
                 판매등록
               </Link>
             ) : null}

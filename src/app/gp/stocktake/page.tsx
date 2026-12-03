@@ -102,7 +102,9 @@ export default function GpStocktakePage() {
   const start = useCallback(async () => {
     setBusy(true);
     try {
-      await bizApiFetch<Stocktake>("/biz/gp/stocktakes", { method: "POST", token });
+      // 응답이 곧 진행 상세다 — 목록을 다시 받기 전에 진행 화면으로 바꾼다(목록은 조사마다 줄을 다 읽어 느리다).
+      const created = await bizApiFetch<Stocktake>("/biz/gp/stocktakes", { method: "POST", token });
+      setActive(created);
       setReload((n) => n + 1);
     } catch (e) {
       setError(e instanceof BizApiError ? e.message : "조사를 시작하지 못했습니다.");

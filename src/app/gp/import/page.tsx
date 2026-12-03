@@ -175,6 +175,9 @@ export default function GpImportPage() {
                     결과 리포트 받기
                   </a>
                 ) : null}
+                {result.errorRows > 0 && !committed ? (
+                  <span className="text-[12px] text-red-700">오류 행을 고친 파일을 다시 올려야 반영됩니다</span>
+                ) : null}
                 <button
                   type="button"
                   disabled={!canCommit || busy !== null}

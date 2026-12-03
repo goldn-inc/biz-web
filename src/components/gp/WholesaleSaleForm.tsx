@@ -44,6 +44,8 @@ type Line = {
   laborExtra: string;
   laborCenter: string;
   laborSub: string;
+  /** 기본·추가 공임을 공임등급으로 채운 값이면 true — 사람이 고치면 false 가 되어 등급을 바꿔도 덮지 않는다. */
+  laborAuto: boolean;
 };
 type Pay = { kind: "PAYMENT" | "DC"; pureGram: string; krw: string; memo: string };
 
@@ -63,6 +65,7 @@ const EMPTY_LINE: Line = {
   laborExtra: "",
   laborCenter: "",
   laborSub: "",
+  laborAuto: false,
 };
 const EMPTY_PAY: Pay = { kind: "PAYMENT", pureGram: "", krw: "", memo: "" };
 const n = (v: string): number | null => (v.trim() === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -70,10 +73,20 @@ const filled = (l: Line) => !!l.item || !!l.freeName.trim();
 
 /**
  * 도매 판매 전표 — 머리(거래처·거래일·거래형태·해리·부가세·공임등급·앞뒷시세) + 24줄 + 결제 4줄 + 합계·이 판매 뒤 미수.
- * @param props token 과 저장 뒤 콜백
+ * @param props token, 저장 뒤 콜백, 주소로 넘어온 거래처·시리얼(도매 주문 줄의 「판매등록」)
  * @returns 도매 판매 등록 화면
  */
-export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?: (sale: GpSale) => void }) {
+export function WholesaleSaleForm({
+  token,
+  onSaved,
+  presetSupplierId,
+  presetSerial,
+}: {
+  token: string;
+  onSaved?: (sale: GpSale) => void;
+  presetSupplierId?: string | null;
+  presetSerial?: string | null;
+}) {
   const [suppliers, setSuppliers] = useState<GpSupplierRow[]>([]);
   const [standards, setStandards] = useState<GpMaterialStandard[]>([]);
   const [latest, setLatest] = useState<GpSpotNotice | null>(null);
@@ -95,6 +108,11 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<GpSale | null>(null);
   const submitKey = useRef<string>(crypto.randomUUID());
+  // 주소로 넘어온 거래처·시리얼은 거래처 목록을 받은 뒤 한 번만 채운다. 최신 핸들러를 쓰려고 ref 에 담는다.
+  const applyPreset = useRef<(list: GpSupplierRow[]) => void>(() => undefined);
+  const presetDone = useRef(false);
+  // 마지막으로 고른 공임등급 — 등급을 연달아 바꿀 때 늦게 온 옛 등급 응답을 버린다.
+  const gradeRef = useRef("");
 
   useEffect(() => {
     let alive = true;
@@ -105,7 +123,12 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
     ])
       .then(([s, m, l]) => {
         if (!alive) return;
-        setSuppliers(s.suppliers.filter((x) => x.isActive && x.type !== "REFERRER"));
+        const list = s.suppliers.filter((x) => x.isActive && x.type !== "REFERRER");
+        setSuppliers(list);
+        if (!presetDone.current) {
+          presetDone.current = true;
+          applyPreset.current(list);
+        }
         setStandards(m.standards);
         setLatest(l.notice);
         if (l.notice) {
@@ -121,34 +144,47 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
     };
   }, [token]);
 
-  /** 거래처를 고르면 그 거래처의 기본값(거래형태·해리·부가세·공임등급)과 지금 미수를 가져온다. */
-  const pickSupplier = useCallback(
-    (id: string) => {
-      setSupplierId(id);
-      setDue(null);
-      const s = suppliers.find((x) => x.id === id);
-      if (s) {
-        if (s.dealType) setDealType(s.dealType);
-        if (s.hallmarkFactor) setHaeri(s.hallmarkFactor.toFixed(2));
-        if (s.vatRate != null) setVatRate(String(s.vatRate));
-        setLaborGrade(s.laborGrade ? String(s.laborGrade) : "");
-      }
-      if (!id) return;
+  /**
+   * 거래처를 고르면 그 거래처의 기본값(거래형태·해리·부가세·공임등급)과 지금 미수를 가져온다.
+   * @param id 거래처 id
+   * @param list 거래처 목록(목록을 막 받은 때는 상태가 아직 비어 있어 넘겨준다)
+   * @returns 고른 뒤의 공임등급
+   */
+  const pickSupplier = (id: string, list: GpSupplierRow[] = suppliers): string => {
+    setSupplierId(id);
+    setDue(null);
+    const s = list.find((x) => x.id === id);
+    let grade = laborGrade;
+    if (s) {
+      if (s.dealType) setDealType(s.dealType);
+      if (s.hallmarkFactor) setHaeri(s.hallmarkFactor.toFixed(2));
+      if (s.vatRate != null) setVatRate(String(s.vatRate));
+      grade = s.laborGrade ? String(s.laborGrade) : "";
+      changeGrade(grade);
+    }
+    if (id) {
       void bizApiFetch<{ rows: GpReceivableRow[] }>("/biz/gp/receivables?all=true", { token })
         .then((r) => setDue(r.rows.find((x) => x.supplierId === id) ?? null))
         .catch(() => setDue(null));
-    },
-    [suppliers, token],
-  );
+    }
+    return grade;
+  };
 
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)));
-  const lookupSerial = (i: number) => {
-    const serial = lines[i].serial.trim();
+  /**
+   * 줄 i 의 시리얼로 재고 개체를 찾아 줄을 채우고, 공임등급이 있으면 공임도 채운다.
+   * @param i 줄 번호
+   * @param serialArg 넣을 시리얼(없으면 줄에 적힌 값)
+   * @param gradeArg 쓸 공임등급(없으면 지금 값 — 거래처를 막 고른 때는 상태가 아직 옛 값이라 넘겨준다)
+   */
+  const lookupSerial = (i: number, serialArg?: string, gradeArg?: string) => {
+    const serial = (serialArg ?? lines[i].serial).trim();
+    const grade = gradeArg ?? laborGrade;
     if (!serial) {
       setLine(i, { item: null, lookup: "idle" });
       return;
     }
-    setLine(i, { lookup: "busy" });
+    setLine(i, { ...(serialArg !== undefined ? { serial } : {}), lookup: "busy" });
     void bizApiFetch<GpItemDetail>(`/biz/gp/items/${encodeURIComponent(serial)}`, { token })
       .then((it) => {
         if (it.status !== "IN_STOCK") {
@@ -157,9 +193,54 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
           return;
         }
         setLine(i, { item: it, lookup: "idle", qty: "1", totalGram: it.weightG != null ? String(it.weightG) : "", purityCode: it.purityCode, freeMetal: it.metalType });
+        if (grade) fillLabor(i, it.serial, grade);
       })
       .catch(() => setLine(i, { item: null, lookup: "miss" }));
   };
+
+  /**
+   * 줄 i 의 기본·추가 공임을 공임등급 값으로 채운다. 비어 있거나 전에 자동으로 채운 칸만 — 사람이 넣은 값은 두고,
+   * 응답이 오기 전에 줄의 개체가 바뀌었으면 버린다.
+   * @param i 줄 번호
+   * @param serial 개체 시리얼
+   * @param grade 공임등급(빈 값이면 자동으로 채운 값을 지운다)
+   */
+  const fillLabor = (i: number, serial: string, grade: string) => {
+    const apply = (base: string, extra: string) =>
+      setLines((ls) =>
+        ls.map((l, k) => {
+          if (k !== i || l.item?.serial !== serial) return l;
+          if (!l.laborAuto && (l.laborBase !== "" || l.laborExtra !== "")) return l;
+          return { ...l, laborBase: base, laborExtra: extra, laborAuto: base !== "" || extra !== "" };
+        }),
+      );
+    if (!grade) {
+      apply("", "");
+      return;
+    }
+    void bizApiFetch<{ laborBase: number | null; laborExtra: number | null }>(
+      `/biz/gp/sales/wholesale/labor?serial=${encodeURIComponent(serial)}&grade=${grade}`,
+      { token },
+    )
+      .then((r) => gradeRef.current === grade && apply(r.laborBase != null ? String(r.laborBase) : "", r.laborExtra != null ? String(r.laborExtra) : ""))
+      .catch(() => undefined);
+  };
+
+  /** 공임등급을 바꾸면 개체 줄의 자동 공임도 그 등급으로 다시 채운다. */
+  const changeGrade = (grade: string) => {
+    gradeRef.current = grade;
+    setLaborGrade(grade);
+    lines.forEach((l, i) => {
+      if (l.item) fillLabor(i, l.item.serial, grade);
+    });
+  };
+
+  useEffect(() => {
+    applyPreset.current = (list) => {
+      const grade = presetSupplierId && list.some((x) => x.id === presetSupplierId) ? pickSupplier(presetSupplierId, list) : laborGrade;
+      if (presetSerial) lookupSerial(0, presetSerial, grade);
+    };
+  });
 
   const head = {
     dealType,
@@ -328,7 +409,7 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
           </label>
           <label className="flex flex-col gap-0.5">
             <span className={label}>공임등급</span>
-            <select value={laborGrade} onChange={(e) => setLaborGrade(e.target.value)} className={field}>
+            <select value={laborGrade} onChange={(e) => changeGrade(e.target.value)} className={field}>
               <option value="">—</option>
               {[1, 2, 3, 4].map((g) => (
                 <option key={g} value={g}>
@@ -453,7 +534,7 @@ export function WholesaleSaleForm({ token, onSaved }: { token: string; onSaved?:
                   </td>
                   {(["laborBase", "laborExtra", "laborCenter", "laborSub"] as const).map((k) => (
                     <td key={k} className={td}>
-                      <input value={l[k]} onChange={(e) => setLine(i, { [k]: e.target.value.replace(/[^\d]/g, "") })} inputMode="numeric" aria-label={`${i + 1}번 공임 ${k}`} className={`${num} w-20`} />
+                      <input value={l[k]} onChange={(e) => setLine(i, { [k]: e.target.value.replace(/[^\d]/g, ""), ...(k === "laborBase" || k === "laborExtra" ? { laborAuto: false } : {}) })} inputMode="numeric" aria-label={`${i + 1}번 공임 ${k}`} className={`${num} w-20`} />
                     </td>
                   ))}
                   <td className={tdNum}>
