@@ -157,7 +157,9 @@ export default function GpCatalogPage() {
   const [category, setCategory] = useState<GpCategory | "">("");
   const [metal, setMetal] = useState<GpMetalType | "">("");
   const [includeInactive, setIncludeInactive] = useState(false);
+  /** 검색 칸에 친 글자(qInput)와 목록을 실제로 부른 검색어(q) — 치는 동안 매번 전체 목록을 다시 받지 않게 나눈다. */
   const [q, setQ] = useState("");
+  const [qInput, setQInput] = useState("");
   const [view, setView] = useState<"card" | "table">("card");
   /** 골드펜 상단 줄 — 매입처·정렬. 목록은 매장 모델 전부를 받아 화면에서 거르고 나눈다(매장 모델은 수백 개). */
   const [supplierFilter, setSupplierFilter] = useState("");
@@ -252,6 +254,24 @@ export default function GpCatalogPage() {
       cancelled = true;
     };
   }, [token, category, metal, includeInactive, q, stoneFilter, reload]);
+
+  // 치기를 멈추고 0.4초 뒤 검색(Enter·✕ 는 바로).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQ(qInput.trim());
+      setPage(0);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [qInput]);
+  /**
+   * 검색어를 바로 적용한다.
+   * @param text 적용할 검색어
+   */
+  const applySearch = (text: string) => {
+    setQInput(text);
+    setQ(text.trim());
+    setPage(0);
+  };
 
   useEffect(() => {
     void bizApiFetch<{ suppliers: GpSupplier[] }>("/biz/gp/suppliers", { token })
@@ -374,6 +394,11 @@ export default function GpCatalogPage() {
         return 0;
     }
   };
+  /** 기본 순서에서 사진 있는 모델을 앞으로 (각 무리 안의 순서는 그대로). */
+  const photoFirst = (list: GpCatalogProduct[]): GpCatalogProduct[] => [
+    ...list.filter((p) => catalogPhotos(p).length > 0),
+    ...list.filter((p) => catalogPhotos(p).length === 0),
+  ];
   const shown = sort
     ? [...filtered].sort((a, b) => {
         const x = sortKey(a);
@@ -381,9 +406,7 @@ export default function GpCatalogPage() {
         const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "ko");
         return desc ? -c : c;
       })
-    : desc
-      ? [...filtered].reverse()
-      : filtered;
+    : photoFirst(desc ? [...filtered].reverse() : filtered);
   const pageSize = view === "card" ? CARD_PAGE : LIST_PAGE;
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   const curPage = Math.min(page, pages - 1);
@@ -514,7 +537,7 @@ export default function GpCatalogPage() {
             className={dd}
             aria-label="정렬필드"
           >
-            <option value="">등록순</option>
+            <option value="">기본(사진 먼저)</option>
             <option value="code">품번</option>
             <option value="name">품명</option>
             <option value="weight">중량</option>
@@ -532,16 +555,29 @@ export default function GpCatalogPage() {
           >
             {desc ? "▼" : "▲"}
           </button>
-          <input
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(0);
-            }}
-            placeholder="품명 검색"
-            aria-label="품명 검색"
-            className="h-8 w-52 px-2 rounded-md border border-line bg-white"
-          />
+          <span className="relative">
+            <input
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applySearch(qInput);
+                if (e.key === "Escape") applySearch("");
+              }}
+              placeholder="품명·품번 검색"
+              aria-label="품명 검색"
+              className="h-8 w-52 pl-2 pr-7 rounded-md border border-line bg-white"
+            />
+            {qInput ? (
+              <button
+                type="button"
+                onClick={() => applySearch("")}
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 rounded text-caption hover:bg-surface"
+                aria-label="검색어 지우기"
+              >
+                ✕
+              </button>
+            ) : null}
+          </span>
           <button
             type="button"
             onClick={() => setReload((n) => n + 1)}
