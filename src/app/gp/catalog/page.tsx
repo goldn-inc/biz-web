@@ -706,14 +706,14 @@ export default function GpCatalogPage() {
                 </button>
                 <div className="p-2.5 flex flex-col gap-1">
                   {p.code ? (
-                    <div className="text-[12px] font-bold text-primary tabular-nums truncate" title={p.code}>
+                    <div className="text-[14px] font-bold text-primary tabular-nums truncate" title={p.code}>
                       {p.code}
                     </div>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => openViewing(p.id)}
-                    className="text-left font-bold text-ink hover:underline truncate"
+                    className="text-left text-[12px] font-medium text-body hover:underline truncate"
                     title={p.name}
                   >
                     {p.name}
@@ -724,9 +724,10 @@ export default function GpCatalogPage() {
                     {" · "}
                     {GP_CATEGORY_LABEL[p.category]}
                   </div>
-                  {stoneText(p) ? (
-                    <div className="text-[12px] text-caption truncate">{stoneText(p)}</div>
-                  ) : null}
+                  {/* 알 줄이 없는 카드도 한 줄을 차지해야 옆 카드와 아래 줄·메모 구분선 높이가 맞는다. */}
+                  <div className="text-[12px] text-caption truncate" aria-hidden={stoneText(p) ? undefined : true}>
+                    {stoneText(p) ?? " "}
+                  </div>
                   <div className="text-[12px] text-body flex items-center gap-2">
                     <span>공임 {krw(p.defaultLaborFeeKrw)}</span>
                     {/* 표 보기·재고 목록과 같은 판정 — 카드만 고정가를 찍어 값이 갈리던 자리. */}
